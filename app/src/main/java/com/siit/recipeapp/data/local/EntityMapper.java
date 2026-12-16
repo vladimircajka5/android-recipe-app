@@ -3,12 +3,14 @@ package com.siit.recipeapp.data.local;
 import com.siit.recipeapp.data.local.entity.IngredientEntity;
 import com.siit.recipeapp.data.local.entity.PantryEntity;
 import com.siit.recipeapp.data.local.entity.ProductEntity;
+import com.siit.recipeapp.data.local.entity.RecipeEntity;
 import com.siit.recipeapp.data.local.entity.ShoppingListEntity;
 import com.siit.recipeapp.data.local.entity.ShoppingListItemEntity;
 import com.siit.recipeapp.data.model.ingredient.Ingredient;
 import com.siit.recipeapp.data.model.ingredient.IngredientKind;
 import com.siit.recipeapp.data.model.ingredient.Product;
 import com.siit.recipeapp.data.model.pantry.PantryItem;
+import com.siit.recipeapp.data.model.recipe.Recipe;
 import com.siit.recipeapp.data.model.shopping.ShoppingList;
 import com.siit.recipeapp.data.model.shopping.ShoppingListItem;
 import com.siit.recipeapp.data.model.shopping.ShoppingListStatus;
@@ -80,5 +82,60 @@ public final class EntityMapper {
         result.displayColor = value.getDisplayColor();
         result.ingredientId = value.getIngredientId();
         return result;
+    }
+
+
+    // ===== Recepti =====
+
+    // Pretvaranje entiteta u model
+    public static Recipe recipe(RecipeEntity value) {
+
+        Recipe recipe = new Recipe(
+                value.id,
+                value.title,
+                value.servings,
+                value.preparationMinutes,
+                value.createdAt,
+                value.authorId,
+                value.authorUsername
+        );
+
+        recipe.setDescription(value.description);
+        recipe.setStory(value.story);
+        recipe.setOriginalRecipeId(value.originalRecipeId);
+        recipe.setModificationDescription(value.modificationDescription);
+
+        RecipeDetailsMapper.fromJson(recipe, value.detailsJson);
+
+        return recipe;
+    }
+
+    // Pretvaranje modela u entitet
+    public static RecipeEntity recipe(
+            Recipe value, String ownerId, SyncState state) {
+
+        RecipeEntity entity = new RecipeEntity();
+
+        entity.id = value.getId();
+        entity.title = value.getTitle();
+        entity.description = value.getDescription();
+        entity.story = value.getStory();
+        entity.servings = value.getServings();
+        entity.preparationMinutes = value.getPreparationMinutes();
+        entity.createdAt = value.getCreatedAt();
+
+        entity.ownerId = ownerId;
+        entity.authorId = value.getAuthorId();
+        entity.authorUsername = value.getAuthorUsername();
+
+        entity.originalRecipeId = value.getOriginalRecipeId();
+        entity.modificationDescription = value.getModificationDescription();
+
+        entity.detailsJson = RecipeDetailsMapper.toJson(value);
+
+        entity.syncState = state.name();
+        entity.updatedAt = System.currentTimeMillis();
+
+        return entity;
     }
 }
