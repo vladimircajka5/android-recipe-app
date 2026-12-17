@@ -20,7 +20,6 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/roles/$(request.auth.uid))
         && get(/databases/$(database)/documents/roles/$(request.auth.uid)).data.role == "ADMIN";
     }
-
     // ===== Zajednicki katalozi =====
 
     function isCatalog(collectionName) {
@@ -57,108 +56,116 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-        // ===== Recepti =====
+    // ===== Recepti =====
 
-        // Provera aktiviranog korisnickog naloga
-        function verifiedRecipeUser() {
-          return signedIn()
-            && request.auth.token.email_verified == true;
-        }
+    // Provera aktiviranog korisnickog naloga
+    function verifiedRecipeUser() {
+      return signedIn()
+        && request.auth.token.email_verified == true;
+    }
 
-        // Provera osnovne strukture recepta
-        function validRecipe(recipeId) {
+    // Provera osnovne strukture recepta
+    function validRecipe(recipeId) {
 
-          let data = request.resource.data;
+      let data = request.resource.data;
 
-          let fields = [
-            'id',
-            'title',
-            'description',
-            'story',
-            'servings',
-            'preparationMinutes',
-            'createdAt',
-            'authorId',
-            'authorUsername',
-            'originalRecipeId',
-            'modificationDescription',
-            'details',
-            'updatedAt',
-            'deleted'
-          ];
+      let fields = [
+        'id',
+        'title',
+        'description',
+        'story',
+        'servings',
+        'preparationMinutes',
+        'createdAt',
+        'authorId',
+        'authorUsername',
+        'originalRecipeId',
+        'modificationDescription',
+        'details',
+        'updatedAt',
+        'deleted'
+      ];
 
-          return data.keys().hasAll(fields)
-            && data.keys().hasOnly(fields)
-            && data.id == recipeId
-            && data.title is string
-            && data.title.size() > 0
-            && (data.description == null || data.description is string)
-            && (data.story == null || data.story is string)
-            && data.servings is int
-            && data.servings > 0
-            && data.preparationMinutes is int
-            && data.preparationMinutes >= 0
-            && data.createdAt is string
-            && data.authorId is string
-            && data.authorUsername is string
-            && (data.originalRecipeId == null || data.originalRecipeId is string)
-            && (data.modificationDescription == null
-                || data.modificationDescription is string)
-            && data.details is map
-            && data.updatedAt is int
-            && data.deleted == false;
-        }
+      return data.keys().hasAll(fields)
+        && data.keys().hasOnly(fields)
+        && data.id == recipeId
+        && data.title is string
+        && data.title.size() > 0
+        && (data.description == null || data.description is string)
+        && (data.story == null || data.story is string)
+        && data.servings is int
+        && data.servings > 0
+        && data.preparationMinutes is int
+        && data.preparationMinutes >= 0
+        && data.createdAt is string
+        && data.authorId is string
+        && data.authorUsername is string
+        && (data.originalRecipeId == null || data.originalRecipeId is string)
+        && (data.modificationDescription == null
+            || data.modificationDescription is string)
+        && data.details is map
+        && data.updatedAt is int
+        && data.deleted == false;
+    }
 
-        // Provera dokumenta obrisanog recepta
-        function validRecipeDeletion(recipeId) {
+    // Provera dokumenta obrisanog recepta
+    function validRecipeDeletion(recipeId) {
 
-          let data = request.resource.data;
+      let data = request.resource.data;
 
-          return data.keys().hasAll([
-              'id', 'authorId', 'updatedAt', 'deleted'
-            ])
-            && data.keys().hasOnly([
-              'id', 'authorId', 'updatedAt', 'deleted'
-            ])
-            && data.id == recipeId
-            && data.authorId == resource.data.authorId
-            && data.updatedAt is int
-            && data.deleted == true;
-        }
+      return data.keys().hasAll([
+          'id', 'authorId', 'updatedAt', 'deleted'
+        ])
+        && data.keys().hasOnly([
+          'id', 'authorId', 'updatedAt', 'deleted'
+        ])
+        && data.id == recipeId
+        && data.authorId is string
+        && data.updatedAt is int
+        && data.deleted == true;
+    }
 
         match /recipes/{recipeId} {
 
-          // Recepti su javno dostupni
-          allow read: if true;
+      // Recepti su javno dostupni
+      allow read: if true;
 
-          // Kreiranje sopstvenog recepta
-          allow create: if verifiedRecipeUser()
-            && request.resource.data.authorId == request.auth.uid
+      // Kreiranje sopstvenog recepta ili tombstone zapisa
+      allow create: if verifiedRecipeUser()
+        && request.resource.data.authorId == request.auth.uid
+        && (
+          (
+            validRecipe(recipeId)
             && request.resource.data.authorUsername ==
               get(/databases/$(database)/documents/users/$(request.auth.uid)).data.username
-            && validRecipe(recipeId);
+          )
+          ||
+          validRecipeDeletion(recipeId)
+        );
 
-          // Izmena sopstvenog recepta ili brisanje sadrzaja
-          allow update: if verifiedRecipeUser()
-            && resource.data.deleted == false
-            && (
-              (
-                resource.data.authorId == request.auth.uid
-                && request.resource.data.authorId == resource.data.authorId
-                && request.resource.data.authorUsername == resource.data.authorUsername
-                && request.resource.data.createdAt == resource.data.createdAt
-                && validRecipe(recipeId)
-              )
-              ||
-              (
-                (resource.data.authorId == request.auth.uid || isAdmin())
-                && validRecipeDeletion(recipeId)
-              )
-            );
+      // Izmena sopstvenog recepta ili brisanje sadrzaja
+      allow update: if verifiedRecipeUser()
+        && resource.data.deleted == false
+        && (
+          (
+            resource.data.authorId == request.auth.uid
+            && request.resource.data.authorId == resource.data.authorId
+            && request.resource.data.authorUsername == resource.data.authorUsername
+            && request.resource.data.createdAt == resource.data.createdAt
+            && validRecipe(recipeId)
+          )
+          ||
+          (
+            (resource.data.authorId == request.auth.uid || isAdmin())
+            && request.resource.data.authorId == resource.data.authorId
+            && validRecipeDeletion(recipeId)
+          )
+        );
 
-          // Brisanje se evidentira umesto fizickog uklanjanja
-          allow delete: if false;
-        }
+      // Brisanje se evidentira umesto fizickog uklanjanja
+      allow delete: if false;
+    }
+
 
     // ===== Administratorske uloge =====
 
