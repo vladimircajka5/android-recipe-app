@@ -43,7 +43,6 @@ public final class PantryFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
         setupListControls(view);
-        ((TextView) view.findViewById(R.id.pantry_notice)).setText(R.string.pantry_development_notice);
         viewModel =new ViewModelProvider(
                 requireActivity(),
                 new PantryViewModelFactory(requireContext())
