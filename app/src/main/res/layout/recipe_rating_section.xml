@@ -20,11 +20,20 @@
         android:layout_marginTop="6dp"
         android:text="@string/recipe_rating_empty" />
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/recipe_rate"
-        style="@style/SecondaryButton"
+    <TextView
+        style="@style/AppText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:labelFor="@id/recipe_rating_stars"
+        android:text="@string/recipe_rating_yours" />
+
+    <RatingBar
+        android:id="@+id/recipe_rating_stars"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="@string/recipe_rating_action" />
+        android:numStars="5"
+        android:stepSize="1"
+        android:progressTint="?attr/colorPrimary"
+        android:secondaryProgressTint="?attr/colorPrimary" />
 </LinearLayout>

@@ -213,12 +213,14 @@ public class MainActivity extends AppCompatActivity {
     }
 
     // Otvaranje ekrana koji zahteva prijavu
-    public void openProtectedFragment(Fragment fragment) {
+    public boolean requireVerifiedSession() {
+        if (authRepository.hasVerifiedSession()) return true;
+        showLoginRequiredDialog();
+        return false;
+    }
 
-        if (!authRepository.hasVerifiedSession()) {
-            showLoginRequiredDialog();
-            return;
-        }
+    public void openProtectedFragment(Fragment fragment) {
+        if (!requireVerifiedSession()) return;
 
         getSupportFragmentManager()
                 .beginTransaction()
