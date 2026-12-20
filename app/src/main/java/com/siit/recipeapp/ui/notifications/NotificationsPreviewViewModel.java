@@ -56,6 +56,10 @@ public final class NotificationsPreviewViewModel extends ViewModel {
             this.readAt = read ? createdAt + 60_000L : 0L;
         }
 
+        public boolean isReportDecision() {
+            return type == Type.REPORT;
+        }
+
         public boolean isRead() {
             return read;
         }
@@ -130,26 +134,6 @@ public final class NotificationsPreviewViewModel extends ViewModel {
                 false));
 
         entries.add(new Entry(
-                "preview-report-result",
-                Type.REPORT,
-                "Your report was reviewed",
-                "Sample event: an administrator reviewed your content "
-                        + "report. No report was submitted or processed.",
-                now - 3L * day,
-                false,
-                true));
-
-        entries.add(new Entry(
-                "preview-admin-report",
-                Type.REPORT,
-                "New content report",
-                "Administrator sample: a content report is awaiting review. "
-                        + "This entry is not connected to the reports feature.",
-                now - 15L * minute,
-                true,
-                false));
-
-        entries.add(new Entry(
                 "preview-admin-proposal",
                 Type.CATEGORY_PROPOSAL,
                 "New category proposal",
@@ -186,6 +170,18 @@ public final class NotificationsPreviewViewModel extends ViewModel {
                 return;
             }
         }
+    }
+
+    void replaceReportDecisions(List<Entry> decisions) {
+        entries.removeIf(Entry::isReportDecision);
+        entries.addAll(decisions);
+        publish();
+    }
+
+    static Entry reportDecision(String id, String title, String message, long decidedAt, long readAt) {
+        Entry entry = new Entry(id, Type.REPORT, title, message, decidedAt, false, readAt != 0L);
+        entry.readAt = readAt;
+        return entry;
     }
 
     private void publish() {
