@@ -629,9 +629,21 @@
     <!-- Recipe rating and discussion UI -->
     <string name="recipe_rating_title">Ratings</string>
     <string name="recipe_rating_empty">No ratings yet</string>
-    <string name="recipe_rating_action">Rate recipe</string>
-    <string name="recipe_rating_hint">Choose 1 to 5 stars</string>
-    <string name="recipe_rating_submit">Submit rating</string>
+    <string name="recipe_rating_sign_in">Sign in to see ratings</string>
+    <string name="recipe_rating_loading">Loading ratings…</string>
+    <string name="recipe_rating_load_failed">Could not load ratings.</string>
+    <string name="recipe_rating_save_failed">Could not save your rating.</string>
+    <plurals name="recipe_rating_summary">
+        <item quantity="one">%1$.1f / 5 (%2$d rating)</item>
+        <item quantity="other">%1$.1f / 5 (%2$d ratings)</item>
+    </plurals>
+    <string name="recipe_rating_yours">Your rating</string>
+    <string name="recipe_rating_confirm_title">Confirm rating</string>
+    <string name="recipe_rating_confirm_save">Save rating</string>
+    <plurals name="recipe_rating_confirm_message">
+        <item quantity="one">Rate the recipe with %d star?</item>
+        <item quantity="other">Rate the recipe with %d stars?</item>
+    </plurals>
     <string name="recipe_discussion_title">Discussion</string>
     <string name="recipe_discussion_empty">No comments yet</string>
     <string name="recipe_comment_sort">Sort comments</string>
