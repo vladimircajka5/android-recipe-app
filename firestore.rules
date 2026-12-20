@@ -79,6 +79,119 @@ service cloud.firestore {
     }
 
 
+
+    // ===== Prijave sadrzaja i moderacija =====
+    function verifiedReporter() {
+      return signedIn() && request.auth.token.email_verified == true;
+    }
+
+    function reportPath(reportId) {
+      return /databases/$(database)/documents/contentReports/$(reportId);
+    }
+
+    function pendingReportPath(ownerId, targetId) {
+      return /databases/$(database)/documents/reportAccounts/$(ownerId)/pending/$(targetId);
+    }
+
+    function reportTargetPath(targetId) {
+      return /databases/$(database)/documents/reportTargets/$(targetId);
+    }
+
+    function validReportReason(reason) {
+      return reason is string && reason.size() <= 1000 && reason.matches('(?s).*\\S.*');
+    }
+
+    // Prijava cuva kopiju prijavljenog sadrzaja
+    function matchesReportTarget(data) {
+      let target = get(reportTargetPath(data.targetId)).data;
+      return target.removedByReportId == ""
+        && data.targetType == target.type
+        && data.targetTitle == target.title
+        && data.targetContent == target.content
+        && data.targetImageKey == target.imageKey;
+    }
+
+    // Odluka ili povlacenje brise evidenciju aktivne prijave u istoj transakciji
+    function pendingIsReleased(data, reportId) {
+      let path = pendingReportPath(data.reporterId, data.targetId);
+      return get(path).data.reportId == reportId && !existsAfter(path);
+    }
+
+    // Korisnik podnosi prijavu u svoje ime, najvise jednu aktivnu po sadrzaju
+    function validReportSubmission(data, reportId) {
+      return verifiedReporter()
+        && data.keys().hasOnly(['reporterId', 'reporterName', 'targetId', 'targetType',
+              'targetTitle', 'targetContent', 'targetImageKey', 'reason', 'status', 'submittedAt'])
+        && data.reporterId == request.auth.uid
+        && data.reporterName == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.username
+        && data.targetId is string && data.targetId.matches('[a-zA-Z0-9_-]+')
+        && matchesReportTarget(data)
+        && validReportReason(data.reason)
+        && data.status == "NEW" && data.submittedAt == request.time
+        && !exists(pendingReportPath(data.reporterId, data.targetId))
+        && getAfter(pendingReportPath(data.reporterId, data.targetId)).data.reportId == reportId;
+    }
+
+    // Admin odlucuje o novoj prijavi i navodi razlog ako je odbije
+    function validReportDecision(before, after, reportId) {
+      return isAdmin() && before.status == "NEW"
+        && after.diff(before).affectedKeys().hasOnly(['status', 'resolvedAt', 'decisionReason'])
+        && ((after.status == "ACCEPTED" && after.decisionReason == "")
+          || (after.status == "REJECTED" && validReportReason(after.decisionReason)))
+        && after.resolvedAt == request.time
+        && pendingIsReleased(before, reportId);
+    }
+
+    // ===== Prijave =====
+    match /contentReports/{reportId} {
+      // Korisnik vidi svoje prijave, a admin moze da pregleda sve
+      allow read: if isAdmin()
+        || (verifiedReporter() && resource.data.reporterId == request.auth.uid);
+      allow create: if validReportSubmission(request.resource.data, reportId);
+      // Admin obradjuje prijavu, a korisnik menja status citanja svoje notifikacije.
+      allow update: if validReportDecision(resource.data, request.resource.data, reportId)
+        || (verifiedReporter() && resource.data.reporterId == request.auth.uid
+          && resource.data.status in ["ACCEPTED", "REJECTED"]
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['notificationReadAt'])
+          && (!('notificationReadAt' in request.resource.data)
+            || request.resource.data.notificationReadAt == request.time));
+      // Korisnik moze da povuce samo svoju novu prijavu.
+      allow delete: if verifiedReporter() && resource.data.reporterId == request.auth.uid
+        && resource.data.status == "NEW" && pendingIsReleased(resource.data, reportId);
+    }
+
+    // ===== Evidencija aktivnih prijava =====
+    match /reportAccounts/{ownerId}/pending/{targetId} {
+      // Po korisniku i sadrzaju postoji najvise jedan zapis o aktivnoj prijavi.
+      allow get: if verifiedReporter() && request.auth.uid == ownerId;
+      allow create: if verifiedReporter() && request.auth.uid == ownerId
+        && request.resource.data.keys().hasOnly(['reportId'])
+        && request.resource.data.reportId is string
+        && !exists(reportPath(request.resource.data.reportId))
+        && getAfter(reportPath(request.resource.data.reportId)).data.reporterId == ownerId
+        && getAfter(reportPath(request.resource.data.reportId)).data.targetId == targetId
+        && getAfter(reportPath(request.resource.data.reportId)).data.status == "NEW";
+      allow delete: if
+        (verifiedReporter() && request.auth.uid == ownerId && !existsAfter(reportPath(resource.data.reportId)))
+        || (isAdmin() && getAfter(reportPath(resource.data.reportId)).data.status in ["ACCEPTED", "REJECTED"]);
+    }
+
+    // ===== Sadrzaj dostupan za prijavu =====
+    match /reportTargets/{targetId} {
+      allow read: if true;
+      // Sadrzaj za prijavu se dodaje van aplikacije.
+      allow create: if false;
+      // Sadrzaj se uklanja tek nakon prihvatanja prijave.
+      allow update: if isAdmin() && resource.data.removedByReportId == ""
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['removedByReportId', 'title', 'content', 'imageKey'])
+        && request.resource.data.title == "" && request.resource.data.content == ""
+        && request.resource.data.imageKey == ""
+        && request.resource.data.removedByReportId is string
+        && get(reportPath(request.resource.data.removedByReportId)).data.targetId == targetId
+        && get(reportPath(request.resource.data.removedByReportId)).data.status == "ACCEPTED";
+    }
+
     // ===== Ostali korisnicki podaci =====
 
     match /users/{userId}/pantry/{itemId} {
