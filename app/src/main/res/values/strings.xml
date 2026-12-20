@@ -268,7 +268,7 @@
     <string name="pantry_quantity_unknown">Quantity not specified</string>
     <string name="pantry_expiry_value">Expires: %1$s</string>
     <string name="pantry_expired_value">Expired: %1$s</string>
-    <string name="pantry_tap_to_edit">Tap to edit or remove</string>
+    <string name="pantry_tap_to_edit">Tap to edit</string>
     <string name="pantry_editor_description">Choose an ingredient from the catalog. Brand, quantity and expiry are optional.</string>
     <string name="pantry_ingredient_hint">Ingredient (required)</string>
     <string name="pantry_brand_hint">Brand (optional)</string>
@@ -296,8 +296,6 @@
     <string name="shopping_temporary_notice">Completed non-permanent lists are archived automatically. Permanent lists stay active until you archive them.</string>
     <string name="shopping_archive_notice">Archive a list manually at any time. Archived lists are read-only; you can reactivate or copy them.</string>
     <string name="shopping_permanent_label">Keep this list active after all items are purchased</string>
-    <string name="shopping_show_archived">View archived lists</string>
-    <string name="shopping_show_active">View active lists</string>
     <string name="shopping_archive_empty">No archived shopping lists.</string>
     <string name="shopping_archive_action">Archive list</string>
     <string name="shopping_reactivate_action">Reactivate list</string>
@@ -316,11 +314,9 @@
     <string name="shopping_items_empty">This list is empty. Add an ingredient to get started.</string>
     <string name="shopping_progress">Purchased: %1$d / %2$d</string>
     <string name="shopping_planned_value">Planned: %1$s</string>
-    <string name="shopping_open_list">Tap to open list</string>
     <string name="shopping_add_item">Add item</string>
     <string name="shopping_mark_all">Mark all purchased</string>
     <string name="shopping_back">Back to lists</string>
-    <string name="shopping_edit_item_hint">Tap the quantity area to edit or remove. Use the checkbox to mark purchased.</string>
     <string name="shopping_date_label">Planned purchase date and time (optional)</string>
     <string name="shopping_choose_date">Choose date and time</string>
     <string name="shopping_clear_date">Clear planned date</string>
@@ -666,4 +662,10 @@
     <string name="recipe_shopping_change_list">Change shopping list</string>
     <string name="recipe_shopping_no_active_lists">No active shopping lists. Create a list to get started.</string>
     <string name="recipe_shopping_add">Add ingredients</string>
+    <string name="shopping_mode_active">Active</string>
+    <string name="shopping_mode_archived">Archived</string>
+    <string name="shopping_list_actions">Shopping list actions</string>
+    <string name="pantry_delete_action">Remove pantry item</string>
+    <string name="shopping_item_delete_action">Remove shopping item</string>
+    <string name="pantry_scan_short">Scan</string>
 </resources>

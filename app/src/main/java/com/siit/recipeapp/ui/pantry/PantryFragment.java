@@ -14,6 +14,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.ui.preview.PantryPreviewData;
 import com.siit.recipeapp.data.model.ingredient.Ingredient;
@@ -65,7 +66,6 @@ public final class PantryFragment extends Fragment {
     private void setupListControls(View view) {
         ListView list = view.findViewById(R.id.pantry_list);
         list.setAdapter(adapter);
-        list.setOnItemClickListener((parent, row, position, id) -> openEditor(adapter.visible.get(position).getId()));
         view.findViewById(R.id.pantry_add).setOnClickListener(v -> openEditor(null));
         view.findViewById(R.id.pantry_scan).setOnClickListener(v -> openScanner());
         EditText filter = view.findViewById(R.id.pantry_filter);
@@ -133,6 +133,15 @@ public final class PantryFragment extends Fragment {
                 .addToBackStack("pantry-scanner").commit();
     }
 
+    private void confirmDeleteItem(String itemId) {
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.pantry_delete_title)
+                .setMessage(R.string.pantry_delete_message)
+                .setNegativeButton(R.string.pantry_cancel, null)
+                .setPositiveButton(R.string.pantry_delete, (dialog, which) -> viewModel.removeItem(itemId))
+                .show();
+    }
+
     private void openEditor(String id) {
         PantryEditorFragment editor = new PantryEditorFragment();
         Bundle args = new Bundle();
@@ -187,6 +196,8 @@ public final class PantryFragment extends Fragment {
         public View getView(int position, View recycled, ViewGroup parent) {
             View row = recycled == null ? LayoutInflater.from(parent.getContext()).inflate(R.layout.item_pantry, parent, false) : recycled;
             PantryItem item = visible.get(position);
+            row.setOnClickListener(view -> openEditor(item.getId()));
+            row.findViewById(R.id.pantry_card_delete).setOnClickListener(view -> confirmDeleteItem(item.getId()));
             Ingredient ingredient = ingredients.get(item.getIngredientId());
             TextView name = row.findViewById(R.id.pantry_item_name);
             name.setText(ingredient == null ? item.getIngredientId() : ingredient.getName());
