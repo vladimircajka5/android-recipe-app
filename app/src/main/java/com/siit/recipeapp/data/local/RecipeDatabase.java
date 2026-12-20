@@ -7,12 +7,14 @@ import androidx.room.RoomDatabase;
 import androidx.room.TypeConverters;
 import com.siit.recipeapp.data.local.dao.CatalogDao;
 import com.siit.recipeapp.data.local.dao.PantryDao;
+import com.siit.recipeapp.data.local.dao.RecipeDao;
 import com.siit.recipeapp.data.local.dao.ShoppingDao;
 import com.siit.recipeapp.data.local.dao.SyncDao;
 import com.siit.recipeapp.data.local.dao.UserProfileDao;
 import com.siit.recipeapp.data.local.entity.IngredientEntity;
 import com.siit.recipeapp.data.local.entity.PantryEntity;
 import com.siit.recipeapp.data.local.entity.ProductEntity;
+import com.siit.recipeapp.data.local.entity.RecipeEntity;
 import com.siit.recipeapp.data.local.entity.ShoppingListEntity;
 import com.siit.recipeapp.data.local.entity.ShoppingListItemEntity;
 import com.siit.recipeapp.data.local.entity.SyncTombstoneEntity;
@@ -26,9 +28,10 @@ import com.siit.recipeapp.data.local.entity.UserProfileEntity;
                 IngredientEntity.class,
                 ProductEntity.class,
                 SyncTombstoneEntity.class,
-                UserProfileEntity.class
+                UserProfileEntity.class,
+                RecipeEntity.class
         },
-        version = 4,
+        version = 5,
         exportSchema = false
 )
 @TypeConverters(Converters.class)
@@ -38,6 +41,7 @@ public abstract class RecipeDatabase extends RoomDatabase {
     public abstract CatalogDao catalogDao();
     public abstract SyncDao syncDao();
     public abstract UserProfileDao userProfileDao();
+    public abstract RecipeDao recipeDao();
     private static volatile RecipeDatabase instance;
 
     public static RecipeDatabase getInstance(Context context) {
@@ -50,7 +54,7 @@ public abstract class RecipeDatabase extends RoomDatabase {
                                     context.getApplicationContext(),
                                     RecipeDatabase.class,
                                     "recipeapp.db")
-                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                             .allowMainThreadQueries()
                             .build();
                 }
@@ -129,6 +133,38 @@ public abstract class RecipeDatabase extends RoomDatabase {
                                     "updatedAt INTEGER NOT NULL, " +
                                     "localRevision TEXT NOT NULL DEFAULT '', " +
                                     "PRIMARY KEY(ownerId))"
+                    );
+                }
+            };
+
+
+    private static final androidx.room.migration.Migration MIGRATION_4_5 =
+            new androidx.room.migration.Migration(4, 5) {
+
+                @Override
+                public void migrate(
+                        @androidx.annotation.NonNull
+                        androidx.sqlite.db.SupportSQLiteDatabase database) {
+
+                    database.execSQL(
+                            "CREATE TABLE IF NOT EXISTS recipes (" +
+                                    "id TEXT NOT NULL, " +
+                                    "title TEXT NOT NULL, " +
+                                    "description TEXT, " +
+                                    "story TEXT, " +
+                                    "servings INTEGER NOT NULL, " +
+                                    "preparationMinutes INTEGER NOT NULL, " +
+                                    "createdAt TEXT NOT NULL, " +
+                                    "modificationDescription TEXT, " +
+                                    "ownerId TEXT NOT NULL, " +
+                                    "authorId TEXT NOT NULL, " +
+                                    "authorUsername TEXT NOT NULL, " +
+                                    "originalRecipeId TEXT, " +
+                                    "detailsJson TEXT NOT NULL, " +
+                                    "syncState TEXT NOT NULL, " +
+                                    "updatedAt INTEGER NOT NULL, " +
+                                    "localRevision TEXT NOT NULL DEFAULT '', " +
+                                    "PRIMARY KEY(ownerId, id))"
                     );
                 }
             };

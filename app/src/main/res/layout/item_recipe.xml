@@ -11,6 +11,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
 
+        <!-- Fotografija recepta -->
         <ImageView
             android:id="@+id/iv_recipe_card_image"
             style="@style/RecipeCardImage"
@@ -22,15 +23,7 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent" />
 
-        <ImageButton
-            android:id="@+id/btn_recipe_card_favorite"
-            style="@style/RecipeCardFavoriteButton"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:contentDescription="@string/recipe_card_add_favorite"
-            app:layout_constraintTop_toTopOf="@id/iv_recipe_card_image"
-            app:layout_constraintEnd_toEndOf="@id/iv_recipe_card_image" />
-
+        <!-- Naslov recepta -->
         <LinearLayout
             style="@style/RecipeCardTextContainer"
             android:layout_width="0dp"
@@ -45,13 +38,6 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 tools:text="Homemade Pancakes" />
-
-            <TextView
-                android:id="@+id/tv_recipe_card_description"
-                style="@style/RecipeCardDescription"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                tools:text="Soft and fluffy pancakes with fresh fruit." />
 
         </LinearLayout>
 
