@@ -117,6 +117,7 @@ public final class ShoppingListsFragment extends Fragment {
         }
         MaterialButton toggle = root.findViewById(R.id.shopping_toggle_archived);
         toggle.setText(showingArchived ? R.string.shopping_show_active : R.string.shopping_show_archived);
+        root.findViewById(R.id.shopping_new_list).setVisibility(showingArchived ? View.GONE : View.VISIBLE);
         root.findViewById(R.id.shopping_empty).setVisibility(lists.isEmpty() ? View.VISIBLE : View.GONE);
         root.findViewById(R.id.shopping_lists).setVisibility(lists.isEmpty() ? View.GONE : View.VISIBLE);
     }

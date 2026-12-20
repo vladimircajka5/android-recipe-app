@@ -29,7 +29,20 @@
             <ListView android:id="@+id/pantry_list" android:layout_width="match_parent"
                 android:layout_height="0dp" android:layout_weight="1"
                 android:divider="@color/app_outline" android:dividerHeight="1dp"
-                android:clipToPadding="false" android:paddingBottom="16dp" />
+                android:clipToPadding="false" android:paddingBottom="80dp" />
         </LinearLayout>
     </LinearLayout>
+
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/pantry_add"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_margin="16dp"
+        android:contentDescription="@string/pantry_add_title"
+        app:backgroundTint="?attr/colorPrimary"
+        app:fabSize="normal"
+        app:srcCompat="@drawable/ic_recipe_add"
+        app:tint="?attr/colorOnPrimary"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
 </androidx.constraintlayout.widget.ConstraintLayout>
