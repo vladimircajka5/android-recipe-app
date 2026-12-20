@@ -2,119 +2,145 @@ package com.siit.recipeapp.ui.report;
 
 import android.os.Bundle;
 import android.view.View;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
-import android.widget.ImageView;
-import android.widget.Spinner;
 import android.widget.TextView;
 
-import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.annotation.StringRes;
 import androidx.fragment.app.Fragment;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.siit.recipeapp.R;
-import com.siit.recipeapp.ui.preview.ReportPreviewData;
-import com.siit.recipeapp.ui.preview.ReportPreviewData.Target;
+import com.siit.recipeapp.data.model.report.ReportTarget;
+import com.siit.recipeapp.data.repository.ReportRepository;
+import com.siit.recipeapp.domain.service.ReportService;
 
-import java.util.ArrayList;
 import java.util.List;
 
 public final class ReportFormFragment extends Fragment {
-    private static final String ARG_RECIPE_TITLE = "recipe_title";
-    private static final String ARG_RECIPE_DESCRIPTION = "recipe_description";
-    private static final String ARG_RECIPE_PHOTO = "recipe_photo";
+    private static final String ARG_TARGET_ID = "target_id";
+
+    private String selectedTargetId;
+    private boolean submitting;
+    private Runnable stopTargets;
+    private ReportService service;
 
     public ReportFormFragment() {
         super(R.layout.fragment_report_form);
     }
 
-    public static ReportFormFragment newForRecipe(@StringRes int title,
-                                                  @StringRes int description,
-                                                  @DrawableRes int photo) {
+    public static ReportFormFragment newForTarget(String targetId) {
         ReportFormFragment fragment = new ReportFormFragment();
         Bundle arguments = new Bundle();
-        arguments.putInt(ARG_RECIPE_TITLE, title);
-        arguments.putInt(ARG_RECIPE_DESCRIPTION, description);
-        arguments.putInt(ARG_RECIPE_PHOTO, photo);
+        arguments.putString(ARG_TARGET_ID, targetId);
         fragment.setArguments(arguments);
         return fragment;
     }
 
     @Override
     public void onViewCreated(@NonNull View root, @Nullable Bundle state) {
+        service = ReportUi.service(requireContext());
+        selectedTargetId = null;
+        String targetId = requireArguments().getString(ARG_TARGET_ID);
         MaterialToolbar toolbar = root.findViewById(R.id.report_form_toolbar);
         toolbar.setNavigationOnClickListener(view -> getParentFragmentManager().popBackStack());
-        root.findViewById(R.id.report_cancel).setOnClickListener(view ->
-                getParentFragmentManager().popBackStack());
-        setupTarget(root);
-        root.findViewById(R.id.report_submit).setOnClickListener(view -> previewSubmission(root));
-    }
-
-    private void setupTarget(View root) {
-        Bundle arguments = getArguments();
-        if (arguments == null || !arguments.containsKey(ARG_RECIPE_TITLE)) {
-            setupContentPicker(root);
-            return;
-        }
-
-        root.findViewById(R.id.report_target).setVisibility(View.GONE);
-        TextView title = root.findViewById(R.id.report_target_title);
-        title.setText(arguments.getInt(ARG_RECIPE_TITLE));
-        title.setVisibility(View.VISIBLE);
-        showContent(root, R.string.report_type_recipe, arguments.getInt(ARG_RECIPE_DESCRIPTION),
-                arguments.getInt(ARG_RECIPE_PHOTO), R.string.recipe_detail_photo_description);
-    }
-
-    private void setupContentPicker(View root) {
-        List<String> titles = new ArrayList<>();
-        for (Target target : ReportPreviewData.TARGETS) {
-            titles.add(getString(target.title));
-        }
-        Spinner picker = root.findViewById(R.id.report_target);
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(requireContext(),
-                android.R.layout.simple_spinner_item, titles);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        picker.setAdapter(adapter);
-        picker.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                Target target = ReportPreviewData.TARGETS.get(position);
-                showContent(root, target.type, target.content, target.image,
-                        R.string.report_photo_description);
+        root.findViewById(R.id.report_cancel).setOnClickListener(view -> getParentFragmentManager().popBackStack());
+        root.findViewById(R.id.report_submit).setEnabled(false);
+        root.findViewById(R.id.report_submit).setOnClickListener(view -> confirmSubmission(root));
+        setNotice(root, R.string.report_loading);
+        getChildFragmentManager().setFragmentResultListener(ReportActionDialogFragment.RESULT,
+                getViewLifecycleOwner(), (key, result) -> submit(root));
+        stopTargets = service.observeTargets(new ReportRepository.Observer<List<ReportTarget>>() {
+            @Override public void onData(List<ReportTarget> targets) {
+                if (getView() == root) showTarget(root, targetId, targets);
             }
 
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {}
+            @Override public void onError(Exception error) {
+                if (getView() != root) return;
+                bindTarget(root, null);
+                setNotice(root, R.string.report_load_failed);
+            }
         });
     }
 
-    private void showContent(View root, @StringRes int type, @StringRes int content,
-                             @DrawableRes int image, @StringRes int photoDescription) {
-        ((TextView) root.findViewById(R.id.report_target_type)).setText(type);
-        ((TextView) root.findViewById(R.id.report_target_content)).setText(content);
-        ImageView photo = root.findViewById(R.id.report_target_photo);
-        photo.setVisibility(image == 0 ? View.GONE : View.VISIBLE);
-        if (image != 0) {
-            photo.setImageResource(image);
-            photo.setContentDescription(getString(photoDescription));
+    private void showTarget(View root, String targetId, List<ReportTarget> targets) {
+        for (ReportTarget target : targets) {
+            if (target.id.equals(targetId) && !target.removed) {
+                bindTarget(root, target);
+                return;
+            }
+        }
+        bindTarget(root, null);
+        setNotice(root, R.string.report_target_unavailable);
+    }
+
+    private void bindTarget(View root, ReportTarget target) {
+        selectedTargetId = target == null ? null : target.id;
+        root.findViewById(R.id.report_submit).setEnabled(target != null && !submitting);
+        TextView title = root.findViewById(R.id.report_target_title);
+        title.setText(target == null ? "" : target.title);
+        title.setVisibility(target == null ? View.GONE : View.VISIBLE);
+        ((TextView) root.findViewById(R.id.report_target_content)).setText(target == null ? "" : target.content);
+        TextView type = root.findViewById(R.id.report_target_type);
+        if (target != null) {
+            type.setText(ReportUi.typeLabel(target.type));
+            ReportUi.showImage(root.findViewById(R.id.report_target_photo), target);
+            root.findViewById(R.id.report_form_notice).setVisibility(View.GONE);
+        } else {
+            type.setText("");
+            root.findViewById(R.id.report_target_photo).setVisibility(View.GONE);
         }
     }
 
-    private void previewSubmission(View root) {
-        TextInputLayout reasonLayout = root.findViewById(R.id.report_reason_layout);
-        TextInputEditText reason = root.findViewById(R.id.report_reason);
-        if (reason.getText() == null || reason.getText().toString().trim().isEmpty()) {
-            reasonLayout.setError(getString(R.string.report_reason_required));
-            reason.requestFocus();
+    private void confirmSubmission(View root) {
+        if (selectedTargetId == null || submitting) return;
+        String reason = reason(root);
+        TextInputLayout layout = root.findViewById(R.id.report_reason_layout);
+        if (reason.isEmpty() || reason.length() > 1000) {
+            layout.setError(getString(reason.isEmpty() ? R.string.report_reason_required : R.string.report_reason_too_long));
             return;
         }
-        reasonLayout.setError(null);
-        ReportActionDialogFragment.showPreview(getChildFragmentManager(),
-                ReportActionDialogFragment.SUBMIT);
+        layout.setError(null);
+        ReportActionDialogFragment.showAction(getChildFragmentManager(), ReportActionDialogFragment.SUBMIT);
+    }
+
+    private void submit(View root) {
+        if (selectedTargetId == null || submitting) return;
+        submitting = true;
+        root.findViewById(R.id.report_submit).setEnabled(false);
+        service.submit(selectedTargetId, reason(root)).addOnSuccessListener(id -> {
+            submitting = false;
+            if (getView() != root || getParentFragmentManager().isStateSaved()) return;
+            getParentFragmentManager().popBackStack();
+            getParentFragmentManager().beginTransaction()
+                    .setReorderingAllowed(true)
+                    .replace(R.id.fragment_container, ReportDetailFragment.newInstance(id, false))
+                    .addToBackStack(null)
+                    .commit();
+        }).addOnFailureListener(error -> {
+            submitting = false;
+            if (getView() != root) return;
+            root.findViewById(R.id.report_submit).setEnabled(selectedTargetId != null);
+            setNotice(root, R.string.report_action_failed);
+        });
+    }
+
+    private String reason(View root) {
+        TextInputEditText input = root.findViewById(R.id.report_reason);
+        return input.getText() == null ? "" : input.getText().toString().trim();
+    }
+
+    private void setNotice(View root, int label) {
+        TextView notice = root.findViewById(R.id.report_form_notice);
+        notice.setText(label);
+        notice.setVisibility(View.VISIBLE);
+    }
+
+    @Override
+    public void onDestroyView() {
+        if (stopTargets != null) stopTargets.run();
+        stopTargets = null;
+        super.onDestroyView();
     }
 }

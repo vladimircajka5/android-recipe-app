@@ -31,11 +31,6 @@
             android:orientation="vertical"
             android:padding="16dp">
 
-            <TextView
-                style="@style/AppTextSecondary"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/map_preview_notice" />
 
             <TextView
                 style="@style/AppText"

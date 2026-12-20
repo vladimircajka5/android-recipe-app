@@ -9,26 +9,24 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.siit.recipeapp.R;
-import com.siit.recipeapp.ui.preview.ReportPreviewData;
-import com.siit.recipeapp.ui.preview.ReportPreviewData.Report;
-import com.siit.recipeapp.ui.preview.ReportPreviewData.Target;
+import com.siit.recipeapp.data.model.report.ContentReport;
 
 import java.util.ArrayList;
 import java.util.List;
 
 final class ReportListAdapter extends RecyclerView.Adapter<ReportListAdapter.ReportHolder> {
     interface OnReportClickListener {
-        void onReportClick(Report report);
+        void onReportClick(ContentReport report);
     }
 
-    private final List<Report> reports = new ArrayList<>();
+    private final List<ContentReport> reports = new ArrayList<>();
     private final OnReportClickListener listener;
 
     ReportListAdapter(OnReportClickListener listener) {
         this.listener = listener;
     }
 
-    void showReports(List<Report> visibleReports) {
+    void showReports(List<ContentReport> visibleReports) {
         int previousCount = reports.size();
         reports.clear();
         notifyItemRangeRemoved(0, previousCount);
@@ -46,13 +44,12 @@ final class ReportListAdapter extends RecyclerView.Adapter<ReportListAdapter.Rep
 
     @Override
     public void onBindViewHolder(@NonNull ReportHolder holder, int position) {
-        Report report = reports.get(position);
-        Target target = ReportPreviewData.TARGETS.get(report.targetIndex);
-        holder.title.setText(target.title);
-        holder.type.setText(target.type);
-        holder.status.setText(report.status.label);
+        ContentReport report = reports.get(position);
+        holder.title.setText(report.target.title);
+        holder.type.setText(ReportUi.typeLabel(report.target.type));
+        holder.status.setText(ReportUi.statusLabel(report.status));
         holder.reason.setText(report.reason);
-        holder.date.setText(report.submittedAt);
+        holder.date.setText(ReportUi.date(report.submittedAt));
         holder.itemView.setOnClickListener(view -> listener.onReportClick(report));
     }
 

@@ -16,7 +16,20 @@
         </ScrollView>
         <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="2" android:layout_marginStart="16dp">
             <TextView android:id="@+id/shopping_empty" android:text="@string/shopping_empty" android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/AppText" android:visibility="gone" android:accessibilityLiveRegion="polite" android:gravity="center"/>
-            <ListView android:id="@+id/shopping_lists" android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false" android:paddingBottom="16dp" android:divider="@color/app_outline" android:dividerHeight="1dp"/>
+            <ListView android:id="@+id/shopping_lists" android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false" android:paddingBottom="80dp" android:divider="@color/app_outline" android:dividerHeight="1dp"/>
         </FrameLayout>
     </LinearLayout>
+
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/shopping_new_list"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_margin="16dp"
+        android:contentDescription="@string/shopping_new_list"
+        app:backgroundTint="?attr/colorPrimary"
+        app:fabSize="normal"
+        app:srcCompat="@drawable/ic_recipe_add"
+        app:tint="?attr/colorOnPrimary"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
 </androidx.constraintlayout.widget.ConstraintLayout>

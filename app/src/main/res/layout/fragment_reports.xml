@@ -14,35 +14,21 @@
         app:navigationContentDescription="@string/report_back" />
 
     <TextView
+        android:id="@+id/reports_notice"
         style="@style/AppTextSecondary"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingHorizontal="24dp"
-        android:text="@string/report_preview_notice" />
+        android:text="@string/report_loading" />
 
-    <LinearLayout
+    <Spinner
+        android:id="@+id/reports_filter"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingHorizontal="16dp"
-        android:paddingVertical="8dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <Spinner
-            android:id="@+id/reports_filter"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:minHeight="48dp"
-            android:contentDescription="@string/reports_filter_description" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/reports_new"
-            style="@style/PrimaryButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/report_new" />
-    </LinearLayout>
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginVertical="8dp"
+        android:minHeight="48dp"
+        android:contentDescription="@string/reports_filter_description" />
 
     <TextView
         android:id="@+id/reports_empty"

@@ -12,7 +12,8 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import com.google.android.material.appbar.MaterialToolbar;
-import com.google.android.material.button.MaterialButton;
+import com.google.android.material.button.MaterialButtonToggleGroup;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.shopping.ShoppingList;
 import com.siit.recipeapp.data.model.shopping.ShoppingListItem;
@@ -24,6 +25,7 @@ public final class ShoppingListsFragment extends Fragment {
     static final String PICK_RESULT = "recipe_shopping_list_picked";
     static final String PICKED_NAME = "list_name";
     private static final String ARG_PICK_LIST = "pick_list";
+    private static final String STATE_SHOWING_ARCHIVED = "showing_archived";
 
     private final List<ShoppingList> lists = new ArrayList<>();
     private final ShoppingAdapter adapter = new ShoppingAdapter();
@@ -53,15 +55,20 @@ public final class ShoppingListsFragment extends Fragment {
         );
         ListView list = root.findViewById(R.id.shopping_lists);
         list.setAdapter(adapter);
-        list.setOnItemClickListener((parent, row, position, id) -> onListSelected(lists.get(position)));
         root.findViewById(R.id.shopping_new_list).setOnClickListener(v ->
                 ShoppingScreenHelper.open(this, new ShoppingListEditorFragment(), null, null));
         if (isPicker()) {
             setupPickerControls(root);
         } else {
-            root.findViewById(R.id.shopping_toggle_archived).setOnClickListener(v -> {
-                showingArchived = !showingArchived;
-                refresh();
+            if (state != null) showingArchived = state.getBoolean(STATE_SHOWING_ARCHIVED);
+            MaterialButtonToggleGroup mode = root.findViewById(R.id.shopping_list_mode);
+            mode.check(showingArchived ? R.id.shopping_mode_archived : R.id.shopping_mode_active);
+            mode.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
+                boolean archiveSelected = checkedId == R.id.shopping_mode_archived;
+                if (isChecked && showingArchived != archiveSelected) {
+                    showingArchived = archiveSelected;
+                    refresh();
+                }
             });
         }
     }
@@ -73,8 +80,7 @@ public final class ShoppingListsFragment extends Fragment {
 
     private void setupPickerControls(View root) {
         root.findViewById(R.id.shopping_lists_title).setVisibility(View.GONE);
-        root.findViewById(R.id.shopping_lists_notice).setVisibility(View.GONE);
-        root.findViewById(R.id.shopping_toggle_archived).setVisibility(View.GONE);
+        root.findViewById(R.id.shopping_list_mode).setVisibility(View.GONE);
         MaterialToolbar toolbar = root.findViewById(R.id.shopping_list_picker_toolbar);
         toolbar.setVisibility(View.VISIBLE);
         toolbar.setNavigationOnClickListener(view -> getParentFragmentManager().popBackStack());
@@ -89,6 +95,12 @@ public final class ShoppingListsFragment extends Fragment {
         result.putString(PICKED_NAME, list.getName());
         getParentFragmentManager().setFragmentResult(PICK_RESULT, result);
         getParentFragmentManager().popBackStack();
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putBoolean(STATE_SHOWING_ARCHIVED, showingArchived);
     }
 
     @Override
@@ -115,8 +127,9 @@ public final class ShoppingListsFragment extends Fragment {
         } else {
             empty.setText(showingArchived ? R.string.shopping_archive_empty : R.string.shopping_empty);
         }
-        MaterialButton toggle = root.findViewById(R.id.shopping_toggle_archived);
-        toggle.setText(showingArchived ? R.string.shopping_show_active : R.string.shopping_show_archived);
+        MaterialButtonToggleGroup mode = root.findViewById(R.id.shopping_list_mode);
+        mode.check(showingArchived ? R.id.shopping_mode_archived : R.id.shopping_mode_active);
+        root.findViewById(R.id.shopping_new_list).setVisibility(showingArchived ? View.GONE : View.VISIBLE);
         root.findViewById(R.id.shopping_empty).setVisibility(lists.isEmpty() ? View.VISIBLE : View.GONE);
         root.findViewById(R.id.shopping_lists).setVisibility(lists.isEmpty() ? View.GONE : View.VISIBLE);
     }
@@ -129,6 +142,18 @@ public final class ShoppingListsFragment extends Fragment {
                 lists.add(list);
             }
         }
+    }
+
+    private void confirmDeleteList(String listId) {
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.shopping_delete_list)
+                .setMessage(R.string.shopping_delete_list_message)
+                .setNegativeButton(R.string.shopping_cancel, null)
+                .setPositiveButton(R.string.shopping_delete, (dialog, which) -> {
+                    viewModel.removeList(listId);
+                    refresh();
+                })
+                .show();
     }
 
     private final class ShoppingAdapter extends BaseAdapter {
@@ -149,6 +174,17 @@ public final class ShoppingListsFragment extends Fragment {
             View row = recycled == null ? LayoutInflater.from(parent.getContext())
                     .inflate(R.layout.item_shopping_list, parent, false) : recycled;
             ShoppingList list = lists.get(position);
+            String listId = list.getId();
+            row.setOnClickListener(view -> onListSelected(list));
+            boolean showActions = !isPicker() && list.getStatus() == ShoppingListStatus.ACTIVE;
+            row.findViewById(R.id.shopping_card_actions).setVisibility(showActions ? View.VISIBLE : View.GONE);
+            row.findViewById(R.id.shopping_card_edit).setOnClickListener(view ->
+                    ShoppingScreenHelper.open(ShoppingListsFragment.this, new ShoppingListEditorFragment(), listId, null));
+            row.findViewById(R.id.shopping_card_archive).setOnClickListener(view -> {
+                viewModel.archiveList(listId);
+                refresh();
+            });
+            row.findViewById(R.id.shopping_card_delete).setOnClickListener(view -> confirmDeleteList(listId));
             ((TextView) row.findViewById(R.id.shopping_list_name)).setText(list.getName());
             ((TextView) row.findViewById(R.id.shopping_list_created)).setText(
                     getString(R.string.shopping_created_value, ShoppingScreenHelper.date(list.getCreatedAt())));

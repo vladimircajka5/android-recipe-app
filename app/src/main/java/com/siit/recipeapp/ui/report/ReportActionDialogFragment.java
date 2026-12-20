@@ -3,7 +3,6 @@ package com.siit.recipeapp.ui.report;
 import android.app.Dialog;
 import android.os.Bundle;
 import android.view.View;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -16,13 +15,15 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.siit.recipeapp.R;
 
-/** Demonstrates the action dialogs without submitting or modifying reports. */
 public final class ReportActionDialogFragment extends DialogFragment {
     static final String SUBMIT = "submit";
     static final String WITHDRAW = "withdraw";
     static final String ACCEPT = "accept";
     static final String REJECT = "reject";
     static final String REMOVE = "remove";
+    static final String RESULT = "report_action_result";
+    static final String ACTION = "action";
+    static final String REASON = "reason";
     private static final String TAG = "report_action";
     private static final String ARG_ACTION = "action";
     private static final String STATE_REASON = "reason";
@@ -30,7 +31,7 @@ public final class ReportActionDialogFragment extends DialogFragment {
     private TextInputEditText rejectionReason;
     private TextInputLayout reasonLayout;
 
-    static void showPreview(FragmentManager manager, String action) {
+    static void showAction(FragmentManager manager, String action) {
         if (manager.isStateSaved() || manager.findFragmentByTag(TAG) != null) {
             return;
         }
@@ -46,8 +47,7 @@ public final class ReportActionDialogFragment extends DialogFragment {
     public Dialog onCreateDialog(@Nullable Bundle state) {
         String action = requireArguments().getString(ARG_ACTION);
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(titleFor(action))
-                .setMessage(R.string.report_preview_action_message)
+                .setTitle(confirmationTitle(action))
                 .setNegativeButton(R.string.report_cancel, null);
         if (REJECT.equals(action)) {
             View content = getLayoutInflater().inflate(R.layout.dialog_report_rejection, null);
@@ -60,8 +60,10 @@ public final class ReportActionDialogFragment extends DialogFragment {
                 }
             }
             builder.setView(content);
+        } else {
+            builder.setMessage(confirmationMessage(action));
         }
-        return builder.setPositiveButton(R.string.report_preview_action, null).create();
+        return builder.setPositiveButton(actionLabel(action), null).create();
     }
 
     @Override
@@ -75,13 +77,36 @@ public final class ReportActionDialogFragment extends DialogFragment {
                 rejectionReason.requestFocus();
                 return;
             }
-            Toast.makeText(requireContext(), R.string.report_preview_unchanged,
-                    Toast.LENGTH_SHORT).show();
+            String reason = rejectionReason == null || rejectionReason.getText() == null
+                    ? "" : rejectionReason.getText().toString().trim();
+            if (reason.length() > 1000) {
+                reasonLayout.setError(getString(R.string.report_reason_too_long));
+                return;
+            }
+            Bundle result = new Bundle();
+            result.putString(ACTION, requireArguments().getString(ARG_ACTION));
+            result.putString(REASON, reason);
+            getParentFragmentManager().setFragmentResult(RESULT, result);
             dismiss();
         });
     }
 
-    private int titleFor(String action) {
+    private int confirmationTitle(String action) {
+        if (WITHDRAW.equals(action)) return R.string.report_withdraw_title;
+        if (ACCEPT.equals(action)) return R.string.report_accept_title;
+        if (REJECT.equals(action)) return R.string.report_reject_title;
+        if (REMOVE.equals(action)) return R.string.report_remove_title;
+        return R.string.report_submit_title;
+    }
+
+    private int confirmationMessage(String action) {
+        if (WITHDRAW.equals(action)) return R.string.report_withdraw_message;
+        if (ACCEPT.equals(action)) return R.string.report_accept_message;
+        if (REMOVE.equals(action)) return R.string.report_remove_message;
+        return R.string.report_submit_message;
+    }
+
+    private int actionLabel(String action) {
         if (WITHDRAW.equals(action)) return R.string.report_withdraw;
         if (ACCEPT.equals(action)) return R.string.report_accept;
         if (REJECT.equals(action)) return R.string.report_reject;

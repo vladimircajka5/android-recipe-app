@@ -6,13 +6,13 @@ import android.app.TimePickerDialog;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.EditText;
-import android.widget.CheckBox;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.textfield.TextInputLayout;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.ui.preview.ShoppingPreviewData;
@@ -59,7 +59,7 @@ public final class ShoppingListEditorFragment extends Fragment {
             return;
         }
         ((EditText) root.findViewById(R.id.shopping_name)).setText(current == null ? "" : current.getName());
-        ((CheckBox) root.findViewById(R.id.shopping_permanent)).setChecked(current != null && current.isPermanent());
+        ((MaterialSwitch) root.findViewById(R.id.shopping_permanent)).setChecked(current != null && current.isPermanent());
         if (state == null) {
             planned = current == null ? null : current.getPlannedPurchaseAt();
         } else {
@@ -98,7 +98,7 @@ public final class ShoppingListEditorFragment extends Fragment {
         }
         viewModel.saveList(new ShoppingList(listId, existing == null ? ShoppingPreviewData.OWNER_ID : existing.getOwnerId(),
                 name, existing == null ? LocalDateTime.now() : existing.getCreatedAt(), planned,
-                ((CheckBox) root.findViewById(R.id.shopping_permanent)).isChecked(),
+                ((MaterialSwitch) root.findViewById(R.id.shopping_permanent)).isChecked(),
                 existing == null ? ShoppingListStatus.ACTIVE : existing.getStatus()));
         viewModel.archiveCompletedListIfNeeded(listId);
         getParentFragmentManager().popBackStack();

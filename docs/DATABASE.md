@@ -284,3 +284,30 @@ Record actual results before merging this branch:
 - [ ] A scanned product and its ingredient restore on a second device.
 - [ ] Own profile is cached and pending profile changes upload.
 - [ ] Deployed Firestore rules deny access to another user's private paths.
+
+## Content reporting (checkpoint 2)
+
+Apply the updated Firestore rules in the team's test project before running
+the report flow. Create report targets manually in the Firestore console.
+
+- `reportTargets/{targetId}` holds reportable content. Each document has the string
+  fields `type` (`RECIPE`, `COMMENT`, or `PHOTO`), `title`, `content`, `imageKey`,
+  and `removedByReportId`. Leave `removedByReportId` empty when adding a target.
+  For reports started on a recipe screen, use that recipe's ID as the Firestore
+  document ID. The current preview recipes use `pancakes`, `pasta`, and `rice`.
+  Set `imageKey` to an empty string for no image, or to `pancakes` for the
+  existing bundled pancakes image.
+- `contentReports/{reportId}` stores the reporter, reason, server timestamp,
+  status, and a snapshot of the original content for review.
+- `reportAccounts/{uid}/pending/{targetId}` prevents duplicate pending reports.
+  Creating or releasing this record and changing the report happen in the same
+  transaction. A duplicate opens the existing report. Withdrawal removes the
+  pending report.
+- Accept and reject are final decisions. Rejection requires a reason. An
+  accepted report permits a separate content removal action. Removed
+  recipes disappear from Home, Search and Map, and their details are hidden.
+- A resolved report appears in the reporter's in-app notifications. Read state
+  is stored on the report. Other notification categories still use preview data.
+
+Real recipe storage and comment/photo publishing must register their targets
+when those features are connected.

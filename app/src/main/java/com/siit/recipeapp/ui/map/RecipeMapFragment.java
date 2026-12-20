@@ -34,9 +34,12 @@ import com.siit.recipeapp.ui.map.RecipeMapPreviewData.Entry;
 import com.siit.recipeapp.ui.map.RecipeMapPreviewData.Filters;
 import com.siit.recipeapp.ui.map.RecipeMapPreviewData.Place;
 import com.siit.recipeapp.ui.recipe.RecipeDetailFragment;
+import com.siit.recipeapp.domain.service.ReportService;
+import com.siit.recipeapp.ui.report.ReportUi;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.Map;
 
 public class RecipeMapFragment extends Fragment {
@@ -153,14 +156,27 @@ public class RecipeMapFragment extends Fragment {
                 .setOnClickListener(v -> goBack());
 
         render();
+        ReportService reportService = ReportUi.serviceIfConfigured(requireContext());
+        if (reportService != null) {
+            stopModerationListener = reportService.observeRemovedRecipeIds(ids -> {
+                if (getView() != view) return;
+
+                removedRecipes = ids;
+                render();
+            });
+        }
     }
+
+    private Set<String> removedRecipes = Set.of();
+    private Runnable stopModerationListener;
 
     private void render() {
         if (screen == null) {
             return;
         }
 
-        List<Entry> entries = RecipeMapPreviewData.select(filters);
+        List<Entry> entries = new ArrayList<>(RecipeMapPreviewData.select(filters));
+        entries.removeIf(entry -> removedRecipes.contains(entry.recipe.id));
 
         LinearLayout groups = screen.findViewById(
                 R.id.layout_map_groups);
@@ -750,6 +766,10 @@ public class RecipeMapFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        if (stopModerationListener != null) {
+            stopModerationListener.run();
+            stopModerationListener = null;
+        }
         if (filterDialog != null) {
             filterDialog.dismiss();
             filterDialog = null;

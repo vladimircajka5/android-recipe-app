@@ -12,7 +12,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputLayout;
 import com.siit.recipeapp.R;
@@ -72,7 +71,6 @@ public final class ShoppingItemEditorFragment extends Fragment {
         if (viewModel.findList(listId) == null || (editing && (current == null || !listId.equals(current.getShoppingListId())))) {
             error(root, R.string.shopping_item_missing_item);
             root.findViewById(R.id.shopping_item_save).setEnabled(false);
-            root.findViewById(R.id.shopping_item_delete).setEnabled(false);
             return;
         }
         bind(root, current, state);
@@ -83,10 +81,6 @@ public final class ShoppingItemEditorFragment extends Fragment {
         ((TextView) root.findViewById(R.id.shopping_item_editor_title)).setText(editing ? R.string.shopping_item_edit_title : R.string.shopping_item_add_title);
         root.findViewById(R.id.shopping_item_cancel).setOnClickListener(v -> getParentFragmentManager().popBackStack());
         root.findViewById(R.id.shopping_item_save).setOnClickListener(v -> save());
-        root.findViewById(R.id.shopping_item_delete).setVisibility(editing ? View.VISIBLE : View.GONE);
-        root.findViewById(R.id.shopping_item_delete).setOnClickListener(v -> new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.shopping_item_delete_title).setMessage(R.string.shopping_item_delete_message)
-                .setNegativeButton(R.string.shopping_item_cancel, null).setPositiveButton(R.string.shopping_item_delete, (dialog, which) -> delete()).show());
     }
 
     @Override
@@ -234,14 +228,6 @@ public final class ShoppingItemEditorFragment extends Fragment {
         ShoppingListItem item = new ShoppingListItem(itemId, listId, selectedIngredientId, quantity, unitId,
                 existing != null && existing.isPurchased());
         viewModel.saveItem(item);
-        getParentFragmentManager().popBackStack();
-    }
-
-    private void delete() {
-        if (getView() == null || !loaded) {
-            return;
-        }
-        viewModel.removeItem(itemId);
         getParentFragmentManager().popBackStack();
     }
 

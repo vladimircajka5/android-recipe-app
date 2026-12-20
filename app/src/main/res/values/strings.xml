@@ -210,10 +210,9 @@
     <string name="home_dashboard_feed_title">Explore recipes</string>
     <string name="home_dashboard_feed_label">Show recipes</string>
 
-    <string name="home_dashboard_preview_notice">Preview · Sample data</string>
 
     <string name="home_dashboard_tools">More tools</string>
-    <string name="home_dashboard_proposals">Category proposals · Preview</string>
+    <string name="home_dashboard_proposals">Category proposals</string>
     <string name="home_dashboard_admin">Administration</string>
     <string name="home_dashboard_checking_role">Checking administrator access…</string>
     <string name="home_dashboard_role_error">Administrator access could not be checked. Reopen Home to retry.</string>
@@ -221,7 +220,7 @@
     <string name="home_dashboard_sign_in">Sign in</string>
     <string name="home_dashboard_personal_access">Sign in to explore this view.</string>
     <string name="home_dashboard_empty">No recipes to show.</string>
-    <string name="home_dashboard_pantry_empty">No matching recipes in the demo pantry.</string>
+    <string name="home_dashboard_pantry_empty">No recipes match the ingredients in this pantry.</string>
 
     <string name="home_dashboard_monthly_rating">%1$.1f/5 · %2$d ratings this month</string>
     <string name="home_dashboard_published">Published %1$s</string>
@@ -240,9 +239,9 @@
     <string-array name="home_dashboard_descriptions">
         <item>Top rated this month.</item>
         <item>Latest recipes first.</item>
-        <item>Example viewing history · Last 7 days.</item>
-        <item>Example cooking history · Latest first.</item>
-        <item>Demo pantry matches · Ingredients only, without quantity or expiry checks.</item>
+        <item>Recipes viewed in the last 7 days.</item>
+        <item>Recently cooked recipes, newest first.</item>
+        <item>Matches ingredient names. Quantities and expiration dates are not checked.</item>
     </string-array>
 
     <plurals name="home_dashboard_count">
@@ -257,7 +256,6 @@
 
     <!-- Pantry -->
     <string name="pantry_title">My pantry</string>
-    <string name="pantry_development_notice">Demo pantry with sample data. Changes reset when the app restarts.</string>
     <string name="pantry_search_hint">Search ingredients or brands</string>
     <string name="pantry_add_title">Add ingredient</string>
     <string name="pantry_edit_title">Edit pantry item</string>
@@ -268,7 +266,7 @@
     <string name="pantry_quantity_unknown">Quantity not specified</string>
     <string name="pantry_expiry_value">Expires: %1$s</string>
     <string name="pantry_expired_value">Expired: %1$s</string>
-    <string name="pantry_tap_to_edit">Tap to edit or remove</string>
+    <string name="pantry_tap_to_edit">Tap to edit</string>
     <string name="pantry_editor_description">Choose an ingredient from the catalog. Brand, quantity and expiry are optional.</string>
     <string name="pantry_ingredient_hint">Ingredient (required)</string>
     <string name="pantry_brand_hint">Brand (optional)</string>
@@ -292,12 +290,9 @@
     <!-- Shopping lists -->
     <string name="shopping_created_value">Created: %1$s</string>
     <string name="shopping_title">Shopping</string>
-    <string name="shopping_demo_notice">Demo lists with sample data. Changes reset when the app restarts.</string>
     <string name="shopping_temporary_notice">Completed non-permanent lists are archived automatically. Permanent lists stay active until you archive them.</string>
     <string name="shopping_archive_notice">Archive a list manually at any time. Archived lists are read-only; you can reactivate or copy them.</string>
     <string name="shopping_permanent_label">Keep this list active after all items are purchased</string>
-    <string name="shopping_show_archived">View archived lists</string>
-    <string name="shopping_show_active">View active lists</string>
     <string name="shopping_archive_empty">No archived shopping lists.</string>
     <string name="shopping_archive_action">Archive list</string>
     <string name="shopping_reactivate_action">Reactivate list</string>
@@ -316,11 +311,9 @@
     <string name="shopping_items_empty">This list is empty. Add an ingredient to get started.</string>
     <string name="shopping_progress">Purchased: %1$d / %2$d</string>
     <string name="shopping_planned_value">Planned: %1$s</string>
-    <string name="shopping_open_list">Tap to open list</string>
     <string name="shopping_add_item">Add item</string>
     <string name="shopping_mark_all">Mark all purchased</string>
     <string name="shopping_back">Back to lists</string>
-    <string name="shopping_edit_item_hint">Tap the quantity area to edit or remove. Use the checkbox to mark purchased.</string>
     <string name="shopping_date_label">Planned purchase date and time (optional)</string>
     <string name="shopping_choose_date">Choose date and time</string>
     <string name="shopping_clear_date">Clear planned date</string>
@@ -439,21 +432,38 @@
     <string name="reports_admin_title">Manage Reports</string>
     <string name="reports_filter_description">Filter reports by status</string>
     <string name="reports_empty">No reports match this filter.</string>
-    <string name="report_new">New report</string>
     <string name="report_new_title">Report content</string>
     <string name="report_detail_title">Report details</string>
-    <string name="report_preview_notice">Sample data · Screen preview</string>
+    <string name="report_loading">Loading reports…</string>
+    <string name="report_load_failed">Could not load reports. Check your connection and access.</string>
+    <string name="report_action_failed">Could not complete this action. The report may have changed. Check your connection and try again.</string>
+    <string name="report_unavailable">This report is no longer available.</string>
+    <string name="report_target_unavailable">This content is unavailable for reporting.</string>
+    <string name="report_reason_too_long">Use at most 1,000 characters.</string>
+    <string name="report_recipe_removed">This recipe was removed by a moderator.</string>
+    <string name="report_notification_title">Your content report was reviewed</string>
+    <string name="report_notification_message">%1$s · %2$s</string>
     <string name="report_content_label">Reported content</string>
     <string name="report_reason_label">Reason for reporting</string>
     <string name="report_reporter_label">Reported by</string>
     <string name="report_date_label">Submitted</string>
     <string name="report_decision_label">Administrator decision</string>
     <string name="report_resolved_label">Decision date</string>
-    <string name="report_photo_description">Reported photograph of homemade pancakes</string>
+    <string name="report_photo_description">Reported photograph</string>
     <string name="report_recipe_action">Report recipe</string>
     <string name="report_comment_action">Report comment</string>
     <string name="report_photo_action">Report photo</string>
     <string name="report_back">Back</string>
+    <string name="report_submit_title">Send this report?</string>
+    <string name="report_submit_message">An administrator will review the reported content. You can follow the decision in My Reports.</string>
+    <string name="report_withdraw_title">Withdraw this report?</string>
+    <string name="report_withdraw_message">This will remove the report from My Reports and the administrator’s review queue.</string>
+    <string name="report_accept_title">Accept this report?</string>
+    <string name="report_accept_message">The person who reported the content will be notified. You can remove the content separately.</string>
+    <string name="report_reject_title">Reject this report?</string>
+    <string name="report_reject_message">Explain why you’re rejecting the report. The person who reported the content will see your reason.</string>
+    <string name="report_remove_title">Remove this content?</string>
+    <string name="report_remove_message">Users will no longer see this content. A copy will stay in the report for administrators to review.</string>
     <string name="report_cancel">Cancel</string>
     <string name="report_submit">Submit report</string>
     <string name="report_withdraw">Withdraw report</string>
@@ -463,31 +473,12 @@
     <string name="report_reason_required">Enter a reason for reporting this content.</string>
     <string name="report_rejection_reason_label">Reason for rejection</string>
     <string name="report_rejection_required">Enter a reason before rejecting the report.</string>
-    <string name="report_preview_action">Preview action</string>
-    <string name="report_preview_action_message">This is a screen preview. This action will not submit a report or change any content.</string>
-    <string name="report_preview_unchanged">Preview only. No data was changed.</string>
     <string name="report_status_new">New</string>
     <string name="report_status_accepted">Accepted</string>
     <string name="report_status_rejected">Rejected</string>
     <string name="report_type_recipe">Recipe</string>
     <string name="report_type_comment">Comment</string>
     <string name="report_type_photo">Photograph</string>
-    <string name="report_sample_recipe">Homemade Pancakes</string>
-    <string name="report_sample_recipe_content">Soft pancakes served with fresh fruit. The recipe description is shown here for review.</string>
-    <string name="report_sample_comment">Comment on Homemade Pancakes</string>
-    <string name="report_sample_comment_content">Alex · 19 Nov 2026, 14:30\nVisit my page for special offers!\n\nA sample comment for reviewing the reporting screens.</string>
-    <string name="report_sample_photo">Photo of Homemade Pancakes</string>
-    <string name="report_sample_photo_content">A photograph attached to a recipe comment, uploaded by Alex.</string>
-    <string name="report_sample_self">You · Sample user</string>
-    <string name="report_sample_other_user">Mila · Sample user</string>
-    <string name="report_sample_reason_recipe">The description contains misleading information.</string>
-    <string name="report_sample_reason_comment">This comment contains unrelated advertising.</string>
-    <string name="report_sample_reason_photo">The photograph seems unrelated to this recipe.</string>
-    <string name="report_sample_date_new">21 Nov 2026, 10:15</string>
-    <string name="report_sample_date_old">19 Nov 2026, 15:40</string>
-    <string name="report_sample_date_resolved">20 Nov 2026, 09:20</string>
-    <string name="report_sample_accepted">The report was accepted because the comment contains advertising.</string>
-    <string name="report_sample_rejected">The photograph is relevant to the recipe and does not violate the content guidelines.</string>
     <string-array name="report_user_filters">
         <item>All statuses</item>
         <item>@string/report_status_new</item>
@@ -500,7 +491,7 @@
     </string-array>
 
     <string name="proposal_title">Category proposals</string>
-    <string name="proposal_preview_notice">UI preview: sample data only. Changes are not saved online and reset when the application process restarts.</string>
+    <string name="proposal_preview_notice">Changes to proposals are kept only for this session.</string>
     <string name="proposal_scope">Show</string>
     <string name="proposal_scope_my">My proposals</string>
     <string name="proposal_scope_all">All proposals</string>
@@ -508,32 +499,32 @@
     <string name="proposal_new">New proposal</string>
     <string name="proposal_empty">No proposals match this filter.</string>
     <string name="proposal_checking_role">Checking administrator view…</string>
-    <string name="proposal_user_view">Your sample proposals</string>
+    <string name="proposal_user_view">Your proposals</string>
     <string name="proposal_admin_view">Administrator view is available.</string>
-    <string name="proposal_role_error">Administrator access could not be checked. Showing your sample proposals.</string>
+    <string name="proposal_role_error">Administrator access could not be checked. Showing only your proposals.</string>
     <string name="proposal_sign_in">Sign in to access category proposals.</string>
 
     <string name="proposal_form_title">New category proposal</string>
     <string name="proposal_element">Ingredient</string>
     <string name="proposal_name">Proposed category name</string>
     <string name="proposal_explanation">Explanation (optional)</string>
-    <string name="proposal_preview_submit">Add to preview</string>
+    <string name="proposal_preview_submit">Add proposal</string>
     <string name="proposal_element_required">Enter an ingredient.</string>
     <string name="proposal_name_required">Enter a category name.</string>
-    <string name="proposal_preview_added">Added to this preview only. Nothing was sent to the server.</string>
+    <string name="proposal_preview_added">Proposal added for this session.</string>
 
     <string name="proposal_details_title">Proposal details</string>
     <string name="proposal_details_body">Ingredient: %1$s\n\nProposed category: %2$s\n\nExplanation: %3$s\n\nAuthor: %4$s\n\nSubmitted: %5$s\n\nStatus: %6$s\n\nAdministrator response: %7$s\n\nAlternative category: %8$s</string>
     <string name="proposal_none">Not provided</string>
-    <string name="proposal_you">You (preview)</string>
-    <string name="proposal_sample_member">Sample member</string>
+    <string name="proposal_you">You</string>
+    <string name="proposal_sample_member">Community member</string>
     <string name="proposal_review_title">Administrator decision</string>
     <string name="proposal_decision">Decision</string>
     <string name="proposal_response">Response (optional)</string>
     <string name="proposal_alternative">Alternative category</string>
     <string name="proposal_alternative_required">Enter an alternative category.</string>
-    <string name="proposal_apply_preview">Apply to preview</string>
-    <string name="proposal_preview_updated">Preview updated. No category or notification was created.</string>
+    <string name="proposal_apply_preview">Apply decision</string>
+    <string name="proposal_preview_updated">Decision recorded for this session.</string>
     <string name="proposal_changed">This proposal has already been processed.</string>
     <string name="proposal_close">Close</string>
     <string name="proposal_cancel">Cancel</string>
@@ -561,7 +552,6 @@
 
     <!-- Recipe search and detail preview -->
     <string name="search_title">Search recipes</string>
-    <string name="search_sample_notice">Sample recipes</string>
     <string name="search_query_hint">Recipe name</string>
     <string name="search_filters">Filters</string>
     <string name="search_filters_active">Filters active</string>
@@ -598,11 +588,11 @@
     <string name="search_ingredients">Available ingredients</string>
     <string name="search_ingredients_off">Ignore ingredients</string>
     <string name="search_ingredients_manual">Choose from catalog</string>
-    <string name="search_ingredients_pantry">Use sample pantry</string>
+    <string name="search_ingredients_pantry">Use pantry ingredients</string>
     <string name="search_find_ingredient">Find an ingredient</string>
     <string name="search_no_ingredients">No ingredients match.</string>
     <string name="search_selected_ingredients">Selected: %1$d</string>
-    <string name="search_pantry_contents">Sample pantry: %1$s</string>
+    <string name="search_pantry_contents">Pantry ingredients: %1$s</string>
     <string name="search_max_missing">Maximum missing ingredients</string>
     <string name="search_max_missing_hint">Leave empty to require all ingredients.</string>
     <string name="search_apply">Apply filters</string>
@@ -619,7 +609,7 @@
     <string name="search_sample_rice">Baked Tomato Rice</string>
     <string name="search_sample_rice_description">Oven-baked rice with tomatoes and black pepper.</string>
     <string name="search_sample_rice_steps">1. Add rice, chopped tomatoes, pepper, and water to a baking dish.\n\n2. Cover and bake until the rice is tender.\n\n3. Rest the rice for five minutes before serving.</string>
-    <string name="search_sample_author">By Alex · Sample recipe</string>
+    <string name="search_sample_author">By Alex</string>
     <string name="search_detail_duration">Preparation time: %1$d min</string>
     <string name="search_detail_ingredient">%1$s · %2$s</string>
     <string name="search_detail_allergens">Contains: %1$s</string>
@@ -666,4 +656,10 @@
     <string name="recipe_shopping_change_list">Change shopping list</string>
     <string name="recipe_shopping_no_active_lists">No active shopping lists. Create a list to get started.</string>
     <string name="recipe_shopping_add">Add ingredients</string>
+    <string name="shopping_mode_active">Active</string>
+    <string name="shopping_mode_archived">Archived</string>
+    <string name="shopping_list_actions">Shopping list actions</string>
+    <string name="pantry_delete_action">Remove pantry item</string>
+    <string name="shopping_item_delete_action">Remove shopping item</string>
+    <string name="pantry_scan_short">Scan</string>
 </resources>

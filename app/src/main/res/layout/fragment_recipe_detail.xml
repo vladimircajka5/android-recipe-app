@@ -20,6 +20,19 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
+    <TextView
+        android:id="@+id/recipe_removed_notice"
+        style="@style/AppText"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:padding="24dp"
+        android:text="@string/report_recipe_removed"
+        android:visibility="gone"
+        app:layout_constraintTop_toBottomOf="@id/recipe_detail_preview_toolbar"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
     <ScrollView
         android:id="@+id/recipe_detail_scroll"
         android:layout_width="0dp"

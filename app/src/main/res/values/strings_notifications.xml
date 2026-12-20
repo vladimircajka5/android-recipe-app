@@ -2,16 +2,16 @@
 <resources>
 
     <string name="notification_preview_title">Notifications</string>
-    <string name="notification_preview_home">Notifications · Preview</string>
+    <string name="notification_preview_home">Notifications</string>
     <string name="notification_preview_back">Back</string>
     <string name="notification_preview_close">Close</string>
     <string name="notification_preview_order">Newest first</string>
 
-    <string name="notification_preview_notice">PREVIEW: Sample notifications. Read status changes are temporary and are not saved or sent.</string>
-    <string name="notification_preview_checking_role">Showing user samples. Checking administrator access…</string>
-    <string name="notification_preview_user">User notification preview</string>
-    <string name="notification_preview_admin">Administrator preview · includes administrator samples</string>
-    <string name="notification_preview_role_error">Administrator access could not be checked. Only user samples are shown. Reopen this screen to retry.</string>
+    <string name="notification_preview_notice">For this notification, read status is kept only for this session.</string>
+    <string name="notification_preview_checking_role">Checking administrator access…</string>
+    <string name="notification_preview_user">Your notifications</string>
+    <string name="notification_preview_admin">Your notifications and administrator updates</string>
+    <string name="notification_preview_role_error">Administrator access could not be checked. Reopen this screen to retry.</string>
     <string name="notification_preview_sign_in">Sign in with a verified account to view notifications.</string>
 
     <string name="notification_preview_status_label">Read status</string>
@@ -23,8 +23,8 @@
     <string name="notification_preview_not_read">Not read yet</string>
 
     <string name="notification_preview_summary">Showing %1$d · %2$d unread in inbox</string>
-    <string name="notification_preview_empty">No sample notifications match these filters. Try All statuses and All types.</string>
-    <string name="notification_preview_updated">Preview updated. Nothing was saved or sent.</string>
+    <string name="notification_preview_empty">No notifications match these filters. Try All statuses and All types.</string>
+    <string name="notification_preview_updated">Read status updated for this session.</string>
     <string name="notification_preview_details">%1$s\n%2$s\n\n%3$s\n\nStatus: %4$s\nRead at: %5$s\n\n%6$s</string>
 
     <string-array name="notification_preview_statuses">

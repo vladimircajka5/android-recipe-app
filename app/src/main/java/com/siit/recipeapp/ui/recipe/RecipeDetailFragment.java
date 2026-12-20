@@ -16,6 +16,8 @@ import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData;
 import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData.Amount;
 import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData.Recipe;
 import com.siit.recipeapp.ui.report.ReportFormFragment;
+import com.siit.recipeapp.domain.service.ReportService;
+import com.siit.recipeapp.ui.report.ReportUi;
 import com.siit.recipeapp.ui.shopping.RecipeIngredientsToListFragment;
 
 import java.util.ArrayList;
@@ -23,6 +25,7 @@ import java.util.List;
 
 public class RecipeDetailFragment extends Fragment {
     private static final String ARG_PREVIEW_ID = "preview_recipe_id";
+    private Runnable stopModerationListener;
 
     public RecipeDetailFragment() {
         super(R.layout.fragment_recipe_detail);
@@ -72,6 +75,17 @@ public class RecipeDetailFragment extends Fragment {
         setupAddToShoppingList(root, recipe, ingredientRows);
         text(root, R.id.tv_recipe_detail_allergens).setText(formatAllergens(recipe));
         text(root, R.id.tv_recipe_detail_steps_preview).setText(recipe.directions);
+        ReportService reportService = ReportUi.serviceIfConfigured(requireContext());
+        if (reportService != null) {
+            stopModerationListener = reportService.observeRemovedRecipeIds(ids -> {
+                if (getView() != root) return;
+
+                boolean removed = ids.contains(recipe.id);
+                root.findViewById(R.id.recipe_detail_scroll).setVisibility(removed ? View.GONE : View.VISIBLE);
+                root.findViewById(R.id.recipe_removed_notice).setVisibility(removed ? View.VISIBLE : View.GONE);
+                toolbar.getMenu().findItem(R.id.recipe_detail_report).setVisible(!removed);
+            });
+        }
     }
 
     private void setupRecipeMenu(MaterialToolbar toolbar, Recipe recipe) {
@@ -80,8 +94,7 @@ public class RecipeDetailFragment extends Fragment {
             if (item.getItemId() != R.id.recipe_detail_report) return false;
 
             MainActivity activity = (MainActivity) requireActivity();
-            activity.openProtectedFragment(ReportFormFragment.newForRecipe(
-                    recipe.title, recipe.description, recipe.photo));
+            activity.openProtectedFragment(ReportFormFragment.newForTarget(recipe.id));
             return true;
         });
     }
@@ -125,5 +138,14 @@ public class RecipeDetailFragment extends Fragment {
 
     private static TextView text(View root, int viewId) {
         return root.findViewById(viewId);
+    }
+
+    @Override
+    public void onDestroyView() {
+        if (stopModerationListener != null) {
+            stopModerationListener.run();
+            stopModerationListener = null;
+        }
+        super.onDestroyView();
     }
 }

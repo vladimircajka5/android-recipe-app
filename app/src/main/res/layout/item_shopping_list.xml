@@ -1,8 +1,58 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
-    <TextView android:id="@+id/shopping_list_name" android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/AppSubtitle"/>
-    <TextView android:id="@+id/shopping_list_progress" android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/AppText"/>
-    <TextView android:id="@+id/shopping_list_planned" android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/AppTextSecondary"/>
-    <TextView android:text="@string/shopping_open_list" android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/AppTextSecondary"/>
-    <TextView android:id="@+id/shopping_list_created" android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/AppTextSecondary"/>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="12dp">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView android:id="@+id/shopping_list_name" android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/AppSubtitle"/>
+        <TextView android:id="@+id/shopping_list_progress" android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/AppText"/>
+        <TextView android:id="@+id/shopping_list_planned" android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/AppTextSecondary"/>
+        <TextView android:id="@+id/shopping_list_created" android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/AppTextSecondary"/>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/shopping_card_actions"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/shopping_card_edit"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/shopping_edit_list"
+            android:tooltipText="@string/shopping_edit_list"
+            app:srcCompat="@drawable/ic_action_edit"
+            app:tint="?attr/colorOnSurface" />
+
+        <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/shopping_card_archive"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/shopping_archive_action"
+            android:tooltipText="@string/shopping_archive_action"
+            app:srcCompat="@drawable/ic_action_archive"
+            app:tint="?attr/colorOnSurface" />
+
+        <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/shopping_card_delete"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/shopping_delete_list"
+            android:tooltipText="@string/shopping_delete_list"
+            app:srcCompat="@drawable/ic_action_delete"
+            app:tint="?attr/colorOnSurface" />
+    </LinearLayout>
 </LinearLayout>
