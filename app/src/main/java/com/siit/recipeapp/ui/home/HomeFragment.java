@@ -31,6 +31,7 @@ import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData.Recipe;
 import com.siit.recipeapp.ui.proposals.CategoryProposalsFragment;
 import com.siit.recipeapp.ui.recipe.RecipeDetailFragment;
 import com.siit.recipeapp.ui.report.ModeratedRecipes;
+import com.siit.recipeapp.ui.report.ReportsFragment;
 import com.siit.recipeapp.ui.search.RecipeSearchFragment;
 import com.siit.recipeapp.ui.map.RecipeMapFragment;
 
@@ -98,6 +99,12 @@ public class HomeFragment extends Fragment {
         root.findViewById(R.id.btn_home_catalog)
                 .setOnClickListener(v ->
                         openProtected(new AdminCatalogFragment()));
+
+        root.findViewById(R.id.btn_home_reports)
+                .setOnClickListener(v -> openProtected(ReportsFragment.newInstance(false)));
+
+        root.findViewById(R.id.btn_home_manage_reports)
+                .setOnClickListener(v -> openProtected(ReportsFragment.newInstance(true)));
 
         root.findViewById(R.id.btn_home_feed_sign_in)
                 .setOnClickListener(v -> {
