@@ -28,8 +28,7 @@
                 style="@style/AppSubtitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="@string/report_sample_recipe" />
+                android:layout_marginTop="4dp" />
             <TextView
                 android:id="@+id/report_row_status"
                 style="@style/AppText"
@@ -45,7 +44,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="@string/report_sample_reason_recipe"
                 android:maxLines="2"
                 android:ellipsize="end" />
             <TextView
@@ -53,8 +51,7 @@
                 style="@style/AppTextSecondary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/report_sample_date_new" />
+                android:layout_marginTop="8dp" />
 
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

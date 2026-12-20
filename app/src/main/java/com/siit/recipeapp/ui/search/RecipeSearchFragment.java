@@ -19,14 +19,17 @@ import com.siit.recipeapp.R;
 import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData;
 import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData.Recipe;
 import com.siit.recipeapp.ui.recipe.RecipeDetailFragment;
+import com.siit.recipeapp.ui.report.ModeratedRecipes;
 
 import android.widget.LinearLayout;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 public final class RecipeSearchFragment extends Fragment {
     private static final String STATE_FILTERS = "filters";
     private Bundle filterValues = new Bundle();
+    private Set<String> removedRecipes = Set.of();
 
     public RecipeSearchFragment() {
         super(R.layout.fragment_recipe_search);
@@ -61,6 +64,10 @@ public final class RecipeSearchFragment extends Fragment {
                     showResults(root, query.getText() == null ? "" : query.getText().toString());
                 });
         showResults(root, "");
+        ModeratedRecipes.observe(this, ids -> {
+            removedRecipes = ids;
+            showResults(root, query.getText() == null ? "" : query.getText().toString());
+        });
     }
 
     private void showResults(View root, String query) {
@@ -73,6 +80,7 @@ public final class RecipeSearchFragment extends Fragment {
         results.removeAllViews();
         String needle = query.trim().toLowerCase(Locale.ROOT);
         for (Recipe recipe : RecipeSearchPreviewData.RECIPES) {
+            if (removedRecipes.contains(recipe.id)) continue;
             String title = getString(recipe.title).toLowerCase(Locale.ROOT);
             if (!title.contains(needle) || !filters.matches(recipe)) continue;
 

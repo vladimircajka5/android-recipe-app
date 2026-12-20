@@ -16,6 +16,7 @@ import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData;
 import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData.Amount;
 import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData.Recipe;
 import com.siit.recipeapp.ui.report.ReportFormFragment;
+import com.siit.recipeapp.ui.report.ModeratedRecipes;
 import com.siit.recipeapp.ui.shopping.RecipeIngredientsToListFragment;
 
 import java.util.ArrayList;
@@ -72,6 +73,12 @@ public class RecipeDetailFragment extends Fragment {
         setupAddToShoppingList(root, recipe, ingredientRows);
         text(root, R.id.tv_recipe_detail_allergens).setText(formatAllergens(recipe));
         text(root, R.id.tv_recipe_detail_steps_preview).setText(recipe.directions);
+        ModeratedRecipes.observe(this, ids -> {
+            boolean removed = ids.contains(recipe.id);
+            root.findViewById(R.id.recipe_detail_scroll).setVisibility(removed ? View.GONE : View.VISIBLE);
+            root.findViewById(R.id.recipe_removed_notice).setVisibility(removed ? View.VISIBLE : View.GONE);
+            toolbar.getMenu().findItem(R.id.recipe_detail_report).setVisible(!removed);
+        });
     }
 
     private void setupRecipeMenu(MaterialToolbar toolbar, Recipe recipe) {
@@ -80,8 +87,7 @@ public class RecipeDetailFragment extends Fragment {
             if (item.getItemId() != R.id.recipe_detail_report) return false;
 
             MainActivity activity = (MainActivity) requireActivity();
-            activity.openProtectedFragment(ReportFormFragment.newForRecipe(
-                    recipe.title, recipe.description, recipe.photo));
+            activity.openProtectedFragment(ReportFormFragment.newForTarget(recipe.id));
             return true;
         });
     }
