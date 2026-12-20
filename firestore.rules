@@ -264,6 +264,43 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
     }
 
+    match /recipeFeedback/{recipeId}/comments/{commentId} {
+      function verified() {
+        return signedIn() && request.auth.token.email_verified == true;
+      }
+
+      function validBody(body) {
+        return body is string && body.size() > 0 && body.size() <= 2000
+          && body.matches('(?s).*[^\\s].*');
+      }
+
+      function validParent(parentId) {
+        return parentId is string && (parentId == ''
+          || (parentId != commentId && parentId.matches('[A-Za-z0-9-]{1,128}')
+            && get(/databases/$(database)/documents/recipeFeedback/$(recipeId)/comments/$(parentId)).data.deleted == false));
+      }
+
+      allow read: if verified();
+
+      allow create: if verified()
+        && request.resource.data.keys().hasOnly(['authorId', 'authorName', 'parentId', 'body', 'deleted', 'createdAt', 'updatedAt'])
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.authorName == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.username
+        && validParent(request.resource.data.parentId)
+        && validBody(request.resource.data.body)
+        && request.resource.data.deleted == false
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if verified() && resource.data.authorId == request.auth.uid
+        && resource.data.deleted == false
+        && request.resource.data.updatedAt == request.time
+        && ((request.resource.data.diff(resource.data).affectedKeys().hasOnly(['body', 'updatedAt'])
+            && validBody(request.resource.data.body))
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['body', 'deleted', 'updatedAt'])
+            && request.resource.data.deleted == true && request.resource.data.body == ''));
+    }
+
     match /contentReports/{reportId} {
       // Korisnik vidi svoje prijave, a admin moze da pregleda sve
       allow read: if isAdmin()

@@ -1,0 +1,171 @@
+package com.siit.recipeapp.ui.recipe;
+
+import android.util.Log;
+import android.view.View;
+import android.widget.AdapterView;
+import android.widget.Spinner;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AlertDialog;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.firebase.firestore.FirebaseFirestoreException;
+import com.google.firebase.firestore.ListenerRegistration;
+import com.siit.recipeapp.MainActivity;
+import com.siit.recipeapp.R;
+import com.siit.recipeapp.data.model.recipe.RecipeComment;
+import com.siit.recipeapp.data.remote.UserDataSession;
+import com.siit.recipeapp.data.repository.firebase.FirebaseCommentRepository;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+final class RecipeDiscussion implements CommentAdapter.Actions {
+    private static final String TAG = "RecipeDiscussion";
+    private static final Comparator<RecipeComment> OLDEST_FIRST =
+            Comparator.comparing((RecipeComment comment) -> comment.createdAt).thenComparing(comment -> comment.id);
+
+    private final RecipeDetailFragment fragment;
+    private final View root;
+    private final String recipeId;
+    private final MainActivity activity;
+    private final FirebaseCommentRepository repository;
+    private final CommentAdapter adapter;
+    private final RecyclerView list;
+    private final TextView message;
+    private final Spinner sort;
+    private List<RecipeComment> comments = Collections.emptyList();
+    private ListenerRegistration listener;
+    private AlertDialog deletionDialog;
+    private boolean loaded;
+
+    RecipeDiscussion(RecipeDetailFragment fragment, View root, String recipeId) {
+        this.fragment = fragment;
+        this.root = root;
+        this.recipeId = recipeId;
+        activity = (MainActivity) fragment.requireActivity();
+        String ownerId = UserDataSession.currentOwnerId(activity);
+        repository = ownerId == null ? null : new FirebaseCommentRepository(recipeId, ownerId);
+        adapter = new CommentAdapter(ownerId, this);
+        list = root.findViewById(R.id.recipe_comment_list);
+        message = root.findViewById(R.id.recipe_discussion_empty);
+        sort = root.findViewById(R.id.recipe_comment_sort);
+    }
+
+    void start() {
+        list.setLayoutManager(new LinearLayoutManager(activity));
+        list.setAdapter(adapter);
+        root.findViewById(R.id.recipe_add_comment).setOnClickListener(view -> openEditor(null, false));
+        sort.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                if (loaded) render();
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {}
+        });
+        if (repository == null) {
+            message.setText(R.string.recipe_discussion_sign_in);
+            return;
+        }
+        message.setText(R.string.recipe_discussion_loading);
+        listener = repository.observe(new FirebaseCommentRepository.Observer() {
+            @Override
+            public void onComments(List<RecipeComment> updated) {
+                if (fragment.getView() != root) return;
+                comments = updated;
+                loaded = true;
+                render();
+            }
+
+            @Override
+            public void onError(FirebaseFirestoreException error) {
+                Log.w(TAG, "Could not load recipe comments", error);
+                if (fragment.getView() != root) return;
+                loaded = false;
+                message.setText(R.string.recipe_discussion_load_failed);
+                message.setVisibility(View.VISIBLE);
+            }
+        });
+    }
+
+    private void render() {
+        Map<String, List<RecipeComment>> children = new HashMap<>();
+        for (RecipeComment comment : comments) {
+            children.computeIfAbsent(comment.parentId, key -> new ArrayList<>()).add(comment);
+        }
+        for (List<RecipeComment> siblings : children.values()) siblings.sort(OLDEST_FIRST);
+        List<RecipeComment> roots = children.getOrDefault("", Collections.emptyList());
+        if (sort.getSelectedItemPosition() == 0) Collections.reverse(roots);
+
+        List<CommentAdapter.Row> rows = new ArrayList<>();
+        Deque<CommentAdapter.Row> pending = new ArrayDeque<>();
+        pushRows(pending, roots, 0);
+        while (!pending.isEmpty()) {
+            CommentAdapter.Row row = pending.pop();
+            rows.add(row);
+            List<RecipeComment> replies = children.getOrDefault(row.comment.id, Collections.emptyList());
+            pushRows(pending, replies, row.depth + 1);
+        }
+        adapter.show(rows);
+        list.setVisibility(rows.isEmpty() ? View.GONE : View.VISIBLE);
+        message.setVisibility(rows.isEmpty() ? View.VISIBLE : View.GONE);
+        message.setText(R.string.recipe_discussion_empty);
+    }
+
+    private static void pushRows(Deque<CommentAdapter.Row> pending, List<RecipeComment> siblings, int depth) {
+        for (int i = siblings.size() - 1; i >= 0; i--) {
+            pending.push(new CommentAdapter.Row(siblings.get(i), depth));
+        }
+    }
+
+    private void openEditor(RecipeComment comment, boolean editing) {
+        if (!activity.requireVerifiedSession() || repository == null) return;
+        RecipeFeedbackDialogFragment.showComment(fragment.getChildFragmentManager(), recipeId, comment, editing);
+    }
+
+    @Override
+    public void reply(RecipeComment comment) {
+        openEditor(comment, false);
+    }
+
+    @Override
+    public void edit(RecipeComment comment) {
+        openEditor(comment, true);
+    }
+
+    @Override
+    public void delete(RecipeComment comment) {
+        if (repository == null || deletionDialog != null) return;
+        deletionDialog = new MaterialAlertDialogBuilder(activity)
+                .setTitle(R.string.recipe_comment_delete_title)
+                .setMessage(R.string.recipe_comment_delete_message)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.recipe_comment_delete, (dialog, which) ->
+                        repository.delete(comment.id).addOnFailureListener(error -> {
+                            Log.w(TAG, "Could not delete recipe comment", error);
+                            if (fragment.getView() == root) {
+                                Toast.makeText(activity, R.string.recipe_comment_delete_failed, Toast.LENGTH_SHORT).show();
+                            }
+                        }))
+                .create();
+        deletionDialog.setOnDismissListener(dialog -> deletionDialog = null);
+        deletionDialog.show();
+    }
+
+    void stop() {
+        if (listener != null) listener.remove();
+        if (deletionDialog != null) deletionDialog.dismiss();
+        list.setAdapter(null);
+    }
+}

@@ -15,17 +15,42 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <TextView
-            android:id="@+id/recipe_comment_author"
-            style="@style/AppSubtitle"
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
+            android:layout_height="wrap_content"
+            android:gravity="top"
+            android:orientation="horizontal">
 
-        <TextView
-            android:id="@+id/recipe_comment_date"
-            style="@style/AppTextSecondary"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/recipe_comment_author"
+                    style="@style/AppSubtitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+                <TextView
+                    android:id="@+id/recipe_comment_date"
+                    style="@style/AppTextSecondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+
+            <androidx.appcompat.widget.AppCompatImageButton
+                android:id="@+id/recipe_comment_report"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:alpha="0.5"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/report_comment_action"
+                android:enabled="false"
+                app:srcCompat="@drawable/ic_home_report"
+                app:tint="?attr/colorOnSurface" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/recipe_comment_body"
@@ -68,14 +93,6 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/recipe_comment_reply" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/recipe_comment_report"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:enabled="false"
-                    android:text="@string/report_comment_action" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/recipe_comment_edit"

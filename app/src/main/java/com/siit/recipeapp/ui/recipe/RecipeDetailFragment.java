@@ -38,6 +38,7 @@ public class RecipeDetailFragment extends Fragment {
     private ListenerRegistration ratingListener;
     private int ownStars;
     private AlertDialog ratingConfirmation;
+    private RecipeDiscussion discussion;
 
     public RecipeDetailFragment() {
         super(R.layout.fragment_recipe_detail);
@@ -54,8 +55,7 @@ public class RecipeDetailFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View root, @Nullable Bundle state) {
         root.findViewById(R.id.recipe_rating_stars).setEnabled(false);
-        root.findViewById(R.id.recipe_add_comment).setOnClickListener(view ->
-                RecipeFeedbackDialogFragment.showComment(getChildFragmentManager()));
+        root.findViewById(R.id.recipe_add_comment).setEnabled(false);
 
         Bundle arguments = getArguments();
         if (arguments == null) return;
@@ -67,6 +67,9 @@ public class RecipeDetailFragment extends Fragment {
         toolbar.setNavigationOnClickListener(view -> getParentFragmentManager().popBackStack());
         setupRecipeMenu(toolbar, recipe);
         setupRatings(root, recipe.id);
+        root.findViewById(R.id.recipe_add_comment).setEnabled(true);
+        discussion = new RecipeDiscussion(this, root, recipe.id);
+        discussion.start();
         root.findViewById(R.id.tv_recipe_detail_title).setVisibility(View.GONE);
         root.findViewById(R.id.tv_recipe_detail_region).setVisibility(View.GONE);
         root.findViewById(R.id.recipe_detail_actions).setVisibility(View.GONE);
@@ -238,6 +241,10 @@ public class RecipeDetailFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        if (discussion != null) {
+            discussion.stop();
+            discussion = null;
+        }
         if (ratingConfirmation != null) {
             ratingConfirmation.dismiss();
             ratingConfirmation = null;

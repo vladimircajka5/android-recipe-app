@@ -646,6 +646,18 @@
     </plurals>
     <string name="recipe_discussion_title">Discussion</string>
     <string name="recipe_discussion_empty">No comments yet</string>
+    <string name="recipe_discussion_sign_in">Sign in to view and post comments.</string>
+    <string name="recipe_discussion_loading">Loading comments…</string>
+    <string name="recipe_discussion_load_failed">Could not load comments.</string>
+    <string name="recipe_comment_reply_title">Reply to comment</string>
+    <string name="recipe_comment_edit_title">Edit comment</string>
+    <string name="recipe_comment_save">Save comment</string>
+    <string name="recipe_comment_required">Enter a comment.</string>
+    <string name="recipe_comment_too_long">Enter %1$d characters or fewer.</string>
+    <string name="recipe_comment_save_failed">Could not save your comment. Try again.</string>
+    <string name="recipe_comment_delete_title">Delete comment?</string>
+    <string name="recipe_comment_delete_message">This will remove this comment and its replies from the discussion.</string>
+    <string name="recipe_comment_delete_failed">Could not delete your comment.</string>
     <string name="recipe_comment_sort">Sort comments</string>
     <string name="recipe_comment_newest">Newest first</string>
     <string name="recipe_comment_oldest">Oldest first</string>
