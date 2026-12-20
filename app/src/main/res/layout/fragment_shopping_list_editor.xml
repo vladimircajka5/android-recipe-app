@@ -16,10 +16,39 @@
             <com.google.android.material.textfield.TextInputLayout android:id="@+id/shopping_name_input" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" style="@style/AppInput" android:hint="@string/shopping_name">
                 <com.google.android.material.textfield.TextInputEditText android:id="@+id/shopping_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true" android:inputType="textCapSentences" android:importantForAutofill="no" style="@style/AppEditText"/>
             </com.google.android.material.textfield.TextInputLayout>
-            <CheckBox android:id="@+id/shopping_permanent" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/shopping_permanent_label" android:layout_marginTop="12dp"/>
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/shopping_permanent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:minHeight="48dp"
+                android:text="@string/shopping_permanent_label" />
             <TextView android:text="@string/shopping_date_label" android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/AppText"/>
-            <com.google.android.material.button.MaterialButton android:id="@+id/shopping_date" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/shopping_choose_date" style="@style/SecondaryButton"/>
-            <com.google.android.material.button.MaterialButton android:id="@+id/shopping_clear_date" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/shopping_clear_date" style="@style/Widget.Material3.Button.TextButton"/>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/shopping_date"
+                    style="@style/SecondaryButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/shopping_choose_date" />
+
+                <androidx.appcompat.widget.AppCompatImageButton
+                    android:id="@+id/shopping_clear_date"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/shopping_clear_date"
+                    android:tooltipText="@string/shopping_clear_date"
+                    android:visibility="gone"
+                    app:srcCompat="@drawable/ic_action_clear"
+                    app:tint="?attr/colorOnSurface" />
+            </LinearLayout>
             <TextView android:text="@string/shopping_reminder_notice" android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/AppTextSecondary"/>
             <TextView android:id="@+id/shopping_editor_error" android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/AppText" android:visibility="gone" android:accessibilityLiveRegion="polite"/>
             <com.google.android.material.button.MaterialButton android:id="@+id/shopping_save" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/shopping_save" style="@style/PrimaryButton"/>

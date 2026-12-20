@@ -14,7 +14,6 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputLayout;
 import com.siit.recipeapp.R;
@@ -89,7 +88,6 @@ public final class PantryEditorFragment extends Fragment {
         if (editing && current == null) {
             error(root, R.string.pantry_missing_item);
             root.findViewById(R.id.pantry_save).setEnabled(false);
-            root.findViewById(R.id.pantry_delete).setEnabled(false);
             return;
         }
         bind(root, current, state);
@@ -115,11 +113,7 @@ public final class PantryEditorFragment extends Fragment {
 
         root.findViewById(R.id.pantry_save).setOnClickListener(v -> save());
 
-        root.findViewById(R.id.pantry_delete).setVisibility(editing ? View.VISIBLE : View.GONE);
 
-        root.findViewById(R.id.pantry_delete).setOnClickListener(v -> new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.pantry_delete_title).setMessage(R.string.pantry_delete_message)
-                .setNegativeButton(R.string.pantry_cancel, null).setPositiveButton(R.string.pantry_delete, (dialog, which) -> delete()).show());
 
         root.findViewById(R.id.pantry_date).setOnClickListener(v -> {
             LocalDate date = expirationDate == null ? LocalDate.now() : expirationDate;
@@ -147,7 +141,6 @@ public final class PantryEditorFragment extends Fragment {
                 && result.status == PantryViewModel.SaveStatus.SAVING;
 
         root.findViewById(R.id.pantry_save).setEnabled(!saving);
-        root.findViewById(R.id.pantry_delete).setEnabled(!saving);
         root.findViewById(R.id.pantry_cancel).setEnabled(!saving);
 
         if (result == null || saving || !saveDraftId.equals(result.draftId)) {
@@ -316,14 +309,6 @@ public final class PantryEditorFragment extends Fragment {
         PantryItem item = new PantryItem(itemId, PantryPreviewData.OWNER_ID, selectedIngredientId, editing ? currentProductId() : null, brand, quantity, unitId, expirationDate);
         root.findViewById(R.id.pantry_editor_error).setVisibility(View.GONE);
         viewModel.saveManualItem(saveDraftId, item);
-    }
-
-    private void delete() {
-        if (getView() == null || !loaded) {
-            return;
-        }
-        viewModel.removeItem(itemId);
-        getParentFragmentManager().popBackStack();
     }
 
     private void updateDate(View root) {

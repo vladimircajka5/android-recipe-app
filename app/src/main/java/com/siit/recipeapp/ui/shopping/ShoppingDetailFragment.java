@@ -10,6 +10,7 @@ import android.widget.ListView;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.widget.PopupMenu;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -42,12 +43,6 @@ public final class ShoppingDetailFragment extends Fragment {
         );
         ListView list = root.findViewById(R.id.shopping_items);
         list.setAdapter(adapter);
-        list.setOnItemClickListener((parent, row, position, id) -> {
-            ShoppingList current = viewModel.findList(listId);
-            if (current != null && current.getStatus() == ShoppingListStatus.ACTIVE) {
-                ShoppingScreenHelper.open(this, new ShoppingItemEditorFragment(), listId, items.get(position).getId());
-            }
-        });
         setupListActions(root);
 
     }
@@ -55,35 +50,43 @@ public final class ShoppingDetailFragment extends Fragment {
     private void setupListActions(View root) {
         root.findViewById(R.id.shopping_add_item).setOnClickListener(v ->
                 ShoppingScreenHelper.open(this, new ShoppingItemEditorFragment(), listId, null));
-        root.findViewById(R.id.shopping_edit_list).setOnClickListener(v ->
-                ShoppingScreenHelper.open(this, new ShoppingListEditorFragment(), listId, null));
-        root.findViewById(R.id.shopping_mark_all).setOnClickListener(v -> {
+        root.findViewById(R.id.shopping_mark_all).setOnClickListener(view -> {
             viewModel.markAllPurchased(listId);
             refresh(root);
         });
         root.findViewById(R.id.shopping_back).setOnClickListener(v -> getParentFragmentManager().popBackStack());
-        root.findViewById(R.id.shopping_archive_list).setOnClickListener(v -> {
-            viewModel.archiveList(listId);
-            refresh(root);
-        });
         root.findViewById(R.id.shopping_reactivate_list).setOnClickListener(v -> {
             viewModel.reactivateList(listId);
             refresh(root);
         });
-        root.findViewById(R.id.shopping_copy_list).setOnClickListener(v -> {
+        root.findViewById(R.id.shopping_list_actions).setOnClickListener(anchor -> showArchivedListActions(anchor));
+    }
+
+    private void showArchivedListActions(View anchor) {
+        PopupMenu popup = new PopupMenu(requireContext(), anchor);
+        popup.inflate(R.menu.shopping_list_actions);
+        popup.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() != R.id.shopping_copy_list) return false;
+
             ShoppingList copy = viewModel.copyList(listId);
             if (copy != null) {
                 ShoppingScreenHelper.open(this, new ShoppingDetailFragment(), copy.getId(), null);
             }
+            return true;
         });
-        root.findViewById(R.id.shopping_delete_list).setOnClickListener(v ->
-                new MaterialAlertDialogBuilder(requireContext()).setTitle(R.string.shopping_delete_list)
-                        .setMessage(R.string.shopping_delete_list_message)
-                        .setNegativeButton(R.string.shopping_cancel, null)
-                        .setPositiveButton(R.string.shopping_delete, (dialog, which) -> {
-                            viewModel.removeList(listId);
-                            getParentFragmentManager().popBackStack();
-                        }).show());
+        popup.show();
+    }
+
+    private void confirmDeleteItem(String itemId) {
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.shopping_item_delete_title)
+                .setMessage(R.string.shopping_item_delete_message)
+                .setNegativeButton(R.string.shopping_item_cancel, null)
+                .setPositiveButton(R.string.shopping_item_delete, (dialog, which) -> {
+                    viewModel.removeItem(itemId);
+                    refresh(requireView());
+                })
+                .show();
     }
 
     @Override
@@ -107,7 +110,7 @@ public final class ShoppingDetailFragment extends Fragment {
         int purchased = 0;
         for (ShoppingListItem item : items) if (item.isPurchased()) purchased++;
         ((TextView) root.findViewById(R.id.shopping_detail_progress)).setText(getString(R.string.shopping_progress, purchased, items.size()));
-        root.findViewById(R.id.shopping_mark_all).setEnabled(exists && !archived && purchased < items.size());
+        root.findViewById(R.id.shopping_mark_all).setEnabled(purchased < items.size());
         root.findViewById(R.id.shopping_items).setVisibility(items.isEmpty() ? View.GONE : View.VISIBLE);
         TextView empty = root.findViewById(R.id.shopping_items_empty);
         empty.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
@@ -115,16 +118,11 @@ public final class ShoppingDetailFragment extends Fragment {
     }
 
     private void updateListActions(View root, boolean exists, boolean archived) {
-        for (int id : new int[]{R.id.shopping_add_item, R.id.shopping_edit_list, R.id.shopping_delete_list}) {
-            root.findViewById(id).setEnabled(exists && !archived);
-        }
-        root.findViewById(R.id.shopping_add_item).setVisibility(archived ? View.GONE : View.VISIBLE);
-        root.findViewById(R.id.shopping_edit_list).setVisibility(archived ? View.GONE : View.VISIBLE);
-        root.findViewById(R.id.shopping_mark_all).setVisibility(archived ? View.GONE : View.VISIBLE);
-        root.findViewById(R.id.shopping_delete_list).setVisibility(archived ? View.GONE : View.VISIBLE);
-        root.findViewById(R.id.shopping_archive_list).setVisibility(exists && !archived ? View.VISIBLE : View.GONE);
+        boolean active = exists && !archived;
+        root.findViewById(R.id.shopping_add_item).setVisibility(active ? View.VISIBLE : View.GONE);
+        root.findViewById(R.id.shopping_mark_all).setVisibility(active ? View.VISIBLE : View.GONE);
+        root.findViewById(R.id.shopping_list_actions).setVisibility(archived ? View.VISIBLE : View.GONE);
         root.findViewById(R.id.shopping_reactivate_list).setVisibility(archived ? View.VISIBLE : View.GONE);
-        root.findViewById(R.id.shopping_copy_list).setVisibility(archived ? View.VISIBLE : View.GONE);
     }
 
     private final class ItemAdapter extends BaseAdapter {
@@ -150,7 +148,15 @@ public final class ShoppingDetailFragment extends Fragment {
             purchased.setText(ShoppingScreenHelper.ingredientName(item.getIngredientId()));
             purchased.setChecked(item.isPurchased());
             ShoppingList current = viewModel.findList(listId);
-            purchased.setEnabled(current != null && current.getStatus() == ShoppingListStatus.ACTIVE);
+            boolean active = current != null && current.getStatus() == ShoppingListStatus.ACTIVE;
+            purchased.setEnabled(active);
+            View edit = row.findViewById(R.id.shopping_item_card_edit);
+            edit.setVisibility(active ? View.VISIBLE : View.GONE);
+            edit.setOnClickListener(view -> ShoppingScreenHelper.open(
+                    ShoppingDetailFragment.this, new ShoppingItemEditorFragment(), listId, item.getId()));
+            View delete = row.findViewById(R.id.shopping_item_card_delete);
+            delete.setVisibility(active ? View.VISIBLE : View.GONE);
+            delete.setOnClickListener(view -> confirmDeleteItem(item.getId()));
             purchased.setOnCheckedChangeListener((button, checked) -> {
                 viewModel.setPurchased(item.getId(), checked);
                 refresh(requireView());

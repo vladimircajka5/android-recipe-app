@@ -1,15 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="wrap_content"
-    android:orientation="vertical" android:paddingTop="16dp" android:paddingBottom="16dp">
-    <TextView android:id="@+id/pantry_item_name" android:layout_width="match_parent"
-        android:layout_height="wrap_content" style="@style/AppSubtitle" />
-    <TextView android:id="@+id/pantry_item_brand" android:layout_width="match_parent"
-        android:layout_height="wrap_content" style="@style/AppText" android:textColor="@color/app_primary" />
-    <TextView android:id="@+id/pantry_item_quantity" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:layout_marginTop="4dp" style="@style/AppText" />
-    <TextView android:id="@+id/pantry_item_expiry" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:layout_marginTop="4dp" style="@style/AppTextSecondary" />
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="8dp" style="@style/AppTextSecondary" android:text="@string/pantry_tap_to_edit" />
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:paddingVertical="16dp">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView android:id="@+id/pantry_item_name" android:layout_width="match_parent"
+            android:layout_height="wrap_content" style="@style/AppSubtitle" />
+        <TextView android:id="@+id/pantry_item_brand" android:layout_width="match_parent"
+            android:layout_height="wrap_content" style="@style/AppText" android:textColor="@color/app_primary" />
+        <TextView android:id="@+id/pantry_item_quantity" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="4dp" style="@style/AppText" />
+        <TextView android:id="@+id/pantry_item_expiry" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="4dp" style="@style/AppTextSecondary" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" style="@style/AppTextSecondary" android:text="@string/pantry_tap_to_edit" />
+    </LinearLayout>
+
+    <androidx.appcompat.widget.AppCompatImageButton
+        android:id="@+id/pantry_card_delete"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_gravity="center_vertical"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/pantry_delete_action"
+        android:tooltipText="@string/pantry_delete_action"
+        app:srcCompat="@drawable/ic_action_delete"
+        app:tint="?attr/colorOnSurface" />
 </LinearLayout>
