@@ -4,6 +4,10 @@ import android.content.Context;
 import android.widget.ImageView;
 import android.view.View;
 
+import androidx.annotation.Nullable;
+
+import com.google.firebase.FirebaseApp;
+
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.report.ContentReport.Status;
 import com.siit.recipeapp.data.model.report.ReportTarget;
@@ -14,8 +18,13 @@ import com.siit.recipeapp.domain.service.ReportService;
 import java.text.DateFormat;
 import java.util.Date;
 
-final class ReportUi {
+public final class ReportUi {
     private ReportUi() {}
+
+    @Nullable
+    public static ReportService serviceIfConfigured(Context context) {
+        return FirebaseApp.getApps(context).isEmpty() ? null : service(context);
+    }
 
     static ReportService service(Context context) {
         return new ReportService(new FirebaseReportRepository(UserDataSession.currentOwnerId(context)));
