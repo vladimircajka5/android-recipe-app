@@ -27,11 +27,6 @@
             android:paddingBottom="20dp"
             android:orientation="vertical"
             android:focusableInTouchMode="true">
-            <TextView
-                style="@style/AppTextSecondary"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/search_sample_notice" />
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/recipe_search_query_layout"
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"

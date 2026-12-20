@@ -80,7 +80,6 @@ public final class ShoppingListsFragment extends Fragment {
 
     private void setupPickerControls(View root) {
         root.findViewById(R.id.shopping_lists_title).setVisibility(View.GONE);
-        root.findViewById(R.id.shopping_lists_notice).setVisibility(View.GONE);
         root.findViewById(R.id.shopping_list_mode).setVisibility(View.GONE);
         MaterialToolbar toolbar = root.findViewById(R.id.shopping_list_picker_toolbar);
         toolbar.setVisibility(View.VISIBLE);

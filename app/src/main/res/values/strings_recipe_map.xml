@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="map_title">Recipe map</string>
-    <string name="map_preview_notice">Preview · Sample recipes and locations</string>
     <string name="map_source_label">Explore by</string>
     <string name="map_location_hint">Country or region</string>
     <string name="map_find_location">Find location</string>

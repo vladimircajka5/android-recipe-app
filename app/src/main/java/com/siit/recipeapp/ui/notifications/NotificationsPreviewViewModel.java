@@ -87,8 +87,7 @@ public final class NotificationsPreviewViewModel extends ViewModel {
                 "preview-timer",
                 Type.TIMER,
                 "Cooking timer ended",
-                "Sample event: the baking timer for vegetable lasagne ended. "
-                        + "This preview did not start or run a timer.",
+                "The baking timer for vegetable lasagne has ended.",
                 now - 5L * minute,
                 false,
                 false));
@@ -97,8 +96,7 @@ public final class NotificationsPreviewViewModel extends ViewModel {
                 "preview-expiry",
                 Type.EXPIRY,
                 "Milk expires soon",
-                "Sample event: milk in your pantry expires tomorrow. "
-                        + "No pantry records were checked or changed.",
+                "Milk in your pantry expires tomorrow.",
                 now - 45L * minute,
                 false,
                 false));
@@ -107,8 +105,7 @@ public final class NotificationsPreviewViewModel extends ViewModel {
                 "preview-proposal",
                 Type.CATEGORY_PROPOSAL,
                 "Category proposal reviewed",
-                "Sample event: your proposal for Plant-based drinks "
-                        + "was accepted. No proposal or category was changed.",
+                "Your proposal for Plant-based drinks was accepted.",
                 now - 3L * hour,
                 false,
                 true));
@@ -117,8 +114,7 @@ public final class NotificationsPreviewViewModel extends ViewModel {
                 "preview-account",
                 Type.ACCOUNT,
                 "Account notification",
-                "Sample account notification used to demonstrate "
-                        + "the notification details screen.",
+                "You can review your account details in Profile.",
                 now - 20L * hour,
                 false,
                 true));
@@ -127,8 +123,7 @@ public final class NotificationsPreviewViewModel extends ViewModel {
                 "preview-shopping",
                 Type.SHOPPING_REMINDER,
                 "Shopping reminder",
-                "Sample event: your weekend shopping list is ready "
-                        + "for review. No reminder was scheduled.",
+                "Your weekend shopping list is ready to review.",
                 now - 2L * day,
                 false,
                 false));
@@ -137,8 +132,7 @@ public final class NotificationsPreviewViewModel extends ViewModel {
                 "preview-admin-proposal",
                 Type.CATEGORY_PROPOSAL,
                 "New category proposal",
-                "Administrator sample: a proposal for Soy products "
-                        + "is awaiting review. No real proposal was received.",
+                "A proposal for Soy products is awaiting review.",
                 now - 90L * minute,
                 true,
                 false));

@@ -134,7 +134,7 @@ public final class CategoryProposalPreviewViewModel extends ViewModel {
 
         Proposal entry = new Proposal(
                 id, element, name,
-                "Example proposal for the screen preview.", own);
+                "This category would make the ingredient easier to find.", own);
 
         entry.status = status;
         entry.response = response;
