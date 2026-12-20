@@ -5,20 +5,34 @@
     android:paddingHorizontal="24dp"
     android:paddingTop="16dp">
 
-    <com.google.android.material.textfield.TextInputLayout
-        android:id="@+id/report_rejection_reason_layout"
-        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="@string/report_rejection_reason_label">
+        android:orientation="vertical">
 
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/report_rejection_reason"
-        android:maxLength="1000"
+        <TextView
+            style="@style/AppText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="top"
-            android:inputType="textCapSentences|textMultiLine"
-            android:minLines="3" />
-    </com.google.android.material.textfield.TextInputLayout>
+            android:text="@string/report_reject_message" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/report_rejection_reason_layout"
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:hint="@string/report_rejection_reason_label">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/report_rejection_reason"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="top"
+                android:inputType="textCapSentences|textMultiLine"
+                android:maxLength="1000"
+                android:minLines="3" />
+
+        </com.google.android.material.textfield.TextInputLayout>
+    </LinearLayout>
 </androidx.core.widget.NestedScrollView>
