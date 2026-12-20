@@ -30,14 +30,18 @@ import com.siit.recipeapp.ui.notifications.NotificationsFragment;
 import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData.Recipe;
 import com.siit.recipeapp.ui.proposals.CategoryProposalsFragment;
 import com.siit.recipeapp.ui.recipe.RecipeDetailFragment;
+import com.siit.recipeapp.ui.report.ModeratedRecipes;
 import com.siit.recipeapp.ui.search.RecipeSearchFragment;
 import com.siit.recipeapp.ui.map.RecipeMapFragment;
 
 import java.text.DateFormat;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Set;
 
 public class HomeFragment extends Fragment {
+    private Set<String> removedRecipes = Set.of();
 
     private static final String STATE_MODE = "home_feed_mode";
 
@@ -72,6 +76,10 @@ public class HomeFragment extends Fragment {
         super.onViewCreated(root, savedInstanceState);
 
         setupDrawer(root);
+        ModeratedRecipes.observe(this, ids -> {
+            removedRecipes = ids;
+            renderFeed(root);
+        });
 
         root.findViewById(R.id.btn_home_search_recipes)
                 .setOnClickListener(v -> open(new RecipeSearchFragment()));
@@ -242,7 +250,8 @@ public class HomeFragment extends Fragment {
         }
 
         List<HomePreviewData.Entry> entries =
-                HomePreviewData.select(selectedMode);
+                new ArrayList<>(HomePreviewData.select(selectedMode));
+        entries.removeIf(entry -> removedRecipes.contains(entry.recipe.id));
 
         count.setVisibility(View.VISIBLE);
         count.setText(getResources().getQuantityString(

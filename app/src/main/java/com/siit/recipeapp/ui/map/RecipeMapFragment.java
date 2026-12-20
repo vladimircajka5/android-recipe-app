@@ -34,9 +34,11 @@ import com.siit.recipeapp.ui.map.RecipeMapPreviewData.Entry;
 import com.siit.recipeapp.ui.map.RecipeMapPreviewData.Filters;
 import com.siit.recipeapp.ui.map.RecipeMapPreviewData.Place;
 import com.siit.recipeapp.ui.recipe.RecipeDetailFragment;
+import com.siit.recipeapp.ui.report.ModeratedRecipes;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.Map;
 
 public class RecipeMapFragment extends Fragment {
@@ -153,14 +155,21 @@ public class RecipeMapFragment extends Fragment {
                 .setOnClickListener(v -> goBack());
 
         render();
+        ModeratedRecipes.observe(this, ids -> {
+            removedRecipes = ids;
+            render();
+        });
     }
+
+    private Set<String> removedRecipes = Set.of();
 
     private void render() {
         if (screen == null) {
             return;
         }
 
-        List<Entry> entries = RecipeMapPreviewData.select(filters);
+        List<Entry> entries = new ArrayList<>(RecipeMapPreviewData.select(filters));
+        entries.removeIf(entry -> removedRecipes.contains(entry.recipe.id));
 
         LinearLayout groups = screen.findViewById(
                 R.id.layout_map_groups);
