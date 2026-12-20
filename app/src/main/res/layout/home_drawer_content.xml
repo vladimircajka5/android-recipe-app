@@ -115,6 +115,15 @@
             android:text="@string/home_dashboard_proposals"
             app:icon="@drawable/ic_recipe_add" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_home_reports"
+            style="@style/HomeMenuItem"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/reports_my_title"
+            app:icon="@drawable/ic_home_report" />
+
         <TextView
             android:id="@+id/tv_home_role_state"
             style="@style/AppTextSecondary"
@@ -147,6 +156,15 @@
                 android:layout_height="wrap_content"
                 android:text="@string/admin_catalog_title"
                 app:icon="@drawable/ic_nav_recipes" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_home_manage_reports"
+                style="@style/HomeMenuItem"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/reports_admin_title"
+                app:icon="@drawable/ic_home_report" />
 
         </LinearLayout>
 
