@@ -457,6 +457,16 @@
     <string name="report_comment_action">Report comment</string>
     <string name="report_photo_action">Report photo</string>
     <string name="report_back">Back</string>
+    <string name="report_submit_title">Send this report?</string>
+    <string name="report_submit_message">An administrator will review the reported content. You can follow the decision in My Reports.</string>
+    <string name="report_withdraw_title">Withdraw this report?</string>
+    <string name="report_withdraw_message">This will remove the report from My Reports and the administrator’s review queue.</string>
+    <string name="report_accept_title">Accept this report?</string>
+    <string name="report_accept_message">The person who reported the content will be notified. You can remove the content separately.</string>
+    <string name="report_reject_title">Reject this report?</string>
+    <string name="report_reject_message">Explain why you’re rejecting the report. The person who reported the content will see your reason.</string>
+    <string name="report_remove_title">Remove this content?</string>
+    <string name="report_remove_message">Users will no longer see this content. A copy will stay in the report for administrators to review.</string>
     <string name="report_cancel">Cancel</string>
     <string name="report_submit">Submit report</string>
     <string name="report_withdraw">Withdraw report</string>

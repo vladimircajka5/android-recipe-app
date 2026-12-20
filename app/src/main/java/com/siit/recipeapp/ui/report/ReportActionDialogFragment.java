@@ -47,8 +47,7 @@ public final class ReportActionDialogFragment extends DialogFragment {
     public Dialog onCreateDialog(@Nullable Bundle state) {
         String action = requireArguments().getString(ARG_ACTION);
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(actionLabel(action))
-                .setMessage(actionLabel(action))
+                .setTitle(confirmationTitle(action))
                 .setNegativeButton(R.string.report_cancel, null);
         if (REJECT.equals(action)) {
             View content = getLayoutInflater().inflate(R.layout.dialog_report_rejection, null);
@@ -60,7 +59,9 @@ public final class ReportActionDialogFragment extends DialogFragment {
                     reasonLayout.setError(getString(R.string.report_rejection_required));
                 }
             }
-            builder.setMessage(null).setView(content);
+            builder.setView(content);
+        } else {
+            builder.setMessage(confirmationMessage(action));
         }
         return builder.setPositiveButton(actionLabel(action), null).create();
     }
@@ -88,6 +89,21 @@ public final class ReportActionDialogFragment extends DialogFragment {
             getParentFragmentManager().setFragmentResult(RESULT, result);
             dismiss();
         });
+    }
+
+    private int confirmationTitle(String action) {
+        if (WITHDRAW.equals(action)) return R.string.report_withdraw_title;
+        if (ACCEPT.equals(action)) return R.string.report_accept_title;
+        if (REJECT.equals(action)) return R.string.report_reject_title;
+        if (REMOVE.equals(action)) return R.string.report_remove_title;
+        return R.string.report_submit_title;
+    }
+
+    private int confirmationMessage(String action) {
+        if (WITHDRAW.equals(action)) return R.string.report_withdraw_message;
+        if (ACCEPT.equals(action)) return R.string.report_accept_message;
+        if (REMOVE.equals(action)) return R.string.report_remove_message;
+        return R.string.report_submit_message;
     }
 
     private int actionLabel(String action) {
