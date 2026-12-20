@@ -22,6 +22,10 @@ import androidx.fragment.app.Fragment;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.account.UserRole;
+import com.siit.recipeapp.data.model.report.ContentReport;
+import com.siit.recipeapp.data.repository.ReportRepository;
+import com.siit.recipeapp.data.repository.firebase.FirebaseReportRepository;
+import com.siit.recipeapp.domain.service.ReportService;
 import com.siit.recipeapp.data.remote.UserDataSession;
 import com.siit.recipeapp.data.repository.AuthRepository;
 import com.siit.recipeapp.data.repository.firebase.FirebaseAuthRepository;
@@ -49,6 +53,8 @@ public class NotificationsFragment extends Fragment {
 
     private String ownerId;
     private boolean admin;
+    private ReportService reportService;
+    private Runnable stopReportDecisions;
 
     @Nullable
     @Override
@@ -99,6 +105,8 @@ public class NotificationsFragment extends Fragment {
         }
 
         model = NotificationsPreviewViewModel.obtain(requireActivity(), ownerId);
+        reportService = new ReportService(new FirebaseReportRepository(ownerId));
+        observeReportDecisions(view);
 
         statusFilter.setSelection(model.statusFilter);
         typeFilter.setSelection(model.typeFilter);
@@ -162,6 +170,38 @@ public class NotificationsFragment extends Fragment {
                 render();
             }
         });
+    }
+
+    private void observeReportDecisions(View root) {
+        stopReportDecisions = reportService.observeReports(false,
+                new ReportRepository.Observer<List<ContentReport>>() {
+                    @Override public void onData(List<ContentReport> reports) {
+                        if (getView() != root || !activeUser()) return;
+
+                        List<NotificationsPreviewViewModel.Entry> decisions = new ArrayList<>();
+                        for (ContentReport report : reports) {
+                            if (report.resolvedAt == null) continue;
+
+                            int status = report.status == ContentReport.Status.ACCEPTED
+                                    ? R.string.report_status_accepted : R.string.report_status_rejected;
+                            String message = getString(R.string.report_notification_message,
+                                    report.target.title, getString(status));
+                            if (report.decisionReason != null && !report.decisionReason.isEmpty()) {
+                                message += "\n" + report.decisionReason;
+                            }
+                            decisions.add(NotificationsPreviewViewModel.reportDecision(report.id,
+                                    getString(R.string.report_notification_title), message,
+                                    report.resolvedAt.getTime(), report.notificationReadAt == null
+                                            ? 0L : report.notificationReadAt.getTime()));
+                        }
+                        model.replaceReportDecisions(decisions);
+                    }
+
+                    @Override public void onError(Exception error) {
+                        if (getView() != root || !activeUser()) return;
+                        Toast.makeText(requireContext(), R.string.report_load_failed, Toast.LENGTH_SHORT).show();
+                    }
+                });
     }
 
     private void configureSpinner(Spinner spinner, int arrayResource) {
@@ -302,7 +342,7 @@ public class NotificationsFragment extends Fragment {
                 entry.getReadAt() == 0L
                         ? getString(R.string.notification_preview_not_read)
                         : date(entry.getReadAt()),
-                getString(R.string.notification_preview_notice));
+                entry.isReportDecision() ? "" : getString(R.string.notification_preview_notice));
 
         AlertDialog dialog =
                 new MaterialAlertDialogBuilder(requireContext())
@@ -320,6 +360,14 @@ public class NotificationsFragment extends Fragment {
                                         return;
                                     }
 
+                                    if (entry.isReportDecision()) {
+                                        reportService.setNotificationRead(entry.id, !entry.isRead())
+                                                .addOnFailureListener(error -> {
+                                                    if (activeUser()) Toast.makeText(requireContext(),
+                                                            R.string.report_action_failed, Toast.LENGTH_SHORT).show();
+                                                });
+                                        return;
+                                    }
                                     model.setRead(entry.id, !entry.isRead());
 
                                     Toast.makeText(
@@ -409,6 +457,9 @@ public class NotificationsFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        if (stopReportDecisions != null) stopReportDecisions.run();
+        stopReportDecisions = null;
+        reportService = null;
         if (activeDialog != null) {
             activeDialog.dismiss();
             activeDialog = null;
