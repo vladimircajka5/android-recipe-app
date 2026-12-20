@@ -146,6 +146,13 @@
     <string name="recipe_editor_save">Save Recipe</string>
     <string name="recipe_editor_cancel">Cancel</string>
 
+    <string name="recipe_editor_time">Preparation Time (minutes)</string>
+    <string name="recipe_editor_dish_type">Dish Type</string>
+    <string name="recipe_editor_meal_type">Meal Type</string>
+    <string name="recipe_editor_diet_type">Diet Type</string>
+    <string name="recipe_editor_select_type">Select a type</string>
+    <string name="recipe_editor_catalog_error">Cannot load recipe types.</string>
+
     <!-- Cooking Mode -->
     <string name="cooking_title">Cooking Mode</string>
     <string name="cooking_photo_description">Current preparation step photo</string>

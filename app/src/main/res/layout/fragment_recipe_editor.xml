@@ -93,6 +93,66 @@
 
             </com.google.android.material.textfield.TextInputLayout>
 
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/til_recipe_editor_time"
+                style="@style/AppInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:hint="@string/recipe_editor_time">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/et_recipe_editor_time"
+                    style="@style/AppEditText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="number" />
+
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <!-- Dish Type -->
+            <TextView
+                style="@style/AppText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="@string/recipe_editor_dish_type" />
+
+            <Spinner
+                android:id="@+id/sp_recipe_editor_dish_type"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp" />
+
+            <!-- Meal Type -->
+            <TextView
+                style="@style/AppText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/recipe_editor_meal_type" />
+
+            <Spinner
+                android:id="@+id/sp_recipe_editor_meal_type"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp" />
+
+            <!-- Diet Type -->
+            <TextView
+                style="@style/AppText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/recipe_editor_diet_type" />
+
+            <Spinner
+                android:id="@+id/sp_recipe_editor_diet_type"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp" />
+
+
             <TextView
                 android:id="@+id/tv_recipe_editor_photo_title"
                 style="@style/AppSubtitle"
