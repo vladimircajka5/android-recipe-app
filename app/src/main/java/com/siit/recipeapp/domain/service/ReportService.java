@@ -6,9 +6,15 @@ import com.siit.recipeapp.data.model.report.ContentReport;
 import com.siit.recipeapp.data.model.report.ReportTarget;
 import com.siit.recipeapp.data.repository.ReportRepository;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.function.Consumer;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public final class ReportService {
+    private static final Logger LOGGER = Logger.getLogger(ReportService.class.getName());
     private final ReportRepository repository;
 
     public ReportService(ReportRepository repository) {
@@ -55,5 +61,25 @@ public final class ReportService {
 
     public Runnable observeTargets(ReportRepository.Observer<List<ReportTarget>> observer) {
         return repository.observeTargets(observer);
+    }
+
+    public Runnable observeRemovedRecipeIds(Consumer<Set<String>> onChanged) {
+        return repository.observeTargets(new ReportRepository.Observer<List<ReportTarget>>() {
+            @Override
+            public void onData(List<ReportTarget> targets) {
+                Set<String> removedRecipeIds = new HashSet<>();
+                for (ReportTarget target : targets) {
+                    if (target.type == ReportTarget.Type.RECIPE && target.removed) {
+                        removedRecipeIds.add(target.id);
+                    }
+                }
+                onChanged.accept(removedRecipeIds);
+            }
+
+            @Override
+            public void onError(Exception error) {
+                LOGGER.log(Level.WARNING, "Could not load removed recipes", error);
+            }
+        });
     }
 }

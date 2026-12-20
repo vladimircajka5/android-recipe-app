@@ -30,7 +30,8 @@ import com.siit.recipeapp.ui.notifications.NotificationsFragment;
 import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData.Recipe;
 import com.siit.recipeapp.ui.proposals.CategoryProposalsFragment;
 import com.siit.recipeapp.ui.recipe.RecipeDetailFragment;
-import com.siit.recipeapp.ui.report.ModeratedRecipes;
+import com.siit.recipeapp.domain.service.ReportService;
+import com.siit.recipeapp.ui.report.ReportUi;
 import com.siit.recipeapp.ui.report.ReportsFragment;
 import com.siit.recipeapp.ui.search.RecipeSearchFragment;
 import com.siit.recipeapp.ui.map.RecipeMapFragment;
@@ -43,6 +44,7 @@ import java.util.Set;
 
 public class HomeFragment extends Fragment {
     private Set<String> removedRecipes = Set.of();
+    private Runnable stopModerationListener;
 
     private static final String STATE_MODE = "home_feed_mode";
 
@@ -77,10 +79,15 @@ public class HomeFragment extends Fragment {
         super.onViewCreated(root, savedInstanceState);
 
         setupDrawer(root);
-        ModeratedRecipes.observe(this, ids -> {
-            removedRecipes = ids;
-            renderFeed(root);
-        });
+        ReportService reportService = ReportUi.serviceIfConfigured(requireContext());
+        if (reportService != null) {
+            stopModerationListener = reportService.observeRemovedRecipeIds(ids -> {
+                if (getView() != root) return;
+
+                removedRecipes = ids;
+                renderFeed(root);
+            });
+        }
 
         root.findViewById(R.id.btn_home_search_recipes)
                 .setOnClickListener(v -> open(new RecipeSearchFragment()));
@@ -454,6 +461,10 @@ public class HomeFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        if (stopModerationListener != null) {
+            stopModerationListener.run();
+            stopModerationListener = null;
+        }
         roleRequestVersion++;
         super.onDestroyView();
     }

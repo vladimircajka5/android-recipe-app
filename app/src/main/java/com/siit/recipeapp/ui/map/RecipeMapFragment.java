@@ -34,7 +34,8 @@ import com.siit.recipeapp.ui.map.RecipeMapPreviewData.Entry;
 import com.siit.recipeapp.ui.map.RecipeMapPreviewData.Filters;
 import com.siit.recipeapp.ui.map.RecipeMapPreviewData.Place;
 import com.siit.recipeapp.ui.recipe.RecipeDetailFragment;
-import com.siit.recipeapp.ui.report.ModeratedRecipes;
+import com.siit.recipeapp.domain.service.ReportService;
+import com.siit.recipeapp.ui.report.ReportUi;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -155,13 +156,19 @@ public class RecipeMapFragment extends Fragment {
                 .setOnClickListener(v -> goBack());
 
         render();
-        ModeratedRecipes.observe(this, ids -> {
-            removedRecipes = ids;
-            render();
-        });
+        ReportService reportService = ReportUi.serviceIfConfigured(requireContext());
+        if (reportService != null) {
+            stopModerationListener = reportService.observeRemovedRecipeIds(ids -> {
+                if (getView() != view) return;
+
+                removedRecipes = ids;
+                render();
+            });
+        }
     }
 
     private Set<String> removedRecipes = Set.of();
+    private Runnable stopModerationListener;
 
     private void render() {
         if (screen == null) {
@@ -759,6 +766,10 @@ public class RecipeMapFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        if (stopModerationListener != null) {
+            stopModerationListener.run();
+            stopModerationListener = null;
+        }
         if (filterDialog != null) {
             filterDialog.dismiss();
             filterDialog = null;

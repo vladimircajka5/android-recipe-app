@@ -19,7 +19,8 @@ import com.siit.recipeapp.R;
 import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData;
 import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData.Recipe;
 import com.siit.recipeapp.ui.recipe.RecipeDetailFragment;
-import com.siit.recipeapp.ui.report.ModeratedRecipes;
+import com.siit.recipeapp.domain.service.ReportService;
+import com.siit.recipeapp.ui.report.ReportUi;
 
 import android.widget.LinearLayout;
 import java.util.List;
@@ -30,6 +31,7 @@ public final class RecipeSearchFragment extends Fragment {
     private static final String STATE_FILTERS = "filters";
     private Bundle filterValues = new Bundle();
     private Set<String> removedRecipes = Set.of();
+    private Runnable stopModerationListener;
 
     public RecipeSearchFragment() {
         super(R.layout.fragment_recipe_search);
@@ -64,10 +66,15 @@ public final class RecipeSearchFragment extends Fragment {
                     showResults(root, query.getText() == null ? "" : query.getText().toString());
                 });
         showResults(root, "");
-        ModeratedRecipes.observe(this, ids -> {
-            removedRecipes = ids;
-            showResults(root, query.getText() == null ? "" : query.getText().toString());
-        });
+        ReportService reportService = ReportUi.serviceIfConfigured(requireContext());
+        if (reportService != null) {
+            stopModerationListener = reportService.observeRemovedRecipeIds(ids -> {
+                if (getView() != root) return;
+
+                removedRecipes = ids;
+                showResults(root, query.getText() == null ? "" : query.getText().toString());
+            });
+        }
     }
 
     private void showResults(View root, String query) {
@@ -123,5 +130,14 @@ public final class RecipeSearchFragment extends Fragment {
     public void onSaveInstanceState(@NonNull Bundle state) {
         state.putBundle(STATE_FILTERS, filterValues);
         super.onSaveInstanceState(state);
+    }
+
+    @Override
+    public void onDestroyView() {
+        if (stopModerationListener != null) {
+            stopModerationListener.run();
+            stopModerationListener = null;
+        }
+        super.onDestroyView();
     }
 }
