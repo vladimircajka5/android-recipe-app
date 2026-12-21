@@ -1,44 +1,669 @@
 package com.siit.recipeapp.ui.recipe;
 
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.Spinner;
+import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
-import android.view.LayoutInflater;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.Button;
-
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.MaterialAutoCompleteTextView;
+import com.google.android.material.textfield.TextInputLayout;
 import com.siit.recipeapp.R;
+import com.siit.recipeapp.data.model.account.CurrentProfile;
+import com.siit.recipeapp.data.model.catalog.DietType;
+import com.siit.recipeapp.data.model.catalog.DishType;
+import com.siit.recipeapp.data.model.catalog.MealType;
+import com.siit.recipeapp.data.model.location.Location;
+import com.siit.recipeapp.data.model.media.MediaAsset;
+import com.siit.recipeapp.data.model.media.MediaPurpose;
+import com.siit.recipeapp.data.model.media.MediaType;
+import com.siit.recipeapp.data.model.recipe.PreparationType;
+import com.siit.recipeapp.data.model.recipe.Recipe;
+import com.siit.recipeapp.data.model.recipe.RecipeStep;
+import com.siit.recipeapp.data.repository.AppRepositories;
+import com.siit.recipeapp.domain.service.CatalogService;
+import com.siit.recipeapp.domain.service.ProfileService;
+import com.siit.recipeapp.domain.service.RecipeService;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.UUID;
+import java.util.function.Function;
 
 public class RecipeEditorFragment extends Fragment {
 
+    // Argumenti
+
+    private static final String ARG_RECIPE_ID = "recipeId";
+
+
+    // Svojstva
+
+    private final List<DishType> dishTypes = new ArrayList<>();
+    private final List<MealType> mealTypes = new ArrayList<>();
+    private final List<DietType> dietTypes = new ArrayList<>();
+    private final List<String> countries = new ArrayList<>();
+
+    private Recipe original;
+    private CurrentProfile author;
+    private String draftId;
+    private LocalDateTime createdAt;
+    private boolean ready;
+    private boolean saving;
+    private Bundle pendingState;
+
+
+    // Veze
+
+    private CatalogService catalogService;
+    private ProfileService profileService;
+    private RecipeService recipeService;
+    private RecipeMediaGallery gallery;
+
+    private EditText etName;
+    private EditText etDescription;
+    private EditText etServings;
+    private EditText etPreparationTime;
+    private Spinner spDishType;
+    private Spinner spMealType;
+    private Spinner spDietType;
+    private MaterialAutoCompleteTextView etOriginCountry;
+    private EditText etOriginRegion;
+    private EditText etOriginCity;
+    private EditText etStory;
+    private LinearLayout llSteps;
+    private Button btnSave;
+    private Button btnCancel;
+
+
+    // Constructor
+
     public RecipeEditorFragment() {
-        // Required empty public constructor
     }
 
-    @Override
-    public void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
+    public static RecipeEditorFragment newInstance(String recipeId) {
+
+        RecipeEditorFragment fragment = new RecipeEditorFragment();
+        Bundle arguments = new Bundle();
+        arguments.putString(ARG_RECIPE_ID, recipeId);
+        fragment.setArguments(arguments);
+        return fragment;
     }
+
+
+    // ===== Lifecycle =====
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
-        // Inflate the layout for this fragment
         return inflater.inflate(R.layout.fragment_recipe_editor, container, false);
     }
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+
         super.onViewCreated(view, savedInstanceState);
 
-        Button btnCancel = view.findViewById(R.id.btn_recipe_editor_cancel);
+        // ===== Povezivanje =====
 
-        btnCancel.setOnClickListener(v -> {
-            getParentFragmentManager().popBackStack();
+        etName = view.findViewById(R.id.et_recipe_editor_name);
+        etDescription = view.findViewById(R.id.et_recipe_editor_description);
+        etServings = view.findViewById(R.id.et_recipe_editor_servings);
+        etPreparationTime = view.findViewById(R.id.et_recipe_editor_time);
+        spDishType = view.findViewById(R.id.sp_recipe_editor_dish_type);
+        spMealType = view.findViewById(R.id.sp_recipe_editor_meal_type);
+        spDietType = view.findViewById(R.id.sp_recipe_editor_diet_type);
+        etOriginCountry = view.findViewById(R.id.et_recipe_editor_origin_country);
+        etOriginRegion = view.findViewById(R.id.et_recipe_editor_origin_region);
+        etOriginCity = view.findViewById(R.id.et_recipe_editor_origin_city);
+        etStory = view.findViewById(R.id.et_recipe_editor_story);
+        llSteps = view.findViewById(R.id.ll_recipe_editor_steps);
+        btnSave = view.findViewById(R.id.btn_recipe_editor_save);
+        btnCancel = view.findViewById(R.id.btn_recipe_editor_cancel);
+        Button btnAddStep = view.findViewById(R.id.btn_recipe_editor_add_step);
+
+        catalogService = AppRepositories.createCatalogService(
+                AppRepositories.createCatalogRepository());
+        profileService = AppRepositories.createProfileService(requireContext());
+        recipeService = AppRepositories.createRecipeService(
+                AppRepositories.createRecipeRepository(requireContext()));
+        gallery = new RecipeMediaGallery(view.findViewById(R.id.recipe_editor_gallery), true);
+
+        // ===== Navigacija =====
+
+        btnCancel.setOnClickListener(v -> getParentFragmentManager().popBackStack());
+
+        // ===== Funkcionalnosti =====
+
+        ready = false;
+        saving = false;
+        btnSave.setEnabled(false);
+        btnAddStep.setOnClickListener(v -> addStep());
+        btnSave.setOnClickListener(v -> {
+            if (!ready || saving) return;
+            if (original == null) {
+                saveRecipe(view);
+            } else {
+                new MaterialAlertDialogBuilder(requireContext())
+                        .setMessage(R.string.recipe_editor_update_confirm)
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton(R.string.recipe_editor_update,
+                                (dialog, which) -> saveRecipe(view))
+                        .show();
+            }
         });
+
+        setupOriginCountries();
+        Bundle state = savedInstanceState == null ? pendingState
+                : savedInstanceState.getBundle("form");
+        pendingState = state;
+        loadEditor(view, state);
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (ready && gallery != null) {
+            pendingState = captureState();
+        }
+        outState.putBundle("form", pendingState);
+    }
+
+    @Override
+    public void onPause() {
+        if (gallery != null) gallery.pause();
+        super.onPause();
+    }
+
+    @Override
+    public void onDestroyView() {
+        if (ready && gallery != null) pendingState = captureState();
+        if (gallery != null) gallery.stop();
+        gallery = null;
+        ready = false;
+        super.onDestroyView();
+    }
+
+
+    // ===== Ucitavanje recepta i autora =====
+
+    private void loadEditor(View view, Bundle state) {
+
+        String recipeId = getArguments() == null ? null
+                : getArguments().getString(ARG_RECIPE_ID);
+
+        // Ne dozvoli unos dok se ne ucitaju postojeci podaci.
+        View content = view.findViewById(R.id.sv_recipe_editor);
+        content.setVisibility(View.INVISIBLE);
+        RecipeService recipes = recipeService;
+        ProfileService profiles = profileService;
+        Handler handler = new Handler(Looper.getMainLooper());
+
+        new Thread(() -> {
+            try {
+                Recipe loaded = recipeId == null ? null : recipes.findRecipe(recipeId);
+                CurrentProfile current = profiles.getCurrentProfile();
+
+                if (current == null || (recipeId != null && (loaded == null
+                        || !current.getUserId().equals(loaded.getAuthorId())))) {
+                    throw new IllegalStateException();
+                }
+
+                handler.post(() -> {
+                    if (!isAdded() || getView() != view) return;
+                    original = loaded;
+                    author = current;
+                    draftId = original != null ? original.getId() : UUID.randomUUID().toString();
+                    createdAt = original != null ? original.getCreatedAt() : LocalDateTime.now();
+                    if (original != null) fillRecipe(original);
+                    if (state != null) restoreForm(state);
+                    loadCatalogs(view, state);
+                    ready = true;
+                    content.setVisibility(View.VISIBLE);
+                    btnSave.setEnabled(true);
+                });
+            } catch (Exception error) {
+                handler.post(() -> {
+                    if (!isAdded() || getView() != view) return;
+                    content.setVisibility(View.VISIBLE);
+                    showMessage(getString(R.string.recipe_editor_unavailable));
+                });
+            }
+        }).start();
+    }
+
+    private void fillRecipe(Recipe recipe) {
+
+        TextView title = requireView().findViewById(R.id.tv_recipe_editor_title);
+        title.setText(R.string.recipe_editor_edit_title);
+        btnSave.setText(R.string.recipe_editor_update);
+        etName.setText(recipe.getTitle());
+        etDescription.setText(recipe.getDescription());
+        etServings.setText(String.valueOf(recipe.getServings()));
+        etPreparationTime.setText(String.valueOf(recipe.getPreparationMinutes()));
+        etStory.setText(recipe.getStory());
+
+        Location origin = recipe.getOrigin();
+        if (origin != null) {
+            etOriginCountry.setText(origin.getCountry(), false);
+            etOriginRegion.setText(origin.getRegion());
+            etOriginCity.setText(origin.getCity());
+        }
+
+        gallery.setRecipe(recipe);
+        for (RecipeStep step : recipe.getSteps()) {
+            View row = addStep();
+            EditText titleInput = row.findViewById(R.id.et_recipe_step_title);
+            EditText description = row.findViewById(R.id.et_recipe_step_description);
+            EditText duration = row.findViewById(R.id.et_recipe_step_duration);
+            EditText photos = row.findViewById(R.id.et_recipe_step_photos);
+            Spinner type = row.findViewById(R.id.sp_recipe_step_type);
+            titleInput.setText(step.getTitle());
+            description.setText(step.getDescription());
+            duration.setText(step.getDurationMinutes() == null ? ""
+                    : String.valueOf(step.getDurationMinutes()));
+            StringBuilder urls = new StringBuilder();
+            for (MediaAsset photo : step.getPhotos()) {
+                if (urls.length() > 0) urls.append('\n');
+                urls.append(photo.getUri());
+            }
+            photos.setText(urls.toString());
+            type.setSelection(step.getPreparationType().ordinal());
+        }
+    }
+
+
+    // ===== Katalozi =====
+
+    private void loadCatalogs(View view, Bundle state) {
+
+        DishType dish = original == null ? null : original.getDishType();
+        MealType meal = original == null ? null : original.getMealType();
+        DietType diet = original == null ? null : original.getDietType();
+
+        String dishId = state != null ? state.getString("dish") : dish == null ? null : dish.getId();
+        String mealId = state != null ? state.getString("meal") : meal == null ? null : meal.getId();
+        String dietId = state != null ? state.getString("diet") : diet == null ? null : diet.getId();
+
+        // Postojeci recept zadrzava sacuvane tipove i kada nema interneta.
+        fillCatalog(spDishType, dishTypes, Collections.emptyList(), dish, dishId,
+                DishType::getId, DishType::getName);
+        fillCatalog(spMealType, mealTypes, Collections.emptyList(), meal, mealId,
+                MealType::getId, MealType::getName);
+        fillCatalog(spDietType, dietTypes, Collections.emptyList(), diet, dietId,
+                DietType::getId, DietType::getName);
+
+        catalogService.getDishTypes(values -> {
+            if (getView() != view) return;
+            fillCatalog(spDishType, dishTypes, values, dish,
+                    selectedId(spDishType, dishTypes, DishType::getId, dishId),
+                    DishType::getId, DishType::getName);
+        }, error -> showCatalogError(view));
+
+        catalogService.getMealTypes(values -> {
+            if (getView() != view) return;
+            fillCatalog(spMealType, mealTypes, values, meal,
+                    selectedId(spMealType, mealTypes, MealType::getId, mealId),
+                    MealType::getId, MealType::getName);
+        }, error -> showCatalogError(view));
+
+        catalogService.getDietTypes(values -> {
+            if (getView() != view) return;
+            fillCatalog(spDietType, dietTypes, values, diet,
+                    selectedId(spDietType, dietTypes, DietType::getId, dietId),
+                    DietType::getId, DietType::getName);
+        }, error -> showCatalogError(view));
+    }
+
+    // Izbor se cuva po ID-u, ne po nazivu ili poziciji u udaljenoj listi.
+    private <T> void fillCatalog(Spinner spinner, List<T> target, List<T> values,
+                                 T previous, String selected, Function<T, String> id,
+                                 Function<T, String> name) {
+
+        target.clear();
+        target.addAll(values);
+        if (previous != null) {
+            boolean found = false;
+            for (T value : target) {
+                if (id.apply(value).equals(id.apply(previous))) found = true;
+            }
+            if (!found) target.add(previous);
+        }
+
+        List<String> names = new ArrayList<>();
+        names.add(getString(R.string.recipe_editor_select_type));
+        int position = 0;
+        for (int i = 0; i < target.size(); i++) {
+            T value = target.get(i);
+            names.add(name.apply(value));
+            if (Objects.equals(id.apply(value), selected)) position = i + 1;
+        }
+
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(requireContext(),
+                android.R.layout.simple_spinner_item, names);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinner.setAdapter(adapter);
+        spinner.setSelection(position);
+    }
+
+    private <T> T selectedValue(Spinner spinner, List<T> values) {
+        int position = spinner.getSelectedItemPosition() - 1;
+        return position >= 0 && position < values.size() ? values.get(position) : null;
+    }
+
+    private <T> String selectedId(Spinner spinner, List<T> values,
+                                  Function<T, String> id, String fallback) {
+        T value = selectedValue(spinner, values);
+        return value == null ? fallback : id.apply(value);
+    }
+
+    private void showCatalogError(View view) {
+        if (getView() == view) showMessage(getString(R.string.recipe_editor_catalog_error));
+    }
+
+
+    // ===== Poreklo recepta =====
+
+    private void setupOriginCountries() {
+        countries.clear();
+        for (String code : Locale.getISOCountries()) {
+            Locale locale = new Locale.Builder().setRegion(code).build();
+            countries.add(locale.getDisplayCountry(Locale.ENGLISH));
+        }
+        Collections.sort(countries);
+        etOriginCountry.setAdapter(new ArrayAdapter<>(requireContext(),
+                android.R.layout.simple_dropdown_item_1line, countries));
+        etOriginCountry.setThreshold(1);
+        etOriginCountry.setOnClickListener(v -> etOriginCountry.showDropDown());
+    }
+
+    private Location readOrigin() {
+        String country = text(etOriginCountry);
+        String region = text(etOriginRegion);
+        String city = text(etOriginCity);
+        if (!country.isEmpty() && !countries.contains(country)) {
+            throw new IllegalArgumentException(getString(R.string.recipe_editor_invalid_country));
+        }
+        if (country.isEmpty() && region.isEmpty() && city.isEmpty()) return null;
+
+        Location previous = original == null ? null : original.getOrigin();
+        if (previous != null && country.equals(orEmpty(previous.getCountry()))
+                && region.equals(orEmpty(previous.getRegion()))
+                && city.equals(orEmpty(previous.getCity()))) return previous;
+
+        return new Location(country, region, city, null, null);
+    }
+
+
+    // ===== Koraci pripreme =====
+
+    private View addStep() {
+
+        View row = getLayoutInflater().inflate(R.layout.item_recipe_editor_step, llSteps, false);
+        row.setSaveFromParentEnabled(false);
+        Spinner spType = row.findViewById(R.id.sp_recipe_step_type);
+        TextInputLayout tilDuration = row.findViewById(R.id.til_recipe_step_duration);
+        Button btnUp = row.findViewById(R.id.btn_recipe_step_up);
+        Button btnDown = row.findViewById(R.id.btn_recipe_step_down);
+        Button btnRemove = row.findViewById(R.id.btn_recipe_step_remove);
+
+        ArrayAdapter<PreparationType> adapter = new ArrayAdapter<>(requireContext(),
+                android.R.layout.simple_spinner_item, PreparationType.values());
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spType.setAdapter(adapter);
+        spType.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                PreparationType type = (PreparationType) parent.getItemAtPosition(position);
+                boolean optional = type == PreparationType.NO_HEAT || type == PreparationType.OTHER;
+                tilDuration.setHint(getString(optional ? R.string.recipe_editor_step_optional_duration
+                        : R.string.recipe_editor_step_duration));
+            }
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+            }
+        });
+
+        btnUp.setOnClickListener(v -> moveStep(row, -1));
+        btnDown.setOnClickListener(v -> moveStep(row, 1));
+        btnRemove.setOnClickListener(v -> {
+            llSteps.removeView(row);
+            updateStepPositions();
+        });
+        llSteps.addView(row);
+        updateStepPositions();
+        return row;
+    }
+
+    private void moveStep(View row, int direction) {
+        int position = llSteps.indexOfChild(row);
+        int newPosition = position + direction;
+        if (position < 0 || newPosition < 0 || newPosition >= llSteps.getChildCount()) return;
+        llSteps.removeView(row);
+        llSteps.addView(row, newPosition);
+        updateStepPositions();
+    }
+
+    private void updateStepPositions() {
+        int count = llSteps.getChildCount();
+        for (int i = 0; i < count; i++) {
+            View row = llSteps.getChildAt(i);
+            TextView label = row.findViewById(R.id.tv_recipe_step_position);
+            Button up = row.findViewById(R.id.btn_recipe_step_up);
+            Button down = row.findViewById(R.id.btn_recipe_step_down);
+            label.setText(getString(R.string.recipe_editor_step_position, i + 1));
+            up.setEnabled(i > 0);
+            down.setEnabled(i < count - 1);
+        }
+    }
+
+    private List<RecipeStep> readSteps() {
+        List<RecipeStep> result = new ArrayList<>();
+        for (int i = 0; i < llSteps.getChildCount(); i++) {
+            View row = llSteps.getChildAt(i);
+            String title = text(row.findViewById(R.id.et_recipe_step_title));
+            String description = text(row.findViewById(R.id.et_recipe_step_description));
+            String duration = text(row.findViewById(R.id.et_recipe_step_duration));
+            Spinner type = row.findViewById(R.id.sp_recipe_step_type);
+            RecipeStep step = new RecipeStep(i + 1, title, description,
+                    duration.isEmpty() ? null : Integer.valueOf(duration),
+                    (PreparationType) type.getSelectedItem());
+
+            String photoText = text(row.findViewById(R.id.et_recipe_step_photos));
+            for (String line : photoText.split("\\r?\\n")) {
+                String url = line.trim();
+                if (!url.isEmpty()) {
+                    step.getPhotos().add(new MediaAsset(url, null, LocalDateTime.now(),
+                            MediaType.IMAGE, MediaPurpose.RECIPE_STEP_PHOTO));
+                }
+            }
+            result.add(step);
+        }
+        return result;
+    }
+
+
+    // ===== Cuvanje recepta =====
+
+    private void saveRecipe(View view) {
+
+        if (!ready || saving) return;
+        try {
+            DishType dish = selectedValue(spDishType, dishTypes);
+            MealType meal = selectedValue(spMealType, mealTypes);
+            DietType diet = selectedValue(spDietType, dietTypes);
+            if (dish == null || meal == null || diet == null) {
+                showMessage(getString(R.string.recipe_editor_select_types_error));
+                return;
+            }
+
+            // Isti konstruktor za kreiranje i izmenu. Kod izmene cuvamo identitet.
+            Recipe recipe = new Recipe(draftId, text(etName), Integer.parseInt(text(etServings)),
+                    Integer.parseInt(text(etPreparationTime)), createdAt,
+                    original == null ? author.getUserId() : original.getAuthorId(),
+                    original == null ? author.getUsername() : original.getAuthorUsername());
+
+            recipe.setAuthorLocation(original == null ? author.getLocation() : original.getAuthorLocation());
+            recipe.setDescription(text(etDescription));
+            recipe.setStory(text(etStory));
+            recipe.setOrigin(readOrigin());
+            recipe.setDishType(dish);
+            recipe.setMealType(meal);
+            recipe.setDietType(diet);
+            recipe.setSteps(readSteps());
+            gallery.applyTo(recipe);
+
+            // Sastojci i alergeni novih recepata ostaju prazne liste dok katalog nije spreman.
+            // Izmena nikada ne brise vec sacuvane podatke drugih funkcionalnosti.
+            if (original != null) {
+                recipe.setIngredients(new ArrayList<>(original.getIngredients()));
+                recipe.setAllergens(new ArrayList<>(original.getAllergens()));
+                recipe.setOriginalRecipeId(original.getOriginalRecipeId());
+                recipe.setModificationDescription(original.getModificationDescription());
+            }
+
+            saveInBackground(view, recipe);
+
+        } catch (NumberFormatException error) {
+            showMessage(getString(R.string.recipe_editor_numeric_error));
+        } catch (IllegalArgumentException error) {
+            showMessage(error.getMessage());
+        }
+    }
+
+    private void saveInBackground(View view, Recipe recipe) {
+        setSaving(true);
+        RecipeService service = recipeService;
+        Handler handler = new Handler(Looper.getMainLooper());
+        new Thread(() -> {
+            try {
+                service.saveRecipe(recipe);
+                handler.post(() -> {
+                    if (!isAdded() || getView() != view) return;
+                    setSaving(false);
+                    showMessage(getString(R.string.recipe_editor_save_local));
+                    if (!getParentFragmentManager().isStateSaved()) {
+                        getParentFragmentManager().popBackStack();
+                    }
+                });
+            } catch (Exception error) {
+                handler.post(() -> {
+                    if (!isAdded() || getView() != view) return;
+                    setSaving(false);
+                    showMessage(error.getMessage());
+                });
+            }
+        }).start();
+    }
+
+    private void setSaving(boolean value) {
+        saving = value;
+        btnSave.setEnabled(!value);
+        btnCancel.setEnabled(!value);
+    }
+
+
+    // ===== Cuvanje stanja forme =====
+
+    private Bundle captureState() {
+        Bundle state = new Bundle();
+        state.putString("id", draftId);
+        state.putString("createdAt", createdAt.toString());
+        state.putString("name", etName.getText().toString());
+        state.putString("description", etDescription.getText().toString());
+        state.putString("servings", etServings.getText().toString());
+        state.putString("time", etPreparationTime.getText().toString());
+        state.putString("country", etOriginCountry.getText().toString());
+        state.putString("region", etOriginRegion.getText().toString());
+        state.putString("city", etOriginCity.getText().toString());
+        state.putString("story", etStory.getText().toString());
+        state.putString("dish", selectedId(spDishType, dishTypes, DishType::getId, null));
+        state.putString("meal", selectedId(spMealType, mealTypes, MealType::getId, null));
+        state.putString("diet", selectedId(spDietType, dietTypes, DietType::getId, null));
+        state.putBundle("gallery", gallery.saveState());
+
+        ArrayList<Bundle> steps = new ArrayList<>();
+        for (int i = 0; i < llSteps.getChildCount(); i++) {
+            View row = llSteps.getChildAt(i);
+            Bundle step = new Bundle();
+            EditText title = row.findViewById(R.id.et_recipe_step_title);
+            EditText description = row.findViewById(R.id.et_recipe_step_description);
+            EditText duration = row.findViewById(R.id.et_recipe_step_duration);
+            EditText photos = row.findViewById(R.id.et_recipe_step_photos);
+            Spinner type = row.findViewById(R.id.sp_recipe_step_type);
+            step.putString("title", title.getText().toString());
+            step.putString("description", description.getText().toString());
+            step.putString("duration", duration.getText().toString());
+            step.putString("photos", photos.getText().toString());
+            step.putInt("type", type.getSelectedItemPosition());
+            steps.add(step);
+        }
+        state.putParcelableArrayList("steps", steps);
+        return state;
+    }
+
+    private void restoreForm(Bundle state) {
+        draftId = state.getString("id", draftId);
+        createdAt = LocalDateTime.parse(state.getString("createdAt", createdAt.toString()));
+        etName.setText(state.getString("name"));
+        etDescription.setText(state.getString("description"));
+        etServings.setText(state.getString("servings"));
+        etPreparationTime.setText(state.getString("time"));
+        etOriginCountry.setText(state.getString("country"), false);
+        etOriginRegion.setText(state.getString("region"));
+        etOriginCity.setText(state.getString("city"));
+        etStory.setText(state.getString("story"));
+        gallery.restoreState(state.getBundle("gallery"));
+        llSteps.removeAllViews();
+        ArrayList<Bundle> steps = state.getParcelableArrayList("steps", Bundle.class);
+        if (steps == null) return;
+        for (Bundle step : steps) {
+            View row = addStep();
+            EditText title = row.findViewById(R.id.et_recipe_step_title);
+            EditText description = row.findViewById(R.id.et_recipe_step_description);
+            EditText duration = row.findViewById(R.id.et_recipe_step_duration);
+            EditText photos = row.findViewById(R.id.et_recipe_step_photos);
+            Spinner type = row.findViewById(R.id.sp_recipe_step_type);
+            title.setText(step.getString("title"));
+            description.setText(step.getString("description"));
+            duration.setText(step.getString("duration"));
+            photos.setText(step.getString("photos"));
+            type.setSelection(step.getInt("type"));
+        }
+    }
+
+
+    // ===== Pomocne metode =====
+
+    private String text(EditText input) {
+        return input.getText().toString().trim();
+    }
+
+    private String orEmpty(String value) {
+        return value == null ? "" : value;
+    }
+
+    private void showMessage(String message) {
+        Toast.makeText(requireContext(), message == null
+                        ? getString(R.string.recipe_editor_operation_failed) : message,
+                Toast.LENGTH_LONG).show();
     }
 }

@@ -9,6 +9,7 @@ import com.siit.recipeapp.data.repository.CatalogRepository;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 public final class CatalogService {
@@ -21,6 +22,23 @@ public final class CatalogService {
         }
 
         this.repository = repository;
+    }
+
+    // ===== Citanje =====
+
+    public void getDishTypes(Consumer<List<DishType>> onSuccess,
+                             Consumer<Exception> onError) {
+        repository.getDishTypes(createCallback(onSuccess, onError));
+    }
+
+    public void getMealTypes(Consumer<List<MealType>> onSuccess,
+                             Consumer<Exception> onError) {
+        repository.getMealTypes(createCallback(onSuccess, onError));
+    }
+
+    public void getDietTypes(Consumer<List<DietType>> onSuccess,
+                             Consumer<Exception> onError) {
+        repository.getDietTypes(createCallback(onSuccess, onError));
     }
 
     public void saveIngredientCategory(
@@ -172,6 +190,24 @@ public final class CatalogService {
             @Override
             public void onError(Exception error) {
                 callback.onError(error);
+            }
+        };
+    }
+
+    // Pretvaranje rezultata repozitorijuma u rezultat servisa
+    private <T> CatalogRepository.Callback<T> createCallback(
+            Consumer<T> onSuccess, Consumer<Exception> onError) {
+
+        return new CatalogRepository.Callback<T>() {
+
+            @Override
+            public void onSuccess(T value) {
+                onSuccess.accept(value);
+            }
+
+            @Override
+            public void onError(Exception error) {
+                onError.accept(error);
             }
         };
     }

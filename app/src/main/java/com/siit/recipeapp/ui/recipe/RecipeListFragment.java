@@ -2,6 +2,9 @@ package com.siit.recipeapp.ui.recipe;
 
 import android.content.res.ColorStateList;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.widget.Toast;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -14,6 +17,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
@@ -87,7 +91,7 @@ public class RecipeListFragment extends Fragment {
                 AppRepositories.createRecipeRepository(requireContext())
         );
 
-        adapter = new RecipeCardAdapter();
+        adapter = new RecipeCardAdapter(this::showRecipeActions);
 
         rvRecipes.setLayoutManager(
                 new LinearLayoutManager(requireContext()));
@@ -161,6 +165,64 @@ public class RecipeListFragment extends Fragment {
 
 
     // ===== Privatne metode =====
+
+    // Privremeni meni za upravljanje sopstvenim receptom
+    private void showRecipeActions(Recipe recipe) {
+
+        String[] actions = {getString(R.string.recipe_editor_edit),
+                getString(R.string.recipe_editor_delete)};
+
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(recipe.getTitle())
+                .setItems(actions, (dialog, which) -> {
+                    if (which == 0) {
+                        getParentFragmentManager().beginTransaction()
+                                .replace(R.id.fragment_container,
+                                        RecipeEditorFragment.newInstance(recipe.getId()))
+                                .addToBackStack(null).commit();
+                    } else {
+                        confirmDelete(recipe);
+                    }
+                })
+                .show();
+    }
+
+    private void confirmDelete(Recipe recipe) {
+
+        new MaterialAlertDialogBuilder(requireContext())
+                .setMessage(getString(R.string.recipe_editor_delete_confirm, recipe.getTitle()))
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.recipe_editor_delete,
+                        (dialog, which) -> deleteRecipe(recipe.getId()))
+                .show();
+    }
+
+    private void deleteRecipe(String id) {
+
+        View view = getView();
+        RecipeService service = recipeService;
+        Handler handler = new Handler(Looper.getMainLooper());
+
+        new Thread(() -> {
+            try {
+                service.deleteRecipe(id);
+                handler.post(() -> {
+                    if (isAdded() && getView() == view) {
+                        Toast.makeText(requireContext(), R.string.recipe_editor_deleted,
+                                Toast.LENGTH_SHORT).show();
+                    }
+                });
+            } catch (Exception error) {
+                handler.post(() -> {
+                    if (isAdded() && getView() == view) {
+                        Toast.makeText(requireContext(), error.getMessage() == null
+                                ? getString(R.string.recipe_editor_operation_failed)
+                                : error.getMessage(), Toast.LENGTH_LONG).show();
+                    }
+                });
+            }
+        }).start();
+    }
 
     // Azuriranje prikaza u zavisnosti od izabrane liste
     private void updateMode(View view) {

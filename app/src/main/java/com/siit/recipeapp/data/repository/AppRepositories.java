@@ -5,6 +5,8 @@ import android.content.Context;
 import com.siit.recipeapp.data.local.RecipeDatabase;
 import com.siit.recipeapp.data.repository.firebase.FirebaseCatalogRepository;
 import com.siit.recipeapp.data.repository.room.RoomRecipeRepository;
+import com.siit.recipeapp.data.repository.room.RoomProfileRepository;
+import com.siit.recipeapp.domain.service.ProfileService;
 import com.siit.recipeapp.domain.service.CatalogService;
 import com.siit.recipeapp.domain.service.RecipeService;
 
@@ -44,6 +46,13 @@ public final class AppRepositories {
             RecipeRepository repository) {
 
         return new RecipeService(repository);
+    }
+
+    // ===== Profili =====
+
+    public static ProfileService createProfileService(Context context) {
+        return new ProfileService(new RoomProfileRepository(
+                RecipeDatabase.getInstance(context), context));
     }
 
 }
