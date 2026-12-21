@@ -166,25 +166,37 @@ public class RecipeListFragment extends Fragment {
 
     // ===== Privatne metode =====
 
-    // Privremeni meni za upravljanje sopstvenim receptom
     private void showRecipeActions(Recipe recipe) {
 
-        String[] actions = {getString(R.string.recipe_editor_edit),
-                getString(R.string.recipe_editor_delete)};
+        String[] actions = {
+                getString(R.string.recipe_list_view_details),
+                getString(R.string.recipe_editor_edit),
+                getString(R.string.recipe_editor_delete)
+        };
 
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(recipe.getTitle())
                 .setItems(actions, (dialog, which) -> {
-                    if (which == 0) {
-                        getParentFragmentManager().beginTransaction()
-                                .replace(R.id.fragment_container,
-                                        RecipeEditorFragment.newInstance(recipe.getId()))
-                                .addToBackStack(null).commit();
-                    } else {
-                        confirmDelete(recipe);
+                    switch (which) {
+                        case 0:
+                            openRecipeScreen(RecipeDetailFragment.newSaved(recipe.getId()));
+                            break;
+                        case 1:
+                            openRecipeScreen(RecipeEditorFragment.newInstance(recipe.getId()));
+                            break;
+                        case 2:
+                            confirmDelete(recipe);
+                            break;
                     }
                 })
                 .show();
+    }
+
+    private void openRecipeScreen(Fragment screen) {
+        getParentFragmentManager().beginTransaction()
+                .replace(R.id.fragment_container, screen)
+                .addToBackStack(null)
+                .commit();
     }
 
     private void confirmDelete(Recipe recipe) {
