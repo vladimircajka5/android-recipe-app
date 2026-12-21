@@ -1,5 +1,7 @@
 package com.siit.recipeapp.domain.service;
 
+import android.util.Log;
+
 import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
 import com.siit.recipeapp.data.model.report.ContentReport;
@@ -10,11 +12,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 public final class ReportService {
-    private static final Logger LOGGER = Logger.getLogger(ReportService.class.getName());
+
+    private final String TAG = "ReportService";
     private final ReportRepository repository;
 
     public ReportService(ReportRepository repository) {
@@ -78,7 +79,7 @@ public final class ReportService {
 
             @Override
             public void onError(Exception error) {
-                LOGGER.log(Level.WARNING, "Could not load removed recipes", error);
+                Log.w(TAG, "Could not load removed recipes", error);
             }
         });
     }
