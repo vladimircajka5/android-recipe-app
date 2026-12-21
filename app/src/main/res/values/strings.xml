@@ -501,7 +501,6 @@
     </string-array>
 
     <string name="proposal_title">Category proposals</string>
-    <string name="proposal_preview_notice">Changes to proposals are kept only for this session.</string>
     <string name="proposal_scope">Show</string>
     <string name="proposal_scope_my">My proposals</string>
     <string name="proposal_scope_all">All proposals</string>
@@ -509,8 +508,6 @@
     <string name="proposal_new">New proposal</string>
     <string name="proposal_empty">No proposals match this filter.</string>
     <string name="proposal_checking_role">Checking administrator view…</string>
-    <string name="proposal_user_view">Your proposals</string>
-    <string name="proposal_admin_view">Administrator view is available.</string>
     <string name="proposal_role_error">Administrator access could not be checked. Showing only your proposals.</string>
     <string name="proposal_sign_in">Sign in to access category proposals.</string>
 
@@ -518,26 +515,63 @@
     <string name="proposal_element">Ingredient</string>
     <string name="proposal_name">Proposed category name</string>
     <string name="proposal_explanation">Explanation (optional)</string>
-    <string name="proposal_preview_submit">Add proposal</string>
     <string name="proposal_element_required">Enter an ingredient.</string>
     <string name="proposal_name_required">Enter a category name.</string>
-    <string name="proposal_preview_added">Proposal added for this session.</string>
 
     <string name="proposal_details_title">Proposal details</string>
-    <string name="proposal_details_body">Ingredient: %1$s\n\nProposed category: %2$s\n\nExplanation: %3$s\n\nAuthor: %4$s\n\nSubmitted: %5$s\n\nStatus: %6$s\n\nAdministrator response: %7$s\n\nAlternative category: %8$s</string>
-    <string name="proposal_none">Not provided</string>
     <string name="proposal_you">You</string>
-    <string name="proposal_sample_member">Community member</string>
     <string name="proposal_review_title">Administrator decision</string>
-    <string name="proposal_decision">Decision</string>
     <string name="proposal_response">Response (optional)</string>
     <string name="proposal_alternative">Alternative category</string>
     <string name="proposal_alternative_required">Enter an alternative category.</string>
-    <string name="proposal_apply_preview">Apply decision</string>
-    <string name="proposal_preview_updated">Decision recorded for this session.</string>
     <string name="proposal_changed">This proposal has already been processed.</string>
     <string name="proposal_close">Close</string>
     <string name="proposal_cancel">Cancel</string>
+
+    <string name="proposal_submit">Submit proposal</string>
+    <string name="proposal_submitting">Submitting proposal…</string>
+    <string name="proposal_submitted">Your proposal has been submitted.</string>
+    <string name="proposal_form_description">Suggest a new category for an ingredient that does not fit the existing catalog.</string>
+    <string name="proposal_loading">Loading proposals…</string>
+    <string name="proposal_load_error">Could not load proposals. Check your connection and try again.</string>
+    <string name="proposal_submit_error">Could not submit your proposal. Please try again.</string>
+    <string name="proposal_waiting">Waiting for the server. Check your internet connection.</string>
+    <string name="proposal_retry">Try again</string>
+    <string name="proposal_no_entries">No proposals yet.</string>
+
+    <string name="proposal_review_error">Could not save the decision. Please try again.</string>
+    <string name="proposal_category_exists">A category with this name already exists. You can suggest an existing category instead.</string>
+    <string name="proposal_review_saving">Saving…</string>
+    <string name="proposal_select_decision">Select a decision</string>
+    <string name="proposal_accepted_message">Proposal accepted and category added to the catalog.</string>
+    <string name="proposal_rejected_message">Proposal rejected.</string>
+    <string name="proposal_alternative_message">Alternative category suggested.</string>
+
+    <string name="proposal_apply">Apply decision</string>
+    <string name="proposal_updated">Decision recorded successfully.</string>
+
+    <string name="proposal_filter_title">Filter by status</string>
+    <string name="proposal_clear_filters">Clear filters</string>
+    <string name="proposal_empty_title">No proposals yet</string>
+    <string name="proposal_empty_description">Suggest a new ingredient category and track its progress here.</string>
+    <string name="proposal_admin_empty_description">There are no category proposals to review.</string>
+    <string name="proposal_filtered_title">No matching proposals</string>
+    <string name="proposal_filtered_description">Try another status to see more proposals.</string>
+    <string name="proposal_card_meta">%1$s · %2$s</string>
+    <string name="proposal_card_ingredient">Ingredient: %1$s</string>
+    <string name="proposal_error_title">Unable to load proposals</string>
+
+    <string name="proposal_explanation_label">Explanation</string>
+    <string name="proposal_response_label">Administrator response</string>
+    <string name="proposal_alternative_label">Suggested category</string>
+    <string name="proposal_reviewed_date">Reviewed on %1$s</string>
+    <string name="proposal_accept_action">Accept and add to catalog</string>
+    <string name="proposal_reject_action">Reject</string>
+    <string name="proposal_suggest_action">Suggest another category</string>
+    <string name="proposal_element_placeholder">e.g. Oat milk</string>
+    <string name="proposal_name_placeholder">e.g. Plant-based drinks</string>
+    <string name="proposal_explanation_placeholder">Why would this category be useful?</string>
+    <string name="proposal_response_placeholder">Add a message for the author</string>
 
     <string-array name="proposal_filters">
         <item>All statuses</item>
@@ -554,11 +588,7 @@
         <item>Alternative proposed</item>
     </string-array>
 
-    <string-array name="proposal_decisions">
-        <item>Accept</item>
-        <item>Reject</item>
-        <item>Suggest another category</item>
-    </string-array>
+
 
     <!-- Recipe search and detail preview -->
     <string name="search_title">Search recipes</string>

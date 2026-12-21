@@ -1,17 +1,21 @@
 package com.siit.recipeapp.ui.proposals;
 
 import android.os.Bundle;
-import android.view.LayoutInflater;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
+import androidx.core.content.ContextCompat;
 
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
+import com.google.android.material.appbar.MaterialToolbar;
+
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.remote.UserDataSession;
 
@@ -19,91 +23,98 @@ import java.util.UUID;
 
 public class CategoryProposalFormFragment extends Fragment {
 
+    public static final String RESULT_SUBMITTED =
+            "category_proposal_submitted";
+
+    private CategoryProposalFormViewModel model;
+
+    private TextInputLayout elementLayout;
+    private TextInputLayout nameLayout;
+
+    private TextInputEditText elementField;
+    private TextInputEditText nameField;
+    private TextInputEditText explanationField;
+
+    private MaterialButton submitButton;
+    private TextView status;
+
     private String ownerId;
     private String draftId;
-    private boolean submitted;
+
+    private boolean completed;
+
+    public CategoryProposalFormFragment() {
+        super(R.layout.fragment_category_proposals_form);
+    }
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
+
         super.onCreate(savedInstanceState);
 
-        ownerId = savedInstanceState == null
-                ? UserDataSession.currentOwnerId(requireContext())
-                : savedInstanceState.getString("owner_id");
+        if (savedInstanceState == null) {
 
-        draftId = savedInstanceState == null
-                ? UUID.randomUUID().toString()
-                : savedInstanceState.getString("draft_id");
+            ownerId = UserDataSession.currentOwnerId(
+                    requireContext());
 
-        submitted = savedInstanceState != null
-                && savedInstanceState.getBoolean("submitted", false);
+            draftId = UUID.randomUUID().toString();
+
+        } else {
+
+            ownerId = savedInstanceState.getString("owner_id");
+            draftId = savedInstanceState.getString("draft_id");
+        }
     }
 
     @Override
-    public View onCreateView(
-            LayoutInflater inflater,
-            ViewGroup container,
-            Bundle savedInstanceState) {
-
-        return inflater.inflate(
-                R.layout.fragment_category_proposals_form, container, false);
-    }
-
-    @Override
-    public void onViewCreated(
-            @NonNull View view,
-            @Nullable Bundle savedInstanceState) {
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
 
         super.onViewCreated(view, savedInstanceState);
 
-        if (savedInstanceState != null) {
-            ((TextView) view.findViewById(R.id.et_proposal_element))
-                    .setText(savedInstanceState.getString("element", ""));
+        MaterialToolbar toolbar = view.findViewById(R.id.toolbar_proposal_form);
 
-            ((TextView) view.findViewById(R.id.et_proposal_name))
-                    .setText(savedInstanceState.getString("name", ""));
+        toolbar.setNavigationOnClickListener(v -> {
+            if (isResumed() && !getParentFragmentManager().isStateSaved()) {
+                getParentFragmentManager().popBackStack();
+            }
+        });
 
-            ((TextView) view.findViewById(R.id.et_proposal_explanation))
-                    .setText(savedInstanceState.getString("explanation", ""));
-        }
-
-        view.findViewById(R.id.btn_proposal_preview_submit)
-                .setEnabled(activeUser() && !submitted);
+        elementLayout = view.findViewById(R.id.til_proposal_element);
+        nameLayout = view.findViewById(R.id.til_proposal_name);
+        elementField = view.findViewById(R.id.et_proposal_element);
+        nameField = view.findViewById(R.id.et_proposal_name);
+        explanationField = view.findViewById(R.id.et_proposal_explanation);
+        submitButton = view.findViewById(R.id.btn_proposal_submit);
+        status = view.findViewById(R.id.tv_proposal_form_status);
 
         if (!activeUser()) {
-            ((TextView) view.findViewById(R.id.tv_proposal_form_status))
-                    .setText(R.string.proposal_sign_in);
-        } else if (submitted) {
-            ((TextView) view.findViewById(R.id.tv_proposal_form_status))
-                    .setText(R.string.proposal_preview_added);
-        }
 
-        view.findViewById(R.id.btn_proposal_preview_submit)
-                .setOnClickListener(v -> submitPreview(view));
-    }
+            setFormEnabled(false);
 
-    private boolean activeUser() {
-        return isAdded()
-                && ownerId != null
-                && ownerId.equals(
-                UserDataSession.currentOwnerId(requireContext()));
-    }
-
-    private void submitPreview(View view) {
-        if (!activeUser() || submitted) {
+            showStatus(R.string.proposal_sign_in, true);
             return;
         }
 
-        TextInputLayout elementLayout =
-                view.findViewById(R.id.til_proposal_element);
+        model = new ViewModelProvider(this).get(
+                "proposal-form:" + ownerId,
+                CategoryProposalFormViewModel.class);
 
-        TextInputLayout nameLayout =
-                view.findViewById(R.id.til_proposal_name);
+        submitButton.setOnClickListener(v -> submit());
 
-        String element = text(view.findViewById(R.id.et_proposal_element));
-        String name = text(view.findViewById(R.id.et_proposal_name));
-        String explanation = text(
-                view.findViewById(R.id.et_proposal_explanation));
+        model.observeState().observe(
+                getViewLifecycleOwner(),
+                this::renderState);
+    }
+
+    private void submit() {
+
+        if (!activeUser() || model == null) {
+            return;
+        }
+
+        String element = text(elementField);
+        String name = text(nameField);
+        String explanation = text(explanationField);
 
         elementLayout.setError(null);
         nameLayout.setError(null);
@@ -111,63 +122,161 @@ public class CategoryProposalFormFragment extends Fragment {
         boolean valid = true;
 
         if (element.isEmpty()) {
-            elementLayout.setError(getString(
-                    R.string.proposal_element_required));
+            elementLayout.setError(getString(R.string.proposal_element_required));
             valid = false;
         }
 
         if (name.isEmpty()) {
-            nameLayout.setError(getString(
-                    R.string.proposal_name_required));
+            nameLayout.setError(getString(R.string.proposal_name_required));
             valid = false;
         }
 
         if (!valid) {
+            if (element.isEmpty()) {
+                elementField.requestFocus();
+            } else {
+                nameField.requestFocus();
+            }
+            return;
+        }
+        model.submit(ownerId, draftId, element, name, explanation);
+    }
+    private void renderState(CategoryProposalFormViewModel.SubmissionState state) {
+
+        if (!activeUser()) {
+            setFormEnabled(false);
+            showStatus(R.string.proposal_sign_in, true);
             return;
         }
 
-        CategoryProposalPreviewViewModel.obtain(requireActivity(), ownerId)
-                .addPreview(draftId, element, name, explanation);
+        switch (state) {
+            case IDLE:
+                setFormEnabled(true);
+                status.setVisibility(View.GONE);
+                submitButton.setText(R.string.proposal_submit);
+                break;
 
-        submitted = true;
-        view.findViewById(R.id.btn_proposal_preview_submit)
-                .setEnabled(false);
+            case SUBMITTING:
+                setFormEnabled(false);
+                status.setVisibility(View.GONE);
+                submitButton.setText(R.string.proposal_submitting);
+                break;
 
-        Toast.makeText(
-                requireContext(),
-                R.string.proposal_preview_added,
-                Toast.LENGTH_LONG
-        ).show();
+            case ERROR:
+                setFormEnabled(true);
+                submitButton.setText(R.string.proposal_submit);
+                showStatus(R.string.proposal_submit_error, true);
+                break;
 
-        if (!getParentFragmentManager().isStateSaved()) {
-            getParentFragmentManager().popBackStack();
+            case SUCCESS:
+                setFormEnabled(false);
+                showStatus(R.string.proposal_submitted, false);
+                finishSubmission();
+                break;
         }
     }
 
+    private void showStatus(int message, boolean error) {
+
+        status.setText(message);
+        status.setTextColor(ContextCompat.getColor(
+                        requireContext(),
+                        error ? R.color.status_rejected : R.color.status_accepted));
+        status.setVisibility(View.VISIBLE);
+    }
+
+    private void finishSubmission() {
+
+        if (completed
+                || !activeUser()
+                || !isResumed()
+                || getParentFragmentManager().isStateSaved()) {
+            return;
+        }
+
+        completed = true;
+
+        Toast.makeText(
+                requireContext(),
+                R.string.proposal_submitted,
+                Toast.LENGTH_SHORT
+        ).show();
+
+        getParentFragmentManager().setFragmentResult(
+                RESULT_SUBMITTED,
+                new Bundle());
+
+        getParentFragmentManager().popBackStack();
+    }
+
+    private void setFormEnabled(boolean enabled) {
+
+        elementField.setEnabled(enabled);
+        nameField.setEnabled(enabled);
+        explanationField.setEnabled(enabled);
+        submitButton.setEnabled(enabled);
+    }
+
+    private boolean activeUser() {
+
+        return isAdded()
+                && ownerId != null
+                && ownerId.equals(
+                UserDataSession.currentOwnerId(
+                        requireContext()));
+    }
+
     private String text(TextView field) {
+
         return field.getText() == null
-                ? "" : field.getText().toString().trim();
+                ? ""
+                : field.getText().toString().trim();
+    }
+
+    @Override
+    public void onResume() {
+
+        super.onResume();
+
+        if (!activeUser()) {
+
+            setFormEnabled(false);
+            showStatus(R.string.proposal_sign_in, true);
+
+            return;
+        }
+
+        if (model != null
+                && model.observeState().getValue()
+                == CategoryProposalFormViewModel.SubmissionState.SUCCESS) {
+
+            finishSubmission();
+        }
     }
 
     @Override
     public void onSaveInstanceState(@NonNull Bundle outState) {
+
         super.onSaveInstanceState(outState);
 
         outState.putString("owner_id", ownerId);
         outState.putString("draft_id", draftId);
-        outState.putBoolean("submitted", submitted);
+    }
 
-        View view = getView();
+    @Override
+    public void onDestroyView() {
 
-        if (view != null) {
-            outState.putString("element", text(
-                    view.findViewById(R.id.et_proposal_element)));
+        elementLayout = null;
+        nameLayout = null;
 
-            outState.putString("name", text(
-                    view.findViewById(R.id.et_proposal_name)));
+        elementField = null;
+        nameField = null;
+        explanationField = null;
 
-            outState.putString("explanation", text(
-                    view.findViewById(R.id.et_proposal_explanation)));
-        }
+        submitButton = null;
+        status = null;
+        model = null;
+
+        super.onDestroyView();
     }
 }

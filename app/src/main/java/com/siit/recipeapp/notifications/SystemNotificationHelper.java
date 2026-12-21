@@ -1,0 +1,102 @@
+package com.siit.recipeapp.notifications;
+
+import android.Manifest;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.service.notification.StatusBarNotification;
+
+import androidx.core.app.NotificationCompat;
+import androidx.core.content.ContextCompat;
+
+import com.siit.recipeapp.MainActivity;
+import com.siit.recipeapp.R;
+import com.siit.recipeapp.data.model.notification.AppNotification;
+import com.siit.recipeapp.data.remote.UserDataSession;
+
+public final class SystemNotificationHelper {
+    private static final String PROPOSAL_CHANNEL = "category_proposals";
+    private static final String PROPOSAL_TAG = "proposal_notification_";
+    private SystemNotificationHelper() {
+    }
+    public static void createChannels(Context context) {
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+
+        if (manager == null) {
+            return;
+        }
+
+        NotificationChannel channel =
+                new NotificationChannel(
+                        PROPOSAL_CHANNEL,
+                        context.getString(R.string.notification_channel_proposals),
+                        NotificationManager.IMPORTANCE_DEFAULT);
+
+        channel.setDescription(context.getString(R.string.notification_channel_proposals_description));
+
+        manager.createNotificationChannel(channel);
+    }
+
+    public static void showProposal(Context context, AppNotification notification) {
+        if (!notification.getOwnerId().equals(UserDataSession.currentOwnerId(context))) {
+            return;
+        }
+
+        if (ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+
+            return;
+        }
+
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+
+        if (manager == null || !manager.areNotificationsEnabled()) {
+            return;
+        }
+
+        Intent intent = new Intent(context, MainActivity.class);
+
+        intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+
+        PendingIntent pendingIntent = PendingIntent.getActivity(
+                context,
+                0,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+        NotificationCompat.Builder builder =
+                new NotificationCompat.Builder(
+                        context,
+                        PROPOSAL_CHANNEL)
+                        .setSmallIcon(R.drawable.ic_home_notifications)
+                        .setContentTitle(notification.getTitle())
+                        .setContentText(notification.getMessage())
+                        .setStyle(new NotificationCompat.BigTextStyle().bigText(notification.getMessage()))
+                        .setColor(ContextCompat.getColor(context, R.color.app_primary))
+                        .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                        .setWhen(notification.getCreatedAt())
+                        .setContentIntent(pendingIntent)
+                        .setAutoCancel(true);
+
+        manager.notify(PROPOSAL_TAG + notification.getId(), 1, builder.build());
+    }
+
+    public static void clearProposalNotifications(Context context) {
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+
+        if (manager == null) {
+            return;
+        }
+        for (StatusBarNotification notification : manager.getActiveNotifications()) {
+            String tag = notification.getTag();
+            if (tag != null && tag.startsWith(PROPOSAL_TAG)) {
+                manager.cancel(tag, notification.getId());
+            }
+        }
+    }
+}

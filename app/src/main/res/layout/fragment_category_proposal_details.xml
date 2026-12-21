@@ -1,54 +1,151 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.core.widget.NestedScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content">
+    android:layout_height="wrap_content"
+    android:clipToPadding="false">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="24dp">
+        android:paddingHorizontal="24dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="16dp">
 
-        <TextView
-            android:id="@+id/tv_proposal_details"
-            style="@style/AppText"
+        <include layout="@layout/view_proposal_summary" />
+
+        <LinearLayout
+            android:id="@+id/layout_proposal_explanation"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <TextView
+                style="@style/AppDetailLabel"
+                android:text="@string/proposal_explanation_label" />
+
+            <TextView
+                android:id="@+id/tv_proposal_explanation"
+                style="@style/AppDetailValue"
+                tools:text="This category would help users find dairy-free alternatives." />
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/layout_proposal_result"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <View style="@style/AppSectionDivider" />
+
+            <TextView
+                style="@style/AppDetailLabel"
+                android:text="@string/proposal_review_title" />
+
+            <TextView
+                android:id="@+id/tv_proposal_reviewed_date"
+                style="@style/AppCardCaption"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                tools:text="Reviewed on Dec 21, 2026, 19:45" />
+
+            <LinearLayout
+                android:id="@+id/layout_proposal_alternative_result"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    style="@style/AppDetailLabel"
+                    android:text="@string/proposal_alternative_label" />
+
+                <TextView
+                    android:id="@+id/tv_proposal_alternative_result"
+                    style="@style/AppDetailValue"
+                    android:textColor="@color/status_alternative"
+                    android:textStyle="bold"
+                    tools:text="Beverages" />
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/layout_proposal_response_result"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone"
+                tools:visibility="visible">
+
+                <TextView
+                    style="@style/AppDetailLabel"
+                    android:text="@string/proposal_response_label" />
+
+                <TextView
+                    android:id="@+id/tv_proposal_response_result"
+                    style="@style/AppDetailValue"
+                    tools:text="Your category has been added to the catalog." />
+
+            </LinearLayout>
+
+        </LinearLayout>
 
         <LinearLayout
             android:id="@+id/layout_proposal_review"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
             android:orientation="vertical"
             android:visibility="gone">
 
-            <TextView
-                style="@style/AppSubtitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/proposal_review_title" />
+            <View style="@style/AppSectionDivider" />
 
             <TextView
-                style="@style/AppText"
+                style="@style/AppDetailLabel"
+                android:text="@string/proposal_review_title"
+                android:textSize="16sp" />
+
+            <RadioGroup
+                android:id="@+id/group_proposal_decision"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:labelFor="@id/spinner_proposal_decision"
-                android:text="@string/proposal_decision" />
+                android:layout_marginTop="8dp"
+                android:orientation="vertical">
 
-            <Spinner
-                android:id="@+id/spinner_proposal_decision"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:entries="@array/proposal_decisions" />
+                <com.google.android.material.radiobutton.MaterialRadioButton
+                    android:id="@+id/radio_proposal_accept"
+                    style="@style/AppRadioButton"
+                    android:text="@string/proposal_accept_action"
+                    app:buttonTint="@color/app_primary" />
+
+                <com.google.android.material.radiobutton.MaterialRadioButton
+                    android:id="@+id/radio_proposal_reject"
+                    style="@style/AppRadioButton"
+                    android:text="@string/proposal_reject_action"
+                    app:buttonTint="@color/app_primary" />
+
+                <com.google.android.material.radiobutton.MaterialRadioButton
+                    android:id="@+id/radio_proposal_alternative"
+                    style="@style/AppRadioButton"
+                    android:text="@string/proposal_suggest_action"
+                    app:buttonTint="@color/app_primary" />
+
+            </RadioGroup>
 
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/til_proposal_alternative"
                 style="@style/AppInput"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="16dp"
                 android:hint="@string/proposal_alternative"
                 android:visibility="gone">
 
@@ -57,27 +154,48 @@
                     style="@style/AppEditText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:imeOptions="actionNext"
                     android:inputType="textCapWords"
-                    android:maxLines="1" />
+                    android:maxLength="120"
+                    android:singleLine="true" />
+
             </com.google.android.material.textfield.TextInputLayout>
 
             <com.google.android.material.textfield.TextInputLayout
                 style="@style/AppInput"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:hint="@string/proposal_response">
+                android:layout_marginTop="16dp"
+                android:hint="@string/proposal_response"
+                app:counterEnabled="true"
+                app:counterMaxLength="1000"
+                app:counterTextColor="@color/app_text_secondary"
+                app:placeholderText="@string/proposal_response_placeholder"
+                app:placeholderTextColor="@color/app_text_secondary">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/et_proposal_response"
                     style="@style/AppEditText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="top"
+                    android:gravity="top|start"
                     android:inputType="textCapSentences|textMultiLine"
-                    android:minLines="2" />
+                    android:maxLength="1000"
+                    android:minLines="3" />
+
             </com.google.android.material.textfield.TextInputLayout>
 
+            <TextView
+                android:id="@+id/tv_proposal_review_error"
+                style="@style/AppErrorText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:accessibilityLiveRegion="polite"
+                android:visibility="gone" />
+
         </LinearLayout>
+
     </LinearLayout>
-</ScrollView>
+
+</androidx.core.widget.NestedScrollView>

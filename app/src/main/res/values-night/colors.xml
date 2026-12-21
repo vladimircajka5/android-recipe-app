@@ -22,4 +22,14 @@
     <!-- Navigation -->
     <color name="navigation_bar_background">#17191D</color>
 
+    <!-- Status colors -->
+    <color name="status_pending">#FFCA80</color>
+    <color name="status_pending_background">#49351D</color>
+    <color name="status_accepted">#92DFAB</color>
+    <color name="status_accepted_background">#203E2B</color>
+    <color name="status_rejected">#FFADB5</color>
+    <color name="status_rejected_background">#4D292E</color>
+    <color name="status_alternative">#A5CCFF</color>
+    <color name="status_alternative_background">#233B55</color>
+
 </resources>

@@ -15,6 +15,8 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.siit.recipeapp.data.local.RecipeDatabase;
 import com.siit.recipeapp.data.remote.FirestoreSyncManager;
 import com.siit.recipeapp.data.remote.UserDataSession;
+import com.siit.recipeapp.data.remote.ProposalNotificationSync;
+import com.siit.recipeapp.notifications.SystemNotificationHelper;
 
 public final class RecipeApplication extends Application {
 
@@ -22,6 +24,7 @@ public final class RecipeApplication extends Application {
             new Handler(Looper.getMainLooper());
 
     private FirestoreSyncManager syncManager;
+    private ProposalNotificationSync proposalNotificationSync;
 
     // Ova polja koristi samo glavna nit
     private boolean syncRunning;
@@ -30,6 +33,9 @@ public final class RecipeApplication extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        SystemNotificationHelper.createChannels(this);
+
+        proposalNotificationSync = new ProposalNotificationSync(this);
 
         ConnectivityManager connectivityManager =
                 (ConnectivityManager) getSystemService(
@@ -46,8 +52,16 @@ public final class RecipeApplication extends Application {
         }
 
         if (!FirebaseApp.getApps(this).isEmpty()) {
-            FirebaseAuth.getInstance().addAuthStateListener(
-                    auth -> syncSignedInUser());
+            FirebaseAuth.getInstance().addAuthStateListener(auth -> {
+                syncSignedInUser();
+                proposalNotificationSync.refreshSession();
+            });
+        }
+    }
+
+    public void refreshProposalNotifications() {
+        if (proposalNotificationSync != null && !FirebaseApp.getApps(this).isEmpty()) {
+            proposalNotificationSync.refreshSession();
         }
     }
 

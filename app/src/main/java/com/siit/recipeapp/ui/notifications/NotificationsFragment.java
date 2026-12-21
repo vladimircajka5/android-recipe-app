@@ -5,7 +5,10 @@ import android.view.MenuItem;
 import android.view.View;
 import android.widget.TextView;
 import android.widget.Toast;
-
+import android.Manifest;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
@@ -14,7 +17,11 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.core.content.ContextCompat;
 
+import com.siit.recipeapp.RecipeApplication;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.tabs.TabLayout;
@@ -32,30 +39,26 @@ import java.util.Date;
 import java.util.List;
 
 public class NotificationsFragment extends Fragment {
-
     private final AuthRepository auth = new FirebaseAuthRepository();
-
     private NotificationsViewModel model;
     private NotificationAdapter adapter;
-
     private LiveData<List<AppNotification>> notifications;
-
     private MaterialToolbar toolbar;
     private TabLayout tabs;
     private RecyclerView list;
-
     private View progress;
     private View emptyLayout;
     private View clearFilters;
-
     private TextView emptyTitle;
     private TextView emptyDescription;
-
     private MenuItem filterAction;
     private AlertDialog activeDialog;
-
     private String ownerId;
     private boolean admin;
+    private final ActivityResultLauncher<String>
+            notificationPermissionLauncher =
+            registerForActivityResult(
+                    new ActivityResultContracts.RequestPermission(), granted -> {});
 
     public NotificationsFragment() {
         super(R.layout.fragment_notifications);
@@ -86,46 +89,53 @@ public class NotificationsFragment extends Fragment {
         observeNotifications();
         observeErrors();
         checkRole(view);
+        requestNotificationPermission();
+    }
+
+    private void requestNotificationPermission() {
+        if (ContextCompat.checkSelfPermission(
+                requireContext(),
+                Manifest.permission.POST_NOTIFICATIONS)
+                == PackageManager.PERMISSION_GRANTED) {
+            return;
+        }
+        SharedPreferences preferences =
+                requireContext().getSharedPreferences(
+                        "app_settings",
+                        Context.MODE_PRIVATE);
+        boolean requested = preferences.getBoolean(
+                "notification_permission_requested",
+                false);
+        if (requested) {
+            return;
+        }
+        preferences.edit()
+                .putBoolean("notification_permission_requested", true)
+                .apply();
+        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
     }
 
     private void setupViews(View view) {
-
         toolbar = view.findViewById(R.id.toolbar_notifications);
-
         tabs = view.findViewById(R.id.tabs_notifications);
-
         list = view.findViewById(R.id.list_notifications);
-
         progress = view.findViewById(R.id.progress_notifications);
-
         emptyLayout = view.findViewById(R.id.layout_notifications_empty);
-
         emptyTitle = view.findViewById(R.id.tv_notifications_empty_title);
-
         emptyDescription = view.findViewById(R.id.tv_notifications_empty_description);
-
         clearFilters = view.findViewById(R.id.btn_notifications_clear);
-
         toolbar.setNavigationOnClickListener(v -> getParentFragmentManager().popBackStack());
-
         filterAction = toolbar.getMenu().add(R.string.notifications_filter);
-
         filterAction.setIcon(R.drawable.ic_filter);
-
         filterAction.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
-
         filterAction.setOnMenuItemClickListener(item -> {
             showTypeFilter();
             return true;
         });
-
         adapter = new NotificationAdapter(this::showDetails);
 
-        list.setLayoutManager(
-                new LinearLayoutManager(requireContext()));
-
+        list.setLayoutManager(new LinearLayoutManager(requireContext()));
         list.setAdapter(adapter);
-
         clearFilters.setOnClickListener(v -> resetFilters());
     }
 
@@ -418,7 +428,7 @@ public class NotificationsFragment extends Fragment {
         }
 
         AlertDialog dialog =
-                new MaterialAlertDialogBuilder(requireContext())
+                new MaterialAlertDialogBuilder(requireContext(), R.style.AppDialogTheme)
                         .setTitle(R.string.notifications_filter_type)
                         .setSingleChoiceItems(
                                 R.array.notification_types,
@@ -468,7 +478,7 @@ public class NotificationsFragment extends Fragment {
                         : date(entry.getReadAt()));
 
         AlertDialog dialog =
-                new MaterialAlertDialogBuilder(requireContext())
+                new MaterialAlertDialogBuilder(requireContext(), R.style.AppDialogTheme)
                         .setTitle(entry.getTitle())
                         .setMessage(body)
                         .setNegativeButton(
@@ -515,13 +525,13 @@ public class NotificationsFragment extends Fragment {
 
     @Override
     public void onStart() {
-
         super.onStart();
-
         if (model != null && activeUser()) {
             model.startReportListener();
-        }
+            RecipeApplication application = (RecipeApplication) requireActivity().getApplication();
 
+            application.refreshProposalNotifications();
+        }
         render();
     }
 
