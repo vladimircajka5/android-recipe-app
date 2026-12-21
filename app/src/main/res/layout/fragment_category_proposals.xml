@@ -16,7 +16,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:text="@string/proposal_preview_notice" />
+        android:text="@string/proposal_list_description" />
 
     <TextView
         android:id="@+id/tv_proposals_access"
@@ -33,10 +33,12 @@
         android:orientation="horizontal">
 
         <LinearLayout
+            android:id="@+id/layout_proposal_scope"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:visibility="gone">
 
             <TextView
                 style="@style/AppText"
@@ -86,6 +88,16 @@
         android:layout_height="wrap_content"
         android:paddingVertical="16dp"
         android:text="@string/proposal_empty"
+        android:visibility="gone" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_proposals_retry"
+        style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:text="@string/proposal_retry"
+        android:textColor="@color/app_primary"
         android:visibility="gone" />
 
     <ListView
