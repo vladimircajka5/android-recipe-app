@@ -52,4 +52,17 @@
         <item>Shopping reminders</item>
     </string-array>
 
+    <!-- Category proposal notifications -->
+
+    <string name="notification_proposal_new_title">New category proposal</string>
+    <string name="notification_proposal_new_message">%1$s suggested "%2$s" for %3$s.</string>
+    <string name="notification_proposal_accepted_title">Category proposal accepted</string>
+    <string name="notification_proposal_accepted_message">Your category "%1$s" has been added to the catalog.</string>
+    <string name="notification_proposal_rejected_title">Category proposal rejected</string>
+    <string name="notification_proposal_rejected_message">Your proposal for "%1$s" was rejected.</string>
+    <string name="notification_proposal_alternative_title">Alternative category suggested</string>
+    <string name="notification_proposal_alternative_message">An administrator suggested "%1$s" instead of "%2$s".</string>
+    <string name="notification_proposal_response">Administrator response: %1$s</string>
+    <string name="notification_channel_proposals">Category proposals</string>
+    <string name="notification_channel_proposals_description">New category proposals and administrator decisions.</string>
 </resources>
