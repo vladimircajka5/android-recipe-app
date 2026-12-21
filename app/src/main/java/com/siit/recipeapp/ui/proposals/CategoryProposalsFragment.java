@@ -4,10 +4,10 @@ import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
 import android.view.MenuItem;
-import android.widget.AdapterView;
-import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.widget.RadioGroup;
+import android.view.LayoutInflater;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -34,9 +34,7 @@ import com.siit.recipeapp.data.repository.CategoryProposalRepository;
 import com.siit.recipeapp.data.repository.firebase.FirebaseAuthRepository;
 import com.siit.recipeapp.domain.service.CategoryProposalService;
 
-import java.text.DateFormat;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 import java.util.Collections;
 
@@ -444,44 +442,37 @@ public class CategoryProposalsFragment extends Fragment {
             return;
         }
 
-        View content = getLayoutInflater().inflate(R.layout.fragment_category_proposal_details, null);
+        MaterialAlertDialogBuilder builder =
+                new MaterialAlertDialogBuilder(
+                        requireContext(),
+                        R.style.AppDialogTheme);
 
-        String date = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
-                .format(new Date(proposal.getCreatedAt()));
+        View content = LayoutInflater.from(builder.getContext())
+                .inflate(
+                        R.layout.fragment_category_proposal_details,
+                        null);
 
-        TextView details = content.findViewById(R.id.tv_proposal_details);
+        ProposalUi.bindDetails(content, proposal, ownerId);
 
-        details.setText(getString(
-                R.string.proposal_details_body,
-                proposal.getElement(),
-                proposal.getName(),
-                provided(proposal.getExplanation()),
-                authorName(proposal),
-                date,
-                statusName(proposal.getStatus()),
-                provided(proposal.getResponse()),
-                provided(proposal.getAlternative())
-        ));
         boolean canReview = admin && proposal.isPending();
 
-        content.findViewById(R.id.layout_proposal_review).setVisibility(canReview ? View.VISIBLE : View.GONE);
+        content.findViewById(R.id.layout_proposal_review)
+                .setVisibility(canReview ? View.VISIBLE : View.GONE);
 
-        MaterialAlertDialogBuilder builder =
-                new MaterialAlertDialogBuilder(requireContext(), R.style.AppDialogTheme)
-                        .setTitle(R.string.proposal_details_title)
-                        .setView(content)
-                        .setNegativeButton(
-                                canReview
-                                        ? R.string.proposal_cancel
-                                        : R.string.proposal_close,
-                                null);
+        builder.setTitle(R.string.proposal_details_title)
+                .setView(content)
+                .setNegativeButton(
+                        canReview
+                                ? R.string.proposal_cancel
+                                : R.string.proposal_close,
+                        null);
 
         if (canReview) {
             builder.setPositiveButton(R.string.proposal_apply, null);
         }
+
         AlertDialog dialog = builder.create();
         activeDialog = dialog;
-
         dialog.setOnDismissListener(ignored -> {
             if (activeDialog == dialog) {
                 activeDialog = null;
@@ -489,8 +480,7 @@ public class CategoryProposalsFragment extends Fragment {
         });
 
         if (canReview) {
-            dialog.setOnShowListener(ignored ->
-                    setupReview(content, dialog, proposal));
+            dialog.setOnShowListener(ignored -> setupReview(content, dialog, proposal));
         }
 
         dialog.show();
@@ -501,8 +491,8 @@ public class CategoryProposalsFragment extends Fragment {
             AlertDialog dialog,
             CategoryProposal proposal) {
 
-        Spinner decision = content.findViewById(
-                R.id.spinner_proposal_decision);
+        RadioGroup decisions = content.findViewById(
+                R.id.group_proposal_decision);
 
         TextInputLayout alternativeLayout =
                 content.findViewById(
@@ -519,30 +509,24 @@ public class CategoryProposalsFragment extends Fragment {
         TextView error = content.findViewById(
                 R.id.tv_proposal_review_error);
 
-        decision.setOnItemSelectedListener(
-                new AdapterView.OnItemSelectedListener() {
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setEnabled(false);
 
-                    @Override
-                    public void onItemSelected(
-                            AdapterView<?> parent,
-                            View selected,
-                            int position,
-                            long id) {
+        decisions.setOnCheckedChangeListener(
+                (group, checkedId) -> {
 
-                        error.setVisibility(View.GONE);
+                    error.setVisibility(View.GONE);
 
-                        alternativeLayout.setError(null);
+                    alternativeLayout.setError(null);
 
-                        alternativeLayout.setVisibility(
-                                position == 3
-                                        ? View.VISIBLE
-                                        : View.GONE);
-                    }
+                    boolean alternative =
+                            checkedId == R.id.radio_proposal_alternative;
 
-                    @Override
-                    public void onNothingSelected(
-                            AdapterView<?> parent) {
-                    }
+                    alternativeLayout.setVisibility(
+                            alternative ? View.VISIBLE : View.GONE);
+
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                            .setEnabled(checkedId != View.NO_ID);
                 });
 
         dialog.getButton(AlertDialog.BUTTON_POSITIVE)
@@ -552,52 +536,42 @@ public class CategoryProposalsFragment extends Fragment {
                         return;
                     }
 
-                    int position = decision.getSelectedItemPosition();
-
                     error.setVisibility(View.GONE);
                     alternativeLayout.setError(null);
 
-                    ProposalStatus selectedDecision;
+                    int checkedId = decisions.getCheckedRadioButtonId();
 
-                    switch (position) {
+                    ProposalStatus decision;
 
-                        case 1:
-                            selectedDecision = ProposalStatus.ACCEPTED;
-                            break;
+                    if (checkedId == R.id.radio_proposal_accept) {
+                        decision = ProposalStatus.ACCEPTED;
 
-                        case 2:
-                            selectedDecision = ProposalStatus.REJECTED;
-                            break;
+                    } else if (checkedId == R.id.radio_proposal_reject) {
+                        decision = ProposalStatus.REJECTED;
 
-                        case 3:
-                            selectedDecision = ProposalStatus.ALTERNATIVE;
-                            break;
+                    } else if (checkedId == R.id.radio_proposal_alternative) {
+                        decision = ProposalStatus.ALTERNATIVE;
 
-                        default:
-                            error.setText(R.string.proposal_select_decision);
-                            error.setVisibility(View.VISIBLE);
-                            return;
+                    } else {
+                        error.setText(R.string.proposal_select_decision);
+                        error.setVisibility(View.VISIBLE);
+
+                        return;
                     }
-
                     String response = text(responseField);
 
                     String alternative =
-                            selectedDecision == ProposalStatus.ALTERNATIVE ? text(alternativeField) : "";
+                            decision == ProposalStatus.ALTERNATIVE ? text(alternativeField) : "";
 
-                    if (selectedDecision == ProposalStatus.ALTERNATIVE && alternative.isEmpty()) {
-                        alternativeLayout.setError(
-                                getString(R.string.proposal_alternative_required));
+                    if (decision == ProposalStatus.ALTERNATIVE && alternative.isEmpty()) {
+
+                        alternativeLayout.setError(getString(R.string.proposal_alternative_required));
+                        alternativeField.requestFocus();
 
                         return;
                     }
 
-                    submitDecision(
-                            proposal,
-                            selectedDecision,
-                            response,
-                            alternative,
-                            dialog,
-                            content);
+                    submitDecision(proposal, decision, response, alternative, dialog, content);
                 });
     }
 
@@ -690,7 +664,6 @@ public class CategoryProposalsFragment extends Fragment {
                     error.setVisibility(View.VISIBLE);
                 });
     }
-
     private void setReviewEnabled(
             AlertDialog dialog,
             View content,
@@ -699,8 +672,19 @@ public class CategoryProposalsFragment extends Fragment {
         dialog.setCancelable(enabled);
         dialog.setCanceledOnTouchOutside(enabled);
 
+        RadioGroup decisions = content.findViewById(
+                R.id.group_proposal_decision);
+
+        for (int i = 0; i < decisions.getChildCount(); i++) {
+
+            decisions.getChildAt(i).setEnabled(enabled);
+        }
+
         dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                .setEnabled(enabled);
+                .setEnabled(
+                        enabled
+                                && decisions.getCheckedRadioButtonId()
+                                != View.NO_ID);
 
         dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
                 .setEnabled(enabled);
@@ -709,9 +693,6 @@ public class CategoryProposalsFragment extends Fragment {
                 .setText(enabled
                         ? R.string.proposal_apply
                         : R.string.proposal_review_saving);
-
-        content.findViewById(R.id.spinner_proposal_decision)
-                .setEnabled(enabled);
 
         content.findViewById(R.id.et_proposal_alternative)
                 .setEnabled(enabled);
@@ -766,18 +747,6 @@ public class CategoryProposalsFragment extends Fragment {
         }
         if (toolbar != null) { updateSubtitle(); }
         if (started && activeUser()) { loadProposals(); }
-    }
-
-    private String statusName(ProposalStatus status) {
-        return getResources().getStringArray(R.array.proposal_statuses)[status.ordinal()];
-    }
-
-    private String authorName(CategoryProposal proposal) {
-        return proposal.isOwnedBy(ownerId) ? getString(R.string.proposal_you) : proposal.getAuthorUsername();
-    }
-
-    private String provided(String value) {
-        return value == null || value.trim().isEmpty() ? getString(R.string.proposal_none) : value;
     }
 
     private boolean activeUser() {

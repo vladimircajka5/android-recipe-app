@@ -118,4 +118,78 @@ public final class ProposalUi {
                                 context,
                                 backgroundColor)));
     }
+
+    public static void bindDetails(View view, CategoryProposal proposal, String ownerId) {
+        bindSummary(view, proposal, ownerId);
+
+        Context context = view.getContext();
+        TextView category = view.findViewById(R.id.tv_proposal_category);
+        TextView ingredient = view.findViewById(R.id.tv_proposal_ingredient);
+        TextView meta = view.findViewById(R.id.tv_proposal_meta);
+        category.setMaxLines(Integer.MAX_VALUE);
+        category.setEllipsize(null);
+
+        ingredient.setMaxLines(Integer.MAX_VALUE);
+        ingredient.setEllipsize(null);
+
+        String author = proposal.isOwnedBy(ownerId) ? context.getString(R.string.proposal_you) : proposal.getAuthorUsername();
+
+        meta.setText(context.getString(
+                R.string.proposal_card_meta,
+                author,
+                formatDate(proposal.getCreatedAt())));
+
+        bindOptionalSection(
+                view,
+                R.id.layout_proposal_explanation,
+                R.id.tv_proposal_explanation,
+                proposal.getExplanation());
+
+        View result = view.findViewById(R.id.layout_proposal_result);
+
+        if (proposal.isPending() || proposal.getReviewedAt() == null) {
+
+            result.setVisibility(View.GONE);
+            return;
+        }
+
+        result.setVisibility(View.VISIBLE);
+
+        TextView reviewedDate = view.findViewById(R.id.tv_proposal_reviewed_date);
+
+        reviewedDate.setText(context.getString(
+                R.string.proposal_reviewed_date,
+                formatDate(proposal.getReviewedAt())));
+
+        bindOptionalSection(
+                view,
+                R.id.layout_proposal_alternative_result,
+                R.id.tv_proposal_alternative_result,
+                proposal.getAlternative());
+
+        bindOptionalSection(
+                view,
+                R.id.layout_proposal_response_result,
+                R.id.tv_proposal_response_result,
+                proposal.getResponse());
+    }
+
+    private static void bindOptionalSection(View view, int layoutId, int textId, String value) {
+        View section = view.findViewById(layoutId);
+        TextView text = view.findViewById(textId);
+
+        boolean available = value != null && !value.trim().isEmpty();
+
+        section.setVisibility(available ? View.VISIBLE : View.GONE);
+
+        text.setText(available ? value : "");
+    }
+
+    private static String formatDate(long timestamp) {
+
+        return DateFormat.getDateTimeInstance(
+                        DateFormat.MEDIUM,
+                        DateFormat.SHORT)
+                .format(new Date(timestamp));
+    }
 }

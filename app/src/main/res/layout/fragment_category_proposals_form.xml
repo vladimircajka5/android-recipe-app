@@ -1,97 +1,155 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true">
+    android:background="@color/app_background"
+    tools:context=".ui.proposals.CategoryProposalFormFragment">
+
+    <include layout="@layout/bg_circles_soft" />
 
     <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
         android:orientation="vertical"
-        android:padding="24dp">
+        app:layout_constraintWidth_max="520dp"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
 
-        <TextView
-            style="@style/AppTitle"
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/toolbar_proposal_form"
+            style="@style/AppSectionToolbar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/proposal_form_title" />
+            app:title="@string/proposal_form_title" />
 
-        <TextView
-            style="@style/AppTextSecondary"
+        <View
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="@string/proposal_form_description" />
+            android:layout_height="1dp"
+            android:layout_marginHorizontal="20dp"
+            android:background="@color/app_outline" />
 
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/til_proposal_element"
-            style="@style/AppInput"
+        <androidx.core.widget.NestedScrollView
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:hint="@string/proposal_element">
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:fillViewport="true">
 
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/et_proposal_element"
-                style="@style/AppEditText"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:inputType="textCapWords"
-                android:maxLines="1"
-                android:maxLength="120" />
-        </com.google.android.material.textfield.TextInputLayout>
+                android:orientation="vertical"
+                android:paddingHorizontal="24dp"
+                android:paddingTop="24dp"
+                android:paddingBottom="32dp">
 
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/til_proposal_name"
-            style="@style/AppInput"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:hint="@string/proposal_name">
+                <TextView
+                    style="@style/AppTextSecondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:lineSpacingExtra="3dp"
+                    android:text="@string/proposal_form_description"
+                    android:textSize="15sp" />
 
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/et_proposal_name"
-                style="@style/AppEditText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="textCapSentences"
-                android:maxLines="1"
-                android:maxLength="120" />
-        </com.google.android.material.textfield.TextInputLayout>
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/til_proposal_element"
+                    style="@style/AppInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="24dp"
+                    android:hint="@string/proposal_element"
+                    app:placeholderText="@string/proposal_element_placeholder"
+                    app:placeholderTextColor="@color/app_text_secondary"
+                    app:startIconDrawable="@drawable/ic_nav_pantry"
+                    app:startIconTint="@color/app_primary">
 
-        <com.google.android.material.textfield.TextInputLayout
-            style="@style/AppInput"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:hint="@string/proposal_explanation">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/et_proposal_element"
+                        style="@style/AppEditText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:imeOptions="actionNext"
+                        android:inputType="textCapWords"
+                        android:maxLength="120"
+                        android:singleLine="true" />
 
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/et_proposal_explanation"
-                style="@style/AppEditText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="top"
-                android:inputType="textCapSentences|textMultiLine"
-                android:minLines="3"
-                android:maxLength="1000" />
-        </com.google.android.material.textfield.TextInputLayout>
+                </com.google.android.material.textfield.TextInputLayout>
 
-        <TextView
-            android:id="@+id/tv_proposal_form_status"
-            style="@style/AppTextSecondary"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:accessibilityLiveRegion="polite" />
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/til_proposal_name"
+                    style="@style/AppInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:hint="@string/proposal_name"
+                    app:placeholderText="@string/proposal_name_placeholder"
+                    app:placeholderTextColor="@color/app_text_secondary"
+                    app:startIconDrawable="@drawable/ic_action_edit"
+                    app:startIconTint="@color/app_primary">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_proposal_submit"
-            style="@style/PrimaryButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="@string/proposal_submit" />
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/et_proposal_name"
+                        style="@style/AppEditText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:imeOptions="actionNext"
+                        android:inputType="textCapSentences"
+                        android:maxLength="120"
+                        android:singleLine="true" />
+
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/AppInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:hint="@string/proposal_explanation"
+                    app:counterEnabled="true"
+                    app:counterMaxLength="1000"
+                    app:counterTextColor="@color/app_text_secondary"
+                    app:placeholderText="@string/proposal_explanation_placeholder"
+                    app:placeholderTextColor="@color/app_text_secondary">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/et_proposal_explanation"
+                        style="@style/AppEditText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="top|start"
+                        android:inputType="textCapSentences|textMultiLine"
+                        android:maxLength="1000"
+                        android:minLines="4" />
+
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <TextView
+                    android:id="@+id/tv_proposal_form_status"
+                    style="@style/AppTextSecondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:accessibilityLiveRegion="polite"
+                    android:gravity="center"
+                    android:visibility="gone" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_proposal_submit"
+                    style="@style/PrimaryButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="24dp"
+                    android:text="@string/proposal_submit" />
+
+            </LinearLayout>
+
+        </androidx.core.widget.NestedScrollView>
 
     </LinearLayout>
-</ScrollView>
+
+</androidx.constraintlayout.widget.ConstraintLayout>
