@@ -56,6 +56,83 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // ===== Predlozi kategorija namirnica =====
+
+    function verifiedProposalUser() {
+      return signedIn()
+        && request.auth.token.email_verified == true;
+    }
+
+    function validProposalText(value, maxLength) {
+      return value is string
+        && value.size() > 0
+        && value.size() <= maxLength
+        && value.matches('(?s).*\\S.*');
+    }
+
+    function validCategoryProposal(data, proposalId) {
+
+      let fields = [
+        'authorId',
+        'authorUsername',
+        'element',
+        'name',
+        'explanation',
+        'status',
+        'createdAt'
+      ];
+
+      return verifiedProposalUser()
+
+        && proposalId.matches('[a-zA-Z0-9_-]{1,128}')
+
+        && data.keys().hasAll(fields)
+        && data.keys().hasOnly(fields)
+
+        && data.authorId == request.auth.uid
+
+        && data.authorUsername is string
+        && data.authorUsername ==
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.username
+
+        && validProposalText(data.element, 120)
+        && validProposalText(data.name, 120)
+
+        && data.explanation is string
+        && data.explanation.size() <= 1000
+
+        && data.status == "PENDING"
+        && data.createdAt == request.time;
+    }
+
+    match /categoryProposals/{proposalId} {
+
+      // Korisnik cita svoj predlog, admin moze da cita sve.
+      allow get: if verifiedProposalUser()
+        && (
+          !exists(/databases/$(database)/documents/categoryProposals/$(proposalId))
+          || resource.data.authorId == request.auth.uid
+          || isAdmin()
+        );
+
+      // Korisnik pregleda svoje predloge, administrator sve.
+      allow list: if verifiedProposalUser()
+        && (
+          resource.data.authorId == request.auth.uid
+          || isAdmin()
+        );
+
+      // Novi predlog uvek pocinje sa statusom PENDING.
+      allow create: if validCategoryProposal(
+        request.resource.data,
+        proposalId
+      );
+
+      // Obrada predloga se dodaje zajedno sa administracijom.
+      allow update, delete: if false;
+    }
+
+
     // ===== Recepti =====
 
     // Provera aktiviranog korisnickog naloga

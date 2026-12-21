@@ -12,6 +12,8 @@ import com.siit.recipeapp.domain.service.RecipeService;
 import com.siit.recipeapp.data.model.account.UserRole;
 import com.siit.recipeapp.data.repository.room.RoomNotificationRepository;
 import com.siit.recipeapp.domain.service.NotificationService;
+import com.siit.recipeapp.data.repository.firebase.FirebaseCategoryProposalRepository;
+import com.siit.recipeapp.domain.service.CategoryProposalService;
 
 public final class AppRepositories {
 
@@ -76,6 +78,17 @@ public final class AppRepositories {
 
     public static NotificationService createNotificationService(NotificationRepository repository) {
         return new NotificationService(repository);
+    }
+
+
+    // ===== Predlozi kategorija =====
+
+    public static CategoryProposalRepository createCategoryProposalRepository(String ownerId) {
+        return new FirebaseCategoryProposalRepository(ownerId);
+    }
+
+    public static CategoryProposalService createCategoryProposalService(CategoryProposalRepository repository) {
+        return new CategoryProposalService(repository);
     }
 
 }
