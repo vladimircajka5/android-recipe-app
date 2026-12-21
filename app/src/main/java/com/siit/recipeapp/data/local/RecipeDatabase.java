@@ -1,16 +1,23 @@
 package com.siit.recipeapp.data.local;
 
 import android.content.Context;
+
+import androidx.annotation.NonNull;
 import androidx.room.Database;
 import androidx.room.Room;
 import androidx.room.RoomDatabase;
 import androidx.room.TypeConverters;
+import androidx.room.migration.Migration;
+import androidx.sqlite.db.SupportSQLiteDatabase;
+
 import com.siit.recipeapp.data.local.dao.CatalogDao;
+import com.siit.recipeapp.data.local.dao.CommentPhotoDao;
 import com.siit.recipeapp.data.local.dao.PantryDao;
 import com.siit.recipeapp.data.local.dao.RecipeDao;
 import com.siit.recipeapp.data.local.dao.ShoppingDao;
 import com.siit.recipeapp.data.local.dao.SyncDao;
 import com.siit.recipeapp.data.local.dao.UserProfileDao;
+import com.siit.recipeapp.data.local.entity.CommentPhotoEntity;
 import com.siit.recipeapp.data.local.entity.IngredientEntity;
 import com.siit.recipeapp.data.local.entity.PantryEntity;
 import com.siit.recipeapp.data.local.entity.ProductEntity;
@@ -29,9 +36,10 @@ import com.siit.recipeapp.data.local.entity.UserProfileEntity;
                 ProductEntity.class,
                 SyncTombstoneEntity.class,
                 UserProfileEntity.class,
-                RecipeEntity.class
+                RecipeEntity.class,
+                CommentPhotoEntity.class
         },
-        version = 5,
+        version = 6,
         exportSchema = false
 )
 @TypeConverters(Converters.class)
@@ -42,6 +50,8 @@ public abstract class RecipeDatabase extends RoomDatabase {
     public abstract SyncDao syncDao();
     public abstract UserProfileDao userProfileDao();
     public abstract RecipeDao recipeDao();
+    public abstract CommentPhotoDao commentPhotoDao();
+
     private static volatile RecipeDatabase instance;
 
     public static RecipeDatabase getInstance(Context context) {
@@ -54,7 +64,13 @@ public abstract class RecipeDatabase extends RoomDatabase {
                                     context.getApplicationContext(),
                                     RecipeDatabase.class,
                                     "recipeapp.db")
-                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                            .addMigrations(
+                                    MIGRATION_1_2,
+                                    MIGRATION_2_3,
+                                    MIGRATION_3_4,
+                                    MIGRATION_4_5,
+                                    MIGRATION_5_6
+                            )
                             .allowMainThreadQueries()
                             .build();
                 }
@@ -63,12 +79,11 @@ public abstract class RecipeDatabase extends RoomDatabase {
         return result;
     }
 
-    private static final androidx.room.migration.Migration MIGRATION_1_2 =
-            new androidx.room.migration.Migration(1, 2) {
+    private static final Migration MIGRATION_1_2 =
+            new Migration(1, 2) {
                 @Override
                 public void migrate(
-                        @androidx.annotation.NonNull
-                        androidx.sqlite.db.SupportSQLiteDatabase database) {
+                        @NonNull SupportSQLiteDatabase database) {
 
                     database.execSQL(
                             "CREATE TABLE IF NOT EXISTS sync_tombstones (" +
@@ -82,12 +97,11 @@ public abstract class RecipeDatabase extends RoomDatabase {
                 }
             };
 
-    private static final androidx.room.migration.Migration MIGRATION_2_3 =
-            new androidx.room.migration.Migration(2, 3) {
+    private static final Migration MIGRATION_2_3 =
+            new Migration(2, 3) {
                 @Override
                 public void migrate(
-                        @androidx.annotation.NonNull
-                        androidx.sqlite.db.SupportSQLiteDatabase database) {
+                        @NonNull SupportSQLiteDatabase database) {
 
                     String[] tables = {
                             "pantry_items",
@@ -111,12 +125,11 @@ public abstract class RecipeDatabase extends RoomDatabase {
                 }
             };
 
-    private static final androidx.room.migration.Migration MIGRATION_3_4 =
-            new androidx.room.migration.Migration(3, 4) {
+    private static final Migration MIGRATION_3_4 =
+            new Migration(3, 4) {
                 @Override
                 public void migrate(
-                        @androidx.annotation.NonNull
-                        androidx.sqlite.db.SupportSQLiteDatabase database) {
+                        @NonNull SupportSQLiteDatabase database) {
 
                     database.execSQL(
                             "CREATE TABLE IF NOT EXISTS user_profiles (" +
@@ -137,35 +150,52 @@ public abstract class RecipeDatabase extends RoomDatabase {
                 }
             };
 
-
-    private static final androidx.room.migration.Migration MIGRATION_4_5 =
-            new androidx.room.migration.Migration(4, 5) {
-
+    private static final Migration MIGRATION_4_5 =
+            new Migration(4, 5) {
                 @Override
-                public void migrate(
-                        @androidx.annotation.NonNull
-                        androidx.sqlite.db.SupportSQLiteDatabase database) {
+                public void migrate(@NonNull SupportSQLiteDatabase database) {
+                    createRecipesTable(database);
+                }
+            };
 
+    private static final Migration MIGRATION_5_6 =
+            new Migration(5, 6) {
+                @Override
+                public void migrate(@NonNull SupportSQLiteDatabase database) {
+                    // The two version 5 builds created different tables.
+                    createRecipesTable(database);
                     database.execSQL(
-                            "CREATE TABLE IF NOT EXISTS recipes (" +
-                                    "id TEXT NOT NULL, " +
-                                    "title TEXT NOT NULL, " +
-                                    "description TEXT, " +
-                                    "story TEXT, " +
-                                    "servings INTEGER NOT NULL, " +
-                                    "preparationMinutes INTEGER NOT NULL, " +
-                                    "createdAt TEXT NOT NULL, " +
-                                    "modificationDescription TEXT, " +
-                                    "ownerId TEXT NOT NULL, " +
-                                    "authorId TEXT NOT NULL, " +
-                                    "authorUsername TEXT NOT NULL, " +
-                                    "originalRecipeId TEXT, " +
-                                    "detailsJson TEXT NOT NULL, " +
-                                    "syncState TEXT NOT NULL, " +
-                                    "updatedAt INTEGER NOT NULL, " +
-                                    "localRevision TEXT NOT NULL DEFAULT '', " +
-                                    "PRIMARY KEY(ownerId, id))"
+                            "CREATE TABLE IF NOT EXISTS comment_photos (" +
+                            "ownerId TEXT NOT NULL, " +
+                            "recipeId TEXT NOT NULL, " +
+                            "commentId TEXT NOT NULL, " +
+                            "fileName TEXT NOT NULL, " +
+                            "displayOrder INTEGER NOT NULL, " +
+                            "PRIMARY KEY(ownerId, recipeId, commentId, fileName))"
                     );
                 }
             };
+
+    private static void createRecipesTable(SupportSQLiteDatabase database) {
+        database.execSQL(
+                "CREATE TABLE IF NOT EXISTS recipes (" +
+                        "id TEXT NOT NULL, " +
+                        "title TEXT NOT NULL, " +
+                        "description TEXT, " +
+                        "story TEXT, " +
+                        "servings INTEGER NOT NULL, " +
+                        "preparationMinutes INTEGER NOT NULL, " +
+                        "createdAt TEXT NOT NULL, " +
+                        "modificationDescription TEXT, " +
+                        "ownerId TEXT NOT NULL, " +
+                        "authorId TEXT NOT NULL, " +
+                        "authorUsername TEXT NOT NULL, " +
+                        "originalRecipeId TEXT, " +
+                        "detailsJson TEXT NOT NULL, " +
+                        "syncState TEXT NOT NULL, " +
+                        "updatedAt INTEGER NOT NULL, " +
+                        "localRevision TEXT NOT NULL DEFAULT '', " +
+                        "PRIMARY KEY(ownerId, id))"
+        );
+    }
 }
