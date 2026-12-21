@@ -1,37 +1,33 @@
 package com.siit.recipeapp.ui.notifications;
 
-import android.graphics.Typeface;
 import android.os.Bundle;
-import android.view.LayoutInflater;
+import android.view.MenuItem;
 import android.view.View;
-import android.view.ViewGroup;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
-import android.widget.BaseAdapter;
-import android.widget.ListView;
-import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
-import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.tabs.TabLayout;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.account.UserRole;
 import com.siit.recipeapp.data.model.notification.AppNotification;
-import com.siit.recipeapp.data.model.notification.NotificationType;
 import com.siit.recipeapp.data.remote.UserDataSession;
 import com.siit.recipeapp.data.repository.AuthRepository;
 import com.siit.recipeapp.data.repository.firebase.FirebaseAuthRepository;
 
 import java.text.DateFormat;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 
@@ -39,17 +35,23 @@ public class NotificationsFragment extends Fragment {
 
     private final AuthRepository auth = new FirebaseAuthRepository();
 
-    private final List<AppNotification> visible = new ArrayList<>();
-
     private NotificationsViewModel model;
     private NotificationAdapter adapter;
 
     private LiveData<List<AppNotification>> notifications;
 
-    private ListView list;
-    private View controls;
-    private Spinner statusFilter;
-    private Spinner typeFilter;
+    private MaterialToolbar toolbar;
+    private TabLayout tabs;
+    private RecyclerView list;
+
+    private View progress;
+    private View emptyLayout;
+    private View clearFilters;
+
+    private TextView emptyTitle;
+    private TextView emptyDescription;
+
+    private MenuItem filterAction;
     private AlertDialog activeDialog;
 
     private String ownerId;
@@ -60,9 +62,7 @@ public class NotificationsFragment extends Fragment {
     }
 
     @Override
-    public void onViewCreated(
-            @NonNull View view,
-            @Nullable Bundle savedInstanceState) {
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
 
         super.onViewCreated(view, savedInstanceState);
 
@@ -82,7 +82,7 @@ public class NotificationsFragment extends Fragment {
 
         model.configureRole(UserRole.USER);
 
-        setupFilters();
+        setupTabs();
         observeNotifications();
         observeErrors();
         checkRole(view);
@@ -90,92 +90,87 @@ public class NotificationsFragment extends Fragment {
 
     private void setupViews(View view) {
 
+        toolbar = view.findViewById(R.id.toolbar_notifications);
+
+        tabs = view.findViewById(R.id.tabs_notifications);
+
         list = view.findViewById(R.id.list_notifications);
 
-        controls = getLayoutInflater().inflate(
-                R.layout.notifications_controls,
-                list,
-                false);
+        progress = view.findViewById(R.id.progress_notifications);
 
-        list.addHeaderView(controls, null, false);
+        emptyLayout = view.findViewById(R.id.layout_notifications_empty);
 
-        statusFilter = controls.findViewById(
-                R.id.spinner_notification_status);
+        emptyTitle = view.findViewById(R.id.tv_notifications_empty_title);
 
-        typeFilter = controls.findViewById(
-                R.id.spinner_notification_type);
+        emptyDescription = view.findViewById(R.id.tv_notifications_empty_description);
 
-        configureSpinner(
-                statusFilter,
-                R.array.notification_preview_statuses);
+        clearFilters = view.findViewById(R.id.btn_notifications_clear);
 
-        configureSpinner(
-                typeFilter,
-                R.array.notification_preview_types);
+        toolbar.setNavigationOnClickListener(v -> getParentFragmentManager().popBackStack());
 
-        adapter = new NotificationAdapter();
+        filterAction = toolbar.getMenu().add(R.string.notifications_filter);
+
+        filterAction.setIcon(R.drawable.ic_filter);
+
+        filterAction.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+
+        filterAction.setOnMenuItemClickListener(item -> {
+            showTypeFilter();
+            return true;
+        });
+
+        adapter = new NotificationAdapter(this::showDetails);
+
+        list.setLayoutManager(
+                new LinearLayoutManager(requireContext()));
 
         list.setAdapter(adapter);
 
-        list.setOnItemClickListener(
-                (parent, selected, position, id) -> {
-
-                    int index =
-                            position - list.getHeaderViewsCount();
-
-                    if (activeUser()
-                            && index >= 0
-                            && index < visible.size()) {
-
-                        showDetails(visible.get(index));
-                    }
-                });
+        clearFilters.setOnClickListener(v -> resetFilters());
     }
 
-    private void setupFilters() {
+    private void setupTabs() {
 
-        statusFilter.setSelection(model.statusFilter);
-        typeFilter.setSelection(model.typeFilter);
+        TabLayout.Tab selected = tabs.getTabAt(
+                model.statusFilter);
 
-        AdapterView.OnItemSelectedListener listener =
-                new AdapterView.OnItemSelectedListener() {
+        if (selected != null) {
+            selected.select();
+        }
+
+        tabs.addOnTabSelectedListener(
+                new TabLayout.OnTabSelectedListener() {
 
                     @Override
-                    public void onItemSelected(
-                            AdapterView<?> parent,
-                            View selected,
-                            int position,
-                            long id) {
+                    public void onTabSelected(TabLayout.Tab tab) {
 
                         if (model == null) {
                             return;
                         }
 
-                        model.statusFilter = Math.max(
-                                0,
-                                statusFilter.getSelectedItemPosition());
-
-                        model.typeFilter = Math.max(
-                                0,
-                                typeFilter.getSelectedItemPosition());
+                        model.statusFilter = tab.getPosition();
 
                         render();
+
+                        list.scrollToPosition(0);
                     }
 
                     @Override
-                    public void onNothingSelected(
-                            AdapterView<?> parent) {
+                    public void onTabUnselected(TabLayout.Tab tab) {
                     }
-                };
 
-        statusFilter.setOnItemSelectedListener(listener);
-        typeFilter.setOnItemSelectedListener(listener);
+                    @Override
+                    public void onTabReselected(TabLayout.Tab tab) {
+                        list.smoothScrollToPosition(0);
+                    }
+                });
     }
 
     private void observeNotifications() {
 
         if (notifications != null) {
-            notifications.removeObservers(getViewLifecycleOwner());
+            notifications.removeObservers(
+                    getViewLifecycleOwner());
         }
 
         notifications = model.observeNotifications();
@@ -220,13 +215,6 @@ public class NotificationsFragment extends Fragment {
                 model.configureRole(role);
 
                 observeNotifications();
-
-                ((TextView) controls.findViewById(
-                        R.id.tv_notifications_access))
-                        .setText(admin
-                                ? R.string.notification_preview_admin
-                                : R.string.notification_preview_user);
-
                 render();
             }
 
@@ -239,29 +227,15 @@ public class NotificationsFragment extends Fragment {
 
                 admin = false;
 
-                ((TextView) controls.findViewById(
-                        R.id.tv_notifications_access))
-                        .setText(R.string.notification_preview_role_error);
+                Toast.makeText(
+                        requireContext(),
+                        R.string.notifications_role_error,
+                        Toast.LENGTH_SHORT
+                ).show();
 
                 render();
             }
         });
-    }
-
-    private void configureSpinner(
-            Spinner spinner,
-            int arrayResource) {
-
-        ArrayAdapter<CharSequence> choices =
-                ArrayAdapter.createFromResource(
-                        requireContext(),
-                        arrayResource,
-                        android.R.layout.simple_spinner_item);
-
-        choices.setDropDownViewResource(
-                android.R.layout.simple_spinner_dropdown_item);
-
-        spinner.setAdapter(choices);
     }
 
     private boolean activeUser() {
@@ -275,56 +249,58 @@ public class NotificationsFragment extends Fragment {
 
     private void render() {
 
-        if (controls == null || adapter == null) {
+        if (adapter == null || toolbar == null) {
             return;
         }
 
-        visible.clear();
-
-        TextView empty = controls.findViewById(
-                R.id.tv_notifications_empty);
-
-        TextView summary = controls.findViewById(
-                R.id.tv_notifications_summary);
-
         boolean allowed = activeUser() && model != null;
 
-        statusFilter.setEnabled(allowed);
-        typeFilter.setEnabled(allowed);
+        filterAction.setVisible(allowed);
+
+        tabs.setVisibility(
+                allowed ? View.VISIBLE : View.GONE);
 
         if (!allowed) {
 
-            admin = false;
+            toolbar.setSubtitle(null);
 
-            ((TextView) controls.findViewById(
-                    R.id.tv_notifications_access))
-                    .setText(R.string.notification_preview_sign_in);
+            progress.setVisibility(View.GONE);
+            list.setVisibility(View.GONE);
+            emptyLayout.setVisibility(View.VISIBLE);
 
-            summary.setText("");
+            emptyTitle.setText(R.string.notifications_title);
 
-            empty.setText(R.string.notification_preview_sign_in);
-            empty.setVisibility(View.VISIBLE);
+            emptyDescription.setText(
+                    R.string.notifications_sign_in);
+
+            clearFilters.setVisibility(View.GONE);
+
+            adapter.submitList(Collections.emptyList());
 
             if (activeDialog != null) {
                 activeDialog.dismiss();
             }
 
-            adapter.notifyDataSetChanged();
             return;
         }
 
-        List<AppNotification> entries = notifications == null
-                ? null
-                : notifications.getValue();
+        List<AppNotification> entries =
+                notifications == null
+                        ? null
+                        : notifications.getValue();
 
         if (entries == null) {
 
-            summary.setText(R.string.notification_loading);
-            empty.setVisibility(View.GONE);
+            progress.setVisibility(View.VISIBLE);
+            list.setVisibility(View.GONE);
+            emptyLayout.setVisibility(View.GONE);
 
-            adapter.notifyDataSetChanged();
             return;
         }
+
+        progress.setVisibility(View.GONE);
+
+        List<AppNotification> filtered = new ArrayList<>();
 
         int unread = 0;
 
@@ -354,57 +330,141 @@ public class NotificationsFragment extends Fragment {
                 continue;
             }
 
-            visible.add(entry);
+            filtered.add(entry);
         }
 
-        summary.setText(getString(
-                R.string.notification_preview_summary,
-                visible.size(),
-                unread));
+        updateSubtitle(unread);
 
-        empty.setText(entries.isEmpty()
-                ? R.string.notification_inbox_empty
-                : R.string.notification_preview_empty);
+        adapter.submitList(filtered);
 
-        empty.setVisibility(
-                visible.isEmpty() ? View.VISIBLE : View.GONE);
+        boolean empty = filtered.isEmpty();
 
-        adapter.notifyDataSetChanged();
+        list.setVisibility(empty ? View.GONE : View.VISIBLE);
+
+        emptyLayout.setVisibility(empty ? View.VISIBLE : View.GONE);
+
+        if (empty) {
+            showEmptyState();
+        }
     }
 
-    private String typeName(NotificationType type) {
+    private void updateSubtitle(int unread) {
 
-        return getResources().getStringArray(
-                R.array.notification_preview_types)
-                [type.ordinal() + 1];
+        String summary = unread == 0
+                ? getString(R.string.notifications_all_read)
+                : getResources().getQuantityString(
+                R.plurals.notifications_unread_count,
+                unread,
+                unread);
+
+        if (model.typeFilter > 0) {
+
+            String type = getResources()
+                    .getStringArray(R.array.notification_types)
+                    [model.typeFilter];
+
+            summary = getString(
+                    R.string.notifications_filter_summary,
+                    type,
+                    summary);
+        }
+
+        toolbar.setSubtitle(summary);
     }
 
-    private String date(long timestamp) {
+    private void showEmptyState() {
 
-        return DateFormat.getDateTimeInstance(
-                        DateFormat.MEDIUM,
-                        DateFormat.SHORT)
-                .format(new Date(timestamp));
+        boolean filtered =
+                model.statusFilter != NotificationsViewModel.ALL
+                        || model.typeFilter != 0;
+
+        emptyTitle.setText(filtered
+                ? R.string.notifications_filtered_title
+                : R.string.notifications_empty_title);
+
+        emptyDescription.setText(filtered
+                ? R.string.notifications_filtered_description
+                : R.string.notifications_empty_description);
+
+        clearFilters.setVisibility(
+                filtered ? View.VISIBLE : View.GONE);
+    }
+
+    private void resetFilters() {
+
+        if (model == null) {
+            return;
+        }
+
+        model.statusFilter = NotificationsViewModel.ALL;
+        model.typeFilter = 0;
+
+        TabLayout.Tab first = tabs.getTabAt(0);
+
+        if (first != null) {
+            first.select();
+        }
+
+        render();
+    }
+
+    private void showTypeFilter() {
+
+        if (!activeUser()
+                || model == null
+                || !isResumed()
+                || activeDialog != null) {
+            return;
+        }
+
+        AlertDialog dialog =
+                new MaterialAlertDialogBuilder(requireContext())
+                        .setTitle(R.string.notifications_filter_type)
+                        .setSingleChoiceItems(
+                                R.array.notification_types,
+                                model.typeFilter,
+                                (selectedDialog, which) -> {
+
+                                    if (model != null && activeUser()) {
+                                        model.typeFilter = which;
+                                        render();
+                                        list.scrollToPosition(0);
+                                    }
+
+                                    selectedDialog.dismiss();
+                                })
+                        .setNegativeButton(
+                                R.string.notifications_close,
+                                null)
+                        .create();
+
+        showDialog(dialog);
     }
 
     private void showDetails(AppNotification entry) {
 
-        if (!isResumed()
-                || getParentFragmentManager().isStateSaved()
-                || (activeDialog != null && activeDialog.isShowing())) {
+        if (!activeUser()
+                || !isResumed()
+                || activeDialog != null
+                || !ownerId.equals(entry.getOwnerId())
+                || (entry.isAdminOnly() && !admin)) {
             return;
         }
 
+        String type = getResources()
+                .getStringArray(R.array.notification_types)
+                [entry.getType().ordinal() + 1];
+
         String body = getString(
                 R.string.notification_details,
-                typeName(entry.getType()),
+                type,
                 date(entry.getCreatedAt()),
                 entry.getMessage(),
                 getString(entry.isRead()
-                        ? R.string.notification_preview_read
-                        : R.string.notification_preview_unread),
+                        ? R.string.notifications_read
+                        : R.string.notifications_unread),
                 entry.getReadAt() == null
-                        ? getString(R.string.notification_preview_not_read)
+                        ? getString(R.string.notifications_not_read)
                         : date(entry.getReadAt()));
 
         AlertDialog dialog =
@@ -412,12 +472,12 @@ public class NotificationsFragment extends Fragment {
                         .setTitle(entry.getTitle())
                         .setMessage(body)
                         .setNegativeButton(
-                                R.string.notification_preview_close,
+                                R.string.notifications_close,
                                 null)
                         .setPositiveButton(
                                 entry.isRead()
-                                        ? R.string.notification_preview_mark_unread
-                                        : R.string.notification_preview_mark_read,
+                                        ? R.string.notifications_mark_unread
+                                        : R.string.notifications_mark_read,
                                 (ignored, which) -> {
 
                                     if (model != null && activeUser()) {
@@ -427,6 +487,11 @@ public class NotificationsFragment extends Fragment {
                                     }
                                 })
                         .create();
+
+        showDialog(dialog);
+    }
+
+    private void showDialog(AlertDialog dialog) {
 
         activeDialog = dialog;
 
@@ -440,84 +505,17 @@ public class NotificationsFragment extends Fragment {
         dialog.show();
     }
 
-    private final class NotificationAdapter extends BaseAdapter {
+    private String date(long timestamp) {
 
-        @Override
-        public int getCount() {
-            return visible.size();
-        }
-
-        @Override
-        public AppNotification getItem(int position) {
-            return visible.get(position);
-        }
-
-        @Override
-        public long getItemId(int position) {
-            return position;
-        }
-
-        @Override
-        public View getView(
-                int position,
-                View convertView,
-                ViewGroup parent) {
-
-            View row = convertView;
-
-            if (row == null) {
-
-                row = LayoutInflater.from(parent.getContext())
-                        .inflate(
-                                R.layout.item_notification_preview,
-                                parent,
-                                false);
-            }
-
-            AppNotification entry = getItem(position);
-
-            TextView title = row.findViewById(
-                    R.id.tv_notification_title);
-
-            TextView state = row.findViewById(
-                    R.id.tv_notification_state);
-
-            title.setText(entry.getTitle());
-
-            title.setTypeface(
-                    null,
-                    entry.isRead()
-                            ? Typeface.NORMAL
-                            : Typeface.BOLD);
-
-            state.setText(entry.isRead()
-                    ? R.string.notification_preview_read
-                    : R.string.notification_preview_unread);
-
-            state.setTextColor(ContextCompat.getColor(
-                    parent.getContext(),
-                    entry.isRead()
-                            ? R.color.app_text_secondary
-                            : R.color.app_primary));
-
-            ((TextView) row.findViewById(
-                    R.id.tv_notification_type))
-                    .setText(typeName(entry.getType()));
-
-            ((TextView) row.findViewById(
-                    R.id.tv_notification_message))
-                    .setText(entry.getMessage());
-
-            ((TextView) row.findViewById(
-                    R.id.tv_notification_date))
-                    .setText(date(entry.getCreatedAt()));
-
-            return row;
-        }
+        return DateFormat.getDateTimeInstance(
+                        DateFormat.MEDIUM,
+                        DateFormat.SHORT)
+                .format(new Date(timestamp));
     }
 
     @Override
     public void onStart() {
+
         super.onStart();
 
         if (model != null && activeUser()) {
@@ -549,15 +547,18 @@ public class NotificationsFragment extends Fragment {
             list.setAdapter(null);
         }
 
-        visible.clear();
-
         adapter = null;
         model = null;
         notifications = null;
         list = null;
-        controls = null;
-        statusFilter = null;
-        typeFilter = null;
+        toolbar = null;
+        tabs = null;
+        progress = null;
+        emptyLayout = null;
+        emptyTitle = null;
+        emptyDescription = null;
+        clearFilters = null;
+        filterAction = null;
         ownerId = null;
         admin = false;
 
