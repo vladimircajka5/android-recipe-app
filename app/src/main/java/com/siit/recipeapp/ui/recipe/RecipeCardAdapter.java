@@ -15,6 +15,7 @@ import com.siit.recipeapp.data.model.recipe.Recipe;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 public class RecipeCardAdapter
         extends RecyclerView.Adapter<RecipeCardAdapter.RecipeViewHolder> {
@@ -22,11 +23,13 @@ public class RecipeCardAdapter
     // Svojstva
 
     private final List<Recipe> recipes = new ArrayList<>();
+    private final Consumer<Recipe> onClick;
 
 
     // Constructor
 
-    public RecipeCardAdapter() {
+    public RecipeCardAdapter(Consumer<Recipe> onClick) {
+        this.onClick = onClick;
     }
 
 
@@ -52,6 +55,7 @@ public class RecipeCardAdapter
         Recipe recipe = recipes.get(position);
 
         holder.tvTitle.setText(recipe.getTitle());
+        holder.itemView.setOnClickListener(v -> onClick.accept(recipe));
 
         String imageUrl = null;
 

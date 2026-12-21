@@ -7,6 +7,7 @@ import com.siit.recipeapp.data.local.RecipeDatabase;
 import com.siit.recipeapp.data.local.SyncState;
 import com.siit.recipeapp.data.local.entity.UserProfileEntity;
 import com.siit.recipeapp.data.model.account.Profile;
+import com.siit.recipeapp.data.model.account.CurrentProfile;
 import com.siit.recipeapp.data.model.location.Location;
 import com.siit.recipeapp.data.remote.UserDataSession;
 import com.siit.recipeapp.data.repository.ProfileRepository;
@@ -29,6 +30,25 @@ public final class RoomProfileRepository implements ProfileRepository {
     private boolean isActiveOwner() {
         return ownerId != null
                 && ownerId.equals(UserDataSession.currentOwnerId(context));
+    }
+
+    @Override
+    public CurrentProfile getCurrentProfile() {
+
+        if (!isActiveOwner()) {
+            return null;
+        }
+
+        UserProfileEntity entity = database.userProfileDao().getProfile(ownerId);
+
+        if (entity == null || entity.username == null || entity.username.trim().isEmpty()) {
+            return null;
+        }
+
+        Location location = new Location(entity.country, entity.region, entity.city,
+                entity.latitude, entity.longitude);
+
+        return new CurrentProfile(ownerId, entity.username, location);
     }
 
     @Override
