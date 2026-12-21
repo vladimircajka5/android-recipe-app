@@ -546,6 +546,14 @@
     <string name="proposal_no_entries">No proposals yet.</string>
     <string name="proposal_row">%1$s • %2$s\n%3$s — %4$s</string>
 
+    <string name="proposal_review_error">Could not save the decision. Please try again.</string>
+    <string name="proposal_category_exists">A category with this name already exists. You can suggest an existing category instead.</string>
+    <string name="proposal_review_saving">Saving…</string>
+    <string name="proposal_select_decision">Select a decision</string>
+    <string name="proposal_accepted_message">Proposal accepted and category added to the catalog.</string>
+    <string name="proposal_rejected_message">Proposal rejected.</string>
+    <string name="proposal_alternative_message">Alternative category suggested.</string>
+
     <string name="proposal_apply">Apply decision</string>
     <string name="proposal_updated">Decision recorded successfully.</string>
 
@@ -565,6 +573,7 @@
     </string-array>
 
     <string-array name="proposal_decisions">
+        <item>Select a decision</item>
         <item>Accept</item>
         <item>Reject</item>
         <item>Suggest another category</item>

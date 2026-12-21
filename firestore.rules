@@ -105,6 +105,67 @@ service cloud.firestore {
         && data.createdAt == request.time;
     }
 
+    function validAcceptedCategory(before, after) {
+
+      let categoryId = after.categoryId;
+
+      let categoryPath =
+        /databases/$(database)/documents/ingredientCategories/$(categoryId);
+
+      return categoryId is string
+        && categoryId.matches('proposal_[a-zA-Z0-9_-]+')
+        && !exists(categoryPath)
+        && getAfter(categoryPath).data.id == categoryId
+        && getAfter(categoryPath).data.name == before.name;
+    }
+
+    function validProposalDecision(before, after) {
+
+      let changedFields = after.diff(before).affectedKeys();
+
+      return isAdmin()
+
+        && before.status == "PENDING"
+
+        && changedFields.hasOnly([
+          'status',
+          'reviewedBy',
+          'reviewedAt',
+          'response',
+          'alternative',
+          'categoryId'
+        ])
+
+        && after.reviewedBy == request.auth.uid
+        && after.reviewedAt == request.time
+
+        && after.response is string
+        && after.response.size() <= 1000
+
+        && after.alternative is string
+
+        && (
+          (
+            after.status == "ACCEPTED"
+            && after.alternative == ""
+            && 'categoryId' in after
+            && validAcceptedCategory(before, after)
+          )
+          ||
+          (
+            after.status == "REJECTED"
+            && after.alternative == ""
+            && !('categoryId' in after)
+          )
+          ||
+          (
+            after.status == "ALTERNATIVE"
+            && validProposalText(after.alternative, 120)
+            && !('categoryId' in after)
+          )
+        );
+    }
+
     match /categoryProposals/{proposalId} {
 
       // Korisnik cita svoj predlog, admin moze da cita sve.
@@ -128,7 +189,11 @@ service cloud.firestore {
         proposalId
       );
 
-      // Obrada predloga se dodaje zajedno sa administracijom.
+      // Administrator moze obraditi predlog samo jednom.
+      allow update: if validProposalDecision(
+        resource.data,
+        request.resource.data
+      );
       allow update, delete: if false;
     }
 

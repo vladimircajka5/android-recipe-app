@@ -58,7 +58,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:inputType="textCapWords"
-                    android:maxLines="1" />
+                    android:maxLines="1"
+                    android:maxLength="120" />
             </com.google.android.material.textfield.TextInputLayout>
 
             <com.google.android.material.textfield.TextInputLayout
@@ -75,8 +76,18 @@
                     android:layout_height="wrap_content"
                     android:gravity="top"
                     android:inputType="textCapSentences|textMultiLine"
-                    android:minLines="2" />
+                    android:minLines="2"
+                    android:maxLength="1000" />
             </com.google.android.material.textfield.TextInputLayout>
+
+            <TextView
+                android:id="@+id/tv_proposal_review_error"
+                style="@style/AppErrorText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:accessibilityLiveRegion="polite"
+                android:visibility="gone" />
 
         </LinearLayout>
     </LinearLayout>

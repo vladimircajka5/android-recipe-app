@@ -13,6 +13,10 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
+import android.widget.Toast;
+
+import com.google.android.material.textfield.TextInputLayout;
+import com.google.android.material.textfield.TextInputEditText;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -403,13 +407,24 @@ public class CategoryProposalsFragment extends Fragment {
 
         content.findViewById(R.id.layout_proposal_review).setVisibility(View.GONE);
 
-        AlertDialog dialog =
+        boolean canReview = admin && proposal.isPending();
+
+        content.findViewById(R.id.layout_proposal_review).setVisibility(canReview ? View.VISIBLE : View.GONE);
+
+        MaterialAlertDialogBuilder builder =
                 new MaterialAlertDialogBuilder(requireContext())
                         .setTitle(R.string.proposal_details_title)
                         .setView(content)
-                        .setNegativeButton(R.string.proposal_close, null)
-                        .create();
+                        .setNegativeButton(
+                                canReview
+                                        ? R.string.proposal_cancel
+                                        : R.string.proposal_close,
+                                null);
 
+        if (canReview) {
+            builder.setPositiveButton(R.string.proposal_apply, null);
+        }
+        AlertDialog dialog = builder.create();
         activeDialog = dialog;
 
         dialog.setOnDismissListener(ignored -> {
@@ -418,7 +433,261 @@ public class CategoryProposalsFragment extends Fragment {
             }
         });
 
+        if (canReview) {
+            dialog.setOnShowListener(ignored ->
+                    setupReview(content, dialog, proposal));
+        }
+
         dialog.show();
+    }
+
+    private void setupReview(
+            View content,
+            AlertDialog dialog,
+            CategoryProposal proposal) {
+
+        Spinner decision = content.findViewById(
+                R.id.spinner_proposal_decision);
+
+        TextInputLayout alternativeLayout =
+                content.findViewById(
+                        R.id.til_proposal_alternative);
+
+        TextInputEditText alternativeField =
+                content.findViewById(
+                        R.id.et_proposal_alternative);
+
+        TextInputEditText responseField =
+                content.findViewById(
+                        R.id.et_proposal_response);
+
+        TextView error = content.findViewById(
+                R.id.tv_proposal_review_error);
+
+        decision.setOnItemSelectedListener(
+                new AdapterView.OnItemSelectedListener() {
+
+                    @Override
+                    public void onItemSelected(
+                            AdapterView<?> parent,
+                            View selected,
+                            int position,
+                            long id) {
+
+                        error.setVisibility(View.GONE);
+
+                        alternativeLayout.setError(null);
+
+                        alternativeLayout.setVisibility(
+                                position == 3
+                                        ? View.VISIBLE
+                                        : View.GONE);
+                    }
+
+                    @Override
+                    public void onNothingSelected(
+                            AdapterView<?> parent) {
+                    }
+                });
+
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(button -> {
+
+                    if (!activeUser() || !admin || !started || service == null) {
+                        return;
+                    }
+
+                    int position = decision.getSelectedItemPosition();
+
+                    error.setVisibility(View.GONE);
+                    alternativeLayout.setError(null);
+
+                    ProposalStatus selectedDecision;
+
+                    switch (position) {
+
+                        case 1:
+                            selectedDecision = ProposalStatus.ACCEPTED;
+                            break;
+
+                        case 2:
+                            selectedDecision = ProposalStatus.REJECTED;
+                            break;
+
+                        case 3:
+                            selectedDecision = ProposalStatus.ALTERNATIVE;
+                            break;
+
+                        default:
+                            error.setText(R.string.proposal_select_decision);
+                            error.setVisibility(View.VISIBLE);
+                            return;
+                    }
+
+                    String response = text(responseField);
+
+                    String alternative =
+                            selectedDecision == ProposalStatus.ALTERNATIVE ? text(alternativeField) : "";
+
+                    if (selectedDecision == ProposalStatus.ALTERNATIVE && alternative.isEmpty()) {
+                        alternativeLayout.setError(
+                                getString(R.string.proposal_alternative_required));
+
+                        return;
+                    }
+
+                    submitDecision(
+                            proposal,
+                            selectedDecision,
+                            response,
+                            alternative,
+                            dialog,
+                            content);
+                });
+    }
+
+    private void submitDecision(
+            CategoryProposal proposal,
+            ProposalStatus decision,
+            String response,
+            String alternative,
+            AlertDialog dialog,
+            View content) {
+
+        setReviewEnabled(dialog, content, false);
+
+        TextView error = content.findViewById(
+                R.id.tv_proposal_review_error);
+
+        service.review(
+                        proposal,
+                        decision,
+                        response,
+                        alternative)
+                .addOnSuccessListener(result -> {
+
+                    if (!activeUser()
+                            || !started
+                            || activeDialog != dialog) {
+                        return;
+                    }
+
+                    switch (result) {
+
+                        case SUCCESS:
+
+                            Toast.makeText(
+                                    requireContext(),
+                                    decisionMessage(decision),
+                                    Toast.LENGTH_SHORT
+                            ).show();
+
+                            dialog.dismiss();
+
+                            break;
+
+                        case ALREADY_REVIEWED:
+
+                            Toast.makeText(
+                                    requireContext(),
+                                    R.string.proposal_changed,
+                                    Toast.LENGTH_LONG
+                            ).show();
+
+                            dialog.dismiss();
+
+                            loadProposals();
+
+                            break;
+
+                        case CATEGORY_EXISTS:
+
+                            setReviewEnabled(
+                                    dialog,
+                                    content,
+                                    true);
+
+                            error.setText(
+                                    R.string.proposal_category_exists);
+
+                            error.setVisibility(View.VISIBLE);
+
+                            break;
+                    }
+                })
+                .addOnFailureListener(exception -> {
+
+                    Log.e(
+                            TAG,
+                            "Could not save proposal decision",
+                            exception);
+
+                    if (!activeUser()
+                            || !started
+                            || activeDialog != dialog) {
+                        return;
+                    }
+
+                    setReviewEnabled(dialog, content, true);
+
+                    error.setText(R.string.proposal_review_error);
+
+                    error.setVisibility(View.VISIBLE);
+                });
+    }
+
+    private void setReviewEnabled(
+            AlertDialog dialog,
+            View content,
+            boolean enabled) {
+
+        dialog.setCancelable(enabled);
+        dialog.setCanceledOnTouchOutside(enabled);
+
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setEnabled(enabled);
+
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
+                .setEnabled(enabled);
+
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setText(enabled
+                        ? R.string.proposal_apply
+                        : R.string.proposal_review_saving);
+
+        content.findViewById(R.id.spinner_proposal_decision)
+                .setEnabled(enabled);
+
+        content.findViewById(R.id.et_proposal_alternative)
+                .setEnabled(enabled);
+
+        content.findViewById(R.id.et_proposal_response)
+                .setEnabled(enabled);
+    }
+
+    private int decisionMessage(ProposalStatus decision) {
+
+        switch (decision) {
+
+            case ACCEPTED:
+                return R.string.proposal_accepted_message;
+
+            case REJECTED:
+                return R.string.proposal_rejected_message;
+
+            case ALTERNATIVE:
+                return R.string.proposal_alternative_message;
+
+            default:
+                return R.string.proposal_updated;
+        }
+    }
+
+    private String text(TextView field) {
+
+        return field.getText() == null
+                ? ""
+                : field.getText().toString().trim();
     }
 
     private void openForm() {
