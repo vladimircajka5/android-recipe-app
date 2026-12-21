@@ -1,0 +1,4 @@
+supabase Postgres password: ncKlfQMIqvn3l5SY
+
+supabase.url=https://cuabffendupmtcxcjizf.supabase.co
+supabase.publishableKey=sb_publishable_ocJ7VGMukRF7v-nj8kuVhQ_cFF1_nyJ
