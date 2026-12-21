@@ -7,7 +7,6 @@
     <string name="notification_preview_close">Close</string>
     <string name="notification_preview_order">Newest first</string>
 
-    <string name="notification_preview_notice">For this notification, read status is kept only for this session.</string>
     <string name="notification_preview_checking_role">Checking administrator access…</string>
     <string name="notification_preview_user">Your notifications</string>
     <string name="notification_preview_admin">Your notifications and administrator updates</string>
@@ -24,8 +23,6 @@
 
     <string name="notification_preview_summary">Showing %1$d · %2$d unread in inbox</string>
     <string name="notification_preview_empty">No notifications match these filters. Try All statuses and All types.</string>
-    <string name="notification_preview_updated">Read status updated for this session.</string>
-    <string name="notification_preview_details">%1$s\n%2$s\n\n%3$s\n\nStatus: %4$s\nRead at: %5$s\n\n%6$s</string>
 
     <string-array name="notification_preview_statuses">
         <item>All statuses</item>
@@ -33,7 +30,7 @@
         <item>Read</item>
     </string-array>
 
-    <!-- Order matches NotificationsPreviewViewModel.Type. -->
+    <!-- Order matches NotificationType. -->
     <string-array name="notification_preview_types">
         <item>All types</item>
         <item>Account</item>
@@ -44,4 +41,9 @@
         <item>Shopping reminders</item>
     </string-array>
 
+    <string name="notification_save_error">Could not save notifications.</string>
+    <string name="notification_update_error">Could not update notification status.</string>
+    <string name="notification_inbox_empty">You have no notifications yet.</string>
+    <string name="notification_loading">Loading notifications…</string>
+    <string name="notification_details">%1$s\n%2$s\n\n%3$s\n\nStatus: %4$s\nRead at: %5$s</string>
 </resources>

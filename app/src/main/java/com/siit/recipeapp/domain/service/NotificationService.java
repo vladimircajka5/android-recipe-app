@@ -27,7 +27,6 @@ public final class NotificationService {
 
     @WorkerThread
     public boolean saveNotification(AppNotification notification) {
-
         if (notification == null) {
             throw new IllegalArgumentException("Notification is required.");
         }
@@ -45,27 +44,29 @@ public final class NotificationService {
         if (notification.getCreatedAt() <= 0) {
             throw new IllegalArgumentException("Invalid notification date.");
         }
-
         return repository.insert(notification);
     }
 
     @WorkerThread
     public boolean markAsRead(String notificationId) {
         validateId(notificationId);
-
         return repository.updateReadStatus(notificationId, System.currentTimeMillis());
     }
 
     @WorkerThread
     public boolean markAsUnread(String notificationId) {
         validateId(notificationId);
-
         return repository.updateReadStatus(notificationId, null);
+    }
+
+    @WorkerThread
+    public void replaceReportNotifications(List<AppNotification> notifications) {
+        Objects.requireNonNull(notifications);
+        repository.replaceReportNotifications(notifications);
     }
 
     private void validateId(String notificationId) {
         if (notificationId == null || notificationId.trim().isEmpty()) {
-
             throw new IllegalArgumentException("Notification ID is required.");
         }
     }

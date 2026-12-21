@@ -38,4 +38,11 @@ public interface NotificationDao {
             String id,
             @Nullable Long readAt,
             boolean isAdmin);
+
+    @Query("DELETE FROM notifications " +
+            "WHERE ownerId = :ownerId AND type = 'REPORT'")
+    void deleteReportNotifications(String ownerId);
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    void insertAll(List<NotificationEntity> notifications);
 }

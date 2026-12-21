@@ -21,7 +21,7 @@ import java.util.Collections;
 import java.util.List;
 
 public final class RoomNotificationRepository implements NotificationRepository {
-
+    private final RecipeDatabase database;
     private final NotificationDao notificationDao;
     private final Context context;
     private final String ownerId;
@@ -32,7 +32,7 @@ public final class RoomNotificationRepository implements NotificationRepository 
             Context context,
             String ownerId,
             UserRole role) {
-
+        this.database = database;
         this.notificationDao = database.notificationDao();
         this.context = context.getApplicationContext();
         this.ownerId = ownerId;
@@ -110,6 +110,37 @@ public final class RoomNotificationRepository implements NotificationRepository 
                 readAt,
                 isAdmin
         ) > 0;
+    }
+
+    @WorkerThread
+    @Override
+    public void replaceReportNotifications(List<AppNotification> notifications) {
+
+        requireActiveOwner();
+
+        List<NotificationEntity> entities = new ArrayList<>();
+
+        for (AppNotification notification : notifications) {
+
+            if (!ownerId.equals(notification.getOwnerId())) {
+                throw new IllegalArgumentException("Invalid notification owner.");
+            }
+
+            if (notification.getType() != NotificationType.REPORT || notification.isAdminOnly()) {
+                throw new IllegalArgumentException("Invalid report notification.");
+            }
+
+            entities.add(toEntity(notification));
+        }
+
+        database.runInTransaction(() -> {
+            requireActiveOwner();
+            notificationDao.deleteReportNotifications(ownerId);
+
+            if (!entities.isEmpty()) {
+                notificationDao.insertAll(entities);
+            }
+        });
     }
 
     private static AppNotification toModel(NotificationEntity entity) {
