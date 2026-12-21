@@ -8,30 +8,17 @@
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar_notifications"
+        style="@style/AppSectionToolbar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@android:color/transparent"
-        android:minHeight="72dp"
-        app:navigationIcon="@drawable/ic_report_back"
-        app:navigationContentDescription="@string/notifications_back"
-        app:title="@string/notifications_title"
-        app:titleTextColor="@color/app_text"
-        app:titleTextAppearance="@style/AppSubtitle"
-        app:subtitleTextColor="@color/app_text_secondary"
-        app:subtitleTextAppearance="@style/AppTextSecondary" />
+        app:title="@string/notifications_title" />
 
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/tabs_notifications"
+        style="@style/AppSectionTabs"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="16dp"
-        android:background="@android:color/transparent"
-        app:tabMode="fixed"
-        app:tabGravity="fill"
-        app:tabIndicatorColor="@color/app_primary"
-        app:tabIndicatorFullWidth="false"
-        app:tabTextColor="@color/app_text_secondary"
-        app:tabSelectedTextColor="@color/app_primary">
+        android:layout_marginHorizontal="16dp">
 
         <com.google.android.material.tabs.TabItem
             android:layout_width="wrap_content"

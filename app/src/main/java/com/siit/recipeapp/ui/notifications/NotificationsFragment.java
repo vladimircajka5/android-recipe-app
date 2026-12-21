@@ -428,7 +428,7 @@ public class NotificationsFragment extends Fragment {
         }
 
         AlertDialog dialog =
-                new MaterialAlertDialogBuilder(requireContext())
+                new MaterialAlertDialogBuilder(requireContext(), R.style.AppDialogTheme)
                         .setTitle(R.string.notifications_filter_type)
                         .setSingleChoiceItems(
                                 R.array.notification_types,
@@ -478,7 +478,7 @@ public class NotificationsFragment extends Fragment {
                         : date(entry.getReadAt()));
 
         AlertDialog dialog =
-                new MaterialAlertDialogBuilder(requireContext())
+                new MaterialAlertDialogBuilder(requireContext(), R.style.AppDialogTheme)
                         .setTitle(entry.getTitle())
                         .setMessage(body)
                         .setNegativeButton(

@@ -30,4 +30,14 @@
     <color name="splash_background">#FFFDFC</color>
     <color name="splash_text">#B6545E</color>
 
+    <!-- Status colors -->
+    <color name="status_pending">#8A5000</color>
+    <color name="status_pending_background">#FFF0D9</color>
+    <color name="status_accepted">#24643E</color>
+    <color name="status_accepted_background">#E1F3E7</color>
+    <color name="status_rejected">#A0323C</color>
+    <color name="status_rejected_background">#FCE3E5</color>
+    <color name="status_alternative">#285B92</color>
+    <color name="status_alternative_background">#E2EEFC</color>
+
 </resources>

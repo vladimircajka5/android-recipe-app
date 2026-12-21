@@ -557,6 +557,17 @@
     <string name="proposal_apply">Apply decision</string>
     <string name="proposal_updated">Decision recorded successfully.</string>
 
+    <string name="proposal_filter_title">Filter by status</string>
+    <string name="proposal_clear_filters">Clear filters</string>
+    <string name="proposal_empty_title">No proposals yet</string>
+    <string name="proposal_empty_description">Suggest a new ingredient category and track its progress here.</string>
+    <string name="proposal_admin_empty_description">There are no category proposals to review.</string>
+    <string name="proposal_filtered_title">No matching proposals</string>
+    <string name="proposal_filtered_description">Try another status to see more proposals.</string>
+    <string name="proposal_card_meta">%1$s · %2$s</string>
+    <string name="proposal_card_ingredient">Ingredient: %1$s</string>
+    <string name="proposal_error_title">Unable to load proposals</string>
+
     <string-array name="proposal_filters">
         <item>All statuses</item>
         <item>Pending</item>
