@@ -9,6 +9,9 @@ import com.siit.recipeapp.data.repository.room.RoomProfileRepository;
 import com.siit.recipeapp.domain.service.ProfileService;
 import com.siit.recipeapp.domain.service.CatalogService;
 import com.siit.recipeapp.domain.service.RecipeService;
+import com.siit.recipeapp.data.model.account.UserRole;
+import com.siit.recipeapp.data.repository.room.RoomNotificationRepository;
+import com.siit.recipeapp.domain.service.NotificationService;
 
 public final class AppRepositories {
 
@@ -53,6 +56,26 @@ public final class AppRepositories {
     public static ProfileService createProfileService(Context context) {
         return new ProfileService(new RoomProfileRepository(
                 RecipeDatabase.getInstance(context), context));
+    }
+
+
+    // ===== Notifikacije =====
+
+    public static NotificationRepository createNotificationRepository(
+            Context context,
+            String ownerId,
+            UserRole role) {
+
+        return new RoomNotificationRepository(
+                RecipeDatabase.getInstance(context),
+                context,
+                ownerId,
+                role
+        );
+    }
+
+    public static NotificationService createNotificationService(NotificationRepository repository) {
+        return new NotificationService(repository);
     }
 
 }

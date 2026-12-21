@@ -103,7 +103,7 @@
             style="@style/HomeMenuItem"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/notification_preview_home"
+            android:text="@string/notifications_title"
             app:icon="@drawable/ic_home_notifications" />
 
         <com.google.android.material.button.MaterialButton

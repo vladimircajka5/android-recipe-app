@@ -152,4 +152,59 @@
         <item name="android:scaleType">centerCrop</item>
     </style>
 
+
+    <!-- Content cards -->
+
+    <style name="AppContentCard"
+        parent="Widget.Material3.CardView.Outlined">
+
+        <item name="cardBackgroundColor">@color/app_surface</item>
+        <item name="cardCornerRadius">16dp</item>
+        <item name="cardElevation">0dp</item>
+        <item name="strokeColor">@color/app_outline</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+
+    </style>
+
+    <style name="AppCardTitle" parent="AppSubtitle">
+
+        <item name="android:textSize">17sp</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:ellipsize">end</item>
+
+    </style>
+
+    <style name="AppCardDescription" parent="AppTextSecondary">
+
+        <item name="android:textSize">15sp</item>
+        <item name="android:maxLines">3</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:lineSpacingExtra">2dp</item>
+
+    </style>
+
+    <style name="AppCardCaption" parent="AppTextSecondary">
+
+        <item name="android:textSize">13sp</item>
+
+    </style>
+
+    <!-- Empty states -->
+
+    <style name="AppEmptyTitle" parent="AppSubtitle">
+
+        <item name="android:gravity">center</item>
+        <item name="android:textSize">20sp</item>
+
+    </style>
+
+    <style name="AppEmptyDescription" parent="AppTextSecondary">
+
+        <item name="android:gravity">center</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:lineSpacingExtra">3dp</item>
+
+    </style>
 </resources>
