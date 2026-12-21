@@ -9,7 +9,10 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FirebaseFirestoreException;
 import com.google.firebase.firestore.ListenerRegistration;
 
+import androidx.annotation.Nullable;
+
 import com.siit.recipeapp.data.model.recipe.RecipeComment;
+import com.siit.recipeapp.data.repository.supabase.SupabaseCommentPhotos;
 
 import java.util.ArrayList;
 import java.util.Date;
@@ -51,13 +54,29 @@ public final class FirebaseCommentRepository {
                 String body = document.getString("body");
                 Date createdAt = document.getDate("createdAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
                 if (parentId == null || authorId == null || authorName == null || body == null || createdAt == null) continue;
-                result.add(new RecipeComment(document.getId(), parentId, authorId, authorName, body, createdAt));
+                result.add(new RecipeComment(document.getId(), parentId, authorId, authorName, body, createdAt, readPhotoIds(document)));
             }
             observer.onComments(result);
         });
     }
 
-    public Task<Void> post(String id, String parentId, String body) {
+    private static List<String> readPhotoIds(DocumentSnapshot document) {
+        List<String> ids = new ArrayList<>();
+        Object value = document.get("photoIds");
+        if (value instanceof List<?>) {
+            for (Object item : (List<?>) value) {
+                if (item instanceof String && SupabaseCommentPhotos.isPhotoId((String) item)) {
+                    ids.add((String) item);
+                }
+                if (ids.size() == 5) {
+                    break;
+                }
+            }
+        }
+        return ids;
+    }
+
+    public Task<Void> post(String id, String parentId, String body, List<String> photoIds) {
         DocumentReference author = database.collection("users").document(ownerId);
         DocumentReference comment = comments.document(id);
         return database.runTransaction(transaction -> {
@@ -65,7 +84,10 @@ public final class FirebaseCommentRepository {
             if (existing.exists()) {
                 if (ownerId.equals(existing.getString("authorId"))
                         && parentId.equals(existing.getString("parentId"))
-                        && body.equals(existing.getString("body"))) return null;
+                        && body.equals(existing.getString("body"))
+                        && photoIds.equals(readPhotoIds(existing))) {
+                    return null;
+                }
                 throw new FirebaseFirestoreException("Comment ID already exists", FirebaseFirestoreException.Code.ALREADY_EXISTS);
             }
             String authorName = transaction.get(author).getString("username");
@@ -86,6 +108,9 @@ public final class FirebaseCommentRepository {
             fields.put("authorName", authorName);
             fields.put("parentId", parentId);
             fields.put("body", body);
+            if (!photoIds.isEmpty()) {
+                fields.put("photoIds", photoIds);
+            }
             fields.put("deleted", false);
             fields.put("createdAt", FieldValue.serverTimestamp());
             fields.put("updatedAt", FieldValue.serverTimestamp());
@@ -94,11 +119,17 @@ public final class FirebaseCommentRepository {
         });
     }
 
-    public Task<Void> edit(String id, String body) {
-        return comments.document(id).update("body", body, "updatedAt", FieldValue.serverTimestamp());
+    public Task<Void> edit(String id, String body, @Nullable List<String> photoIds) {
+        Map<String, Object> fields = new HashMap<>();
+        fields.put("body", body);
+        fields.put("updatedAt", FieldValue.serverTimestamp());
+        if (photoIds != null) {
+            fields.put("photoIds", photoIds);
+        }
+        return comments.document(id).update(fields);
     }
 
     public Task<Void> delete(String id) {
-        return comments.document(id).update("body", "", "deleted", true, "updatedAt", FieldValue.serverTimestamp());
+        return comments.document(id).update("body", "", "deleted", true, "photoIds", FieldValue.delete(), "updatedAt", FieldValue.serverTimestamp());
     }
 }

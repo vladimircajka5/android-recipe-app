@@ -274,6 +274,20 @@ service cloud.firestore {
           && body.matches('(?s).*[^\\s].*');
       }
 
+      function validPhotoId(id) {
+        return id is string && id.matches('[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}');
+      }
+
+      function validPhotoIds(data) {
+        let ids = data.get('photoIds', []);
+        return ids is list && ids.size() <= 5 && ids.toSet().size() == ids.size()
+          && (ids.size() < 1 || validPhotoId(ids[0]))
+          && (ids.size() < 2 || validPhotoId(ids[1]))
+          && (ids.size() < 3 || validPhotoId(ids[2]))
+          && (ids.size() < 4 || validPhotoId(ids[3]))
+          && (ids.size() < 5 || validPhotoId(ids[4]));
+      }
+
       function validParent(parentId) {
         return parentId is string && (parentId == ''
           || (parentId != commentId && parentId.matches('[A-Za-z0-9-]{1,128}')
@@ -283,11 +297,12 @@ service cloud.firestore {
       allow read: if verified();
 
       allow create: if verified()
-        && request.resource.data.keys().hasOnly(['authorId', 'authorName', 'parentId', 'body', 'deleted', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['authorId', 'authorName', 'parentId', 'body', 'deleted', 'createdAt', 'updatedAt', 'photoIds'])
         && request.resource.data.authorId == request.auth.uid
         && request.resource.data.authorName == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.username
         && validParent(request.resource.data.parentId)
         && validBody(request.resource.data.body)
+        && validPhotoIds(request.resource.data)
         && request.resource.data.deleted == false
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
@@ -295,10 +310,11 @@ service cloud.firestore {
       allow update: if verified() && resource.data.authorId == request.auth.uid
         && resource.data.deleted == false
         && request.resource.data.updatedAt == request.time
-        && ((request.resource.data.diff(resource.data).affectedKeys().hasOnly(['body', 'updatedAt'])
-            && validBody(request.resource.data.body))
-          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['body', 'deleted', 'updatedAt'])
-            && request.resource.data.deleted == true && request.resource.data.body == ''));
+        && ((request.resource.data.diff(resource.data).affectedKeys().hasOnly(['body', 'photoIds', 'updatedAt'])
+            && validBody(request.resource.data.body) && validPhotoIds(request.resource.data))
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['body', 'deleted', 'photoIds', 'updatedAt'])
+            && request.resource.data.deleted == true && request.resource.data.body == ''
+            && request.resource.data.get('photoIds', []) == []));
     }
 
     match /contentReports/{reportId} {
