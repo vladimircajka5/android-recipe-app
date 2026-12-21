@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="112dp"
+    android:layout_height="wrap_content"
+    android:layout_marginEnd="8dp"
+    android:orientation="vertical">
+
+    <ImageView
+        android:id="@+id/comment_photo_image"
+        android:layout_width="match_parent"
+        android:layout_height="112dp"
+        android:contentDescription="@string/recipe_comment_photo_description"
+        android:scaleType="centerCrop" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/comment_photo_remove"
+        style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/recipe_comment_remove_photo"
+        android:visibility="gone" />
+</LinearLayout>

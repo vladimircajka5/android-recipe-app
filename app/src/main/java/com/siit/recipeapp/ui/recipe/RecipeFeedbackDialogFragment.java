@@ -1,27 +1,33 @@
 package com.siit.recipeapp.ui.recipe;
 
 import android.app.Dialog;
+import android.net.Uri;
 import android.os.Bundle;
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
-import android.widget.Button;
+import android.widget.LinearLayout;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.PickVisualMediaRequest;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.FragmentManager;
+import androidx.lifecycle.ViewModelProvider;
 
-import com.google.android.gms.tasks.Task;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.siit.recipeapp.R;
+import com.siit.recipeapp.data.local.LocalCommentPhotos;
 import com.siit.recipeapp.data.model.recipe.RecipeComment;
 import com.siit.recipeapp.data.remote.UserDataSession;
 import com.siit.recipeapp.data.repository.firebase.FirebaseCommentRepository;
+import com.siit.recipeapp.data.repository.supabase.SupabaseCommentPhotos;
 
+import java.util.ArrayList;
 import java.util.UUID;
 
 public final class RecipeFeedbackDialogFragment extends DialogFragment {
@@ -31,9 +37,69 @@ public final class RecipeFeedbackDialogFragment extends DialogFragment {
     private static final String PARENT_ID = "parentId";
     private static final String BODY = "body";
     private static final String EDITING = "editing";
+    private static final String SELECTED_PHOTOS = "selectedPhotos";
+    private static final String SHARED_PHOTO_IDS = "sharedPhotoIds";
+    static final String COMMENT_SAVED = "recipe_comment_saved";
+
+    private final ArrayList<Uri> selectedPhotos = new ArrayList<>();
+    private CommentViewModel saveModel;
+    private String ownerId;
+
+    private final ActivityResultLauncher<PickVisualMediaRequest> pickPhotos = registerForActivityResult(
+            new ActivityResultContracts.PickMultipleVisualMedia(LocalCommentPhotos.MAX_PHOTOS), selected -> {
+                for (Uri uri : selected) {
+                    if (selectedPhotos.size() == LocalCommentPhotos.MAX_PHOTOS) {
+                        break;
+                    }
+                    if (!selectedPhotos.contains(uri)) {
+                        selectedPhotos.add(uri);
+                    }
+                }
+                Dialog dialog = getDialog();
+                if (dialog != null && dialog.isShowing()) {
+                    renderPhotos((AlertDialog) dialog);
+                }
+            });
+
+    @Override
+    public void onCreate(@Nullable Bundle state) {
+        super.onCreate(state);
+        saveModel = new ViewModelProvider(this).get(CommentViewModel.class);
+        ownerId = UserDataSession.currentOwnerId(requireContext());
+        Bundle args = requireArguments();
+        if (state != null) {
+            ArrayList<Uri> restored = state.getParcelableArrayList(SELECTED_PHOTOS, Uri.class);
+            if (restored != null) {
+                selectedPhotos.addAll(restored);
+            }
+        } else if (ownerId != null && args.getBoolean(EDITING)) {
+            ArrayList<String> shared = args.getStringArrayList(SHARED_PHOTO_IDS);
+            if (shared != null && !shared.isEmpty()) {
+                selectedPhotos.addAll(SupabaseCommentPhotos.downloadUris(ownerId, args.getString(RECIPE_ID),
+                        args.getString(COMMENT_ID), shared));
+            } else {
+                selectedPhotos.addAll(new LocalCommentPhotos(requireContext(), ownerId, args.getString(RECIPE_ID))
+                        .loadPhotos(args.getString(COMMENT_ID)));
+            }
+        }
+        saveModel.status().observe(this, status -> {
+            Dialog dialog = getDialog();
+            if (dialog != null && dialog.isShowing()) {
+                renderStatus((AlertDialog) dialog, status);
+            }
+        });
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle state) {
+        state.putParcelableArrayList(SELECTED_PHOTOS, selectedPhotos);
+        super.onSaveInstanceState(state);
+    }
 
     static void showComment(FragmentManager manager, String recipeId, RecipeComment comment, boolean editing) {
-        if (manager.isStateSaved() || manager.findFragmentByTag(TAG) != null) return;
+        if (manager.isStateSaved() || manager.findFragmentByTag(TAG) != null) {
+            return;
+        }
 
         Bundle args = new Bundle();
         args.putString(RECIPE_ID, recipeId);
@@ -41,6 +107,7 @@ public final class RecipeFeedbackDialogFragment extends DialogFragment {
         args.putString(PARENT_ID, editing || comment == null ? "" : comment.id);
         args.putString(BODY, editing ? comment.body : "");
         args.putBoolean(EDITING, editing);
+        args.putStringArrayList(SHARED_PHOTO_IDS, editing ? new ArrayList<>(comment.photoIds) : new ArrayList<>());
         RecipeFeedbackDialogFragment editor = new RecipeFeedbackDialogFragment();
         editor.setArguments(args);
         editor.showNow(manager, TAG);
@@ -72,10 +139,14 @@ public final class RecipeFeedbackDialogFragment extends DialogFragment {
         super.onStart();
         AlertDialog dialog = (AlertDialog) requireDialog();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> submit(dialog));
+        dialog.findViewById(R.id.recipe_comment_attach_photo).setOnClickListener(view ->
+                pickPhotos.launch(new PickVisualMediaRequest.Builder()
+                        .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE).build()));
+        renderPhotos(dialog);
+        renderStatus(dialog, saveModel.status().getValue());
     }
 
     private void submit(AlertDialog dialog) {
-        Button button = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
         TextInputLayout field = dialog.findViewById(R.id.recipe_comment_input);
         TextInputEditText input = dialog.findViewById(R.id.recipe_comment_text);
         String body = input.getText() == null ? "" : input.getText().toString().trim();
@@ -87,30 +158,58 @@ public final class RecipeFeedbackDialogFragment extends DialogFragment {
             field.setError(getString(R.string.recipe_comment_too_long, FirebaseCommentRepository.MAX_BODY_LENGTH));
             return;
         }
-        String ownerId = UserDataSession.currentOwnerId(requireContext());
-        if (ownerId == null) {
+        if (ownerId == null || !ownerId.equals(UserDataSession.currentOwnerId(requireContext()))) {
             field.setError(getString(R.string.recipe_discussion_sign_in));
             return;
         }
 
         Bundle args = requireArguments();
-        FirebaseCommentRepository repository = new FirebaseCommentRepository(args.getString(RECIPE_ID), ownerId);
-        String id = args.getString(COMMENT_ID);
         field.setError(null);
-        input.setEnabled(false);
-        button.setEnabled(false);
-        Task<Void> save = args.getBoolean(EDITING) ? repository.edit(id, body)
-                : repository.post(id, args.getString(PARENT_ID, ""), body);
-        save.addOnCompleteListener(task -> {
-            if (!isAdded() || getDialog() != dialog || !dialog.isShowing()) return;
-            if (task.isSuccessful()) {
-                dismissAllowingStateLoss();
-            } else {
-                Log.w(TAG, "Could not save recipe comment", task.getException());
-                input.setEnabled(true);
-                button.setEnabled(true);
-                field.setError(getString(R.string.recipe_comment_save_failed));
-            }
+        ArrayList<String> shared = args.getStringArrayList(SHARED_PHOTO_IDS);
+        saveModel.saveComment(args.getString(RECIPE_ID), ownerId, args.getString(COMMENT_ID),
+                args.getString(PARENT_ID, ""), body, args.getBoolean(EDITING), selectedPhotos,
+                shared == null ? java.util.Collections.emptyList() : shared);
+    }
+
+    private void renderPhotos(AlertDialog dialog) {
+        View scroll = dialog.findViewById(R.id.recipe_comment_draft_scroll);
+        LinearLayout strip = dialog.findViewById(R.id.recipe_comment_draft_photos);
+        CommentPhotoStrip.show(scroll, strip, selectedPhotos, uri -> {
+            selectedPhotos.remove(uri);
+            renderPhotos(dialog);
         });
+        updatePhotoControls(dialog, saveModel.status().getValue() == CommentViewModel.Status.SAVING);
+    }
+
+    private void updatePhotoControls(AlertDialog dialog, boolean saving) {
+        CommentPhotoStrip.setRemoveEnabled(dialog.findViewById(R.id.recipe_comment_draft_photos), !saving);
+        dialog.findViewById(R.id.recipe_comment_attach_photo)
+                .setEnabled(!saving && ownerId != null && selectedPhotos.size() < LocalCommentPhotos.MAX_PHOTOS);
+    }
+
+    private void renderStatus(AlertDialog dialog, @Nullable CommentViewModel.Status status) {
+        if (status == CommentViewModel.Status.SAVED) {
+            getParentFragmentManager().setFragmentResult(COMMENT_SAVED, Bundle.EMPTY);
+            dismissAllowingStateLoss();
+            return;
+        }
+        boolean saving = status == CommentViewModel.Status.SAVING;
+        setCancelable(!saving);
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(!saving);
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(!saving);
+        dialog.findViewById(R.id.recipe_comment_text).setEnabled(!saving);
+        updatePhotoControls(dialog, saving);
+
+        TextInputLayout field = dialog.findViewById(R.id.recipe_comment_input);
+        if (status == CommentViewModel.Status.COMMENT_FAILED) {
+            field.setError(getString(R.string.recipe_comment_save_failed));
+        } else if (status == CommentViewModel.Status.SHARED_UPLOAD_FAILED) {
+            field.setError(getString(R.string.recipe_comment_photo_upload_failed));
+        } else if (status == CommentViewModel.Status.PHOTO_FAILED) {
+            field.setError(getString(R.string.recipe_comment_photo_copy_failed));
+        } else if (status == CommentViewModel.Status.PHOTO_COMMIT_FAILED) {
+            requireArguments().putBoolean(EDITING, true);
+            field.setError(getString(R.string.recipe_comment_photo_commit_failed));
+        }
     }
 }

@@ -459,7 +459,6 @@
     <string name="report_photo_description">Reported photograph</string>
     <string name="report_recipe_action">Report recipe</string>
     <string name="report_comment_action">Report comment</string>
-    <string name="report_photo_action">Report photo</string>
     <string name="report_back">Back</string>
     <string name="report_submit_title">Send this report?</string>
     <string name="report_submit_message">An administrator will review the reported content. You can follow the decision in My Reports.</string>
@@ -667,7 +666,11 @@
     </string-array>
     <string name="recipe_comment_action">Add comment</string>
     <string name="recipe_comment_hint">Write a comment</string>
-    <string name="recipe_comment_attach_photo">Attach photo</string>
+    <string name="recipe_comment_attach_photo">Attach photos</string>
+    <string name="recipe_comment_remove_photo">Remove</string>
+    <string name="recipe_comment_photo_upload_failed">Could not upload your photos. Check the connection and photo access, then try again.</string>
+    <string name="recipe_comment_photo_copy_failed">Could not attach a photo. Each photo must be 15 MB or smaller.</string>
+    <string name="recipe_comment_photo_commit_failed">Comment saved, but the photos could not be kept on this device. Try saving again.</string>
     <string name="recipe_comment_post">Post comment</string>
     <string name="recipe_comment_photo_description">Photo attached to comment</string>
     <string name="recipe_comment_reply">Reply</string>

@@ -1,8 +1,10 @@
 package com.siit.recipeapp.ui.recipe;
 
+import android.net.Uri;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -25,10 +27,12 @@ final class CommentAdapter extends RecyclerView.Adapter<CommentAdapter.Holder> {
     static final class Row {
         final RecipeComment comment;
         final int depth;
+        final List<Uri> photos;
 
-        Row(RecipeComment comment, int depth) {
+        Row(RecipeComment comment, int depth, List<Uri> photos) {
             this.comment = comment;
             this.depth = depth;
+            this.photos = photos;
         }
     }
 
@@ -62,6 +66,7 @@ final class CommentAdapter extends RecyclerView.Adapter<CommentAdapter.Holder> {
         holder.author.setText(comment.authorName);
         holder.date.setText(format.format(comment.createdAt));
         holder.body.setText(comment.body);
+        CommentPhotoStrip.show(holder.photoScroll, holder.photoStrip, row.photos, null);
 
         ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) holder.itemView.getLayoutParams();
         int indentation = Math.round(Math.min(row.depth, 4) * 12 * holder.itemView.getResources().getDisplayMetrics().density);
@@ -85,6 +90,8 @@ final class CommentAdapter extends RecyclerView.Adapter<CommentAdapter.Holder> {
         final TextView author;
         final TextView date;
         final TextView body;
+        final View photoScroll;
+        final LinearLayout photoStrip;
         final View reply;
         final View edit;
         final View delete;
@@ -94,6 +101,8 @@ final class CommentAdapter extends RecyclerView.Adapter<CommentAdapter.Holder> {
             author = itemView.findViewById(R.id.recipe_comment_author);
             date = itemView.findViewById(R.id.recipe_comment_date);
             body = itemView.findViewById(R.id.recipe_comment_body);
+            photoScroll = itemView.findViewById(R.id.recipe_comment_photo_scroll);
+            photoStrip = itemView.findViewById(R.id.recipe_comment_photos);
             reply = itemView.findViewById(R.id.recipe_comment_reply);
             edit = itemView.findViewById(R.id.recipe_comment_edit);
             delete = itemView.findViewById(R.id.recipe_comment_delete);
