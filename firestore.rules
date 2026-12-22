@@ -45,14 +45,31 @@ service cloud.firestore {
         && request.resource.data.description is string;
     }
 
+    function validCatalogArchive() {
+      return !('archivedAt' in resource.data)
+        && request.resource.data
+            .diff(resource.data)
+            .affectedKeys()
+            .hasOnly(['archivedAt'])
+        && request.resource.data.archivedAt == request.time;
+    }
+
     match /{collectionName}/{entryId} {
+
       allow read: if isCatalog(collectionName);
 
-      allow create, update: if isCatalog(collectionName)
+      allow create: if isCatalog(collectionName)
         && isAdmin()
         && validCatalogEntry(entryId);
 
-      // Ukljucujemo uz proveru da zapis nije u upotrebi.
+      allow update: if isCatalog(collectionName)
+        && isAdmin()
+        && !('archivedAt' in resource.data)
+        && (
+          validCatalogEntry(entryId)
+          || validCatalogArchive()
+        );
+
       allow delete: if false;
     }
 

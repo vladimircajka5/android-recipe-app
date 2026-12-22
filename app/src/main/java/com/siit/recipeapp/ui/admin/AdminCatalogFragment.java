@@ -1,20 +1,25 @@
 package com.siit.recipeapp.ui.admin;
 
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.util.Log;
 import android.view.LayoutInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
-import android.widget.ListView;
-import android.widget.Spinner;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.tabs.TabLayout;
+import com.google.android.material.textfield.TextInputEditText;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.account.UserRole;
 import com.siit.recipeapp.data.model.catalog.Allergen;
@@ -29,6 +34,7 @@ import com.siit.recipeapp.data.repository.firebase.FirebaseAuthRepository;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Function;
 
 public class AdminCatalogFragment extends Fragment {
@@ -36,33 +42,44 @@ public class AdminCatalogFragment extends Fragment {
     private CatalogRepository repository;
     private AuthRepository authRepository;
 
-    private Spinner typeSpinner;
-    private ArrayAdapter<String> adapter;
+    private MaterialToolbar toolbar;
+    private TabLayout tabs;
+    private TextInputEditText search;
+    private RecyclerView list;
+    private CatalogAdapter adapter;
+    private MenuItem refreshAction;
+
+    private final List<CatalogAdapter.Row> rows =
+            new ArrayList<>();
 
     private boolean authorized;
+    private boolean loaded;
+    private boolean busy;
+
     private int requestVersion;
-    private final List<CatalogRow> rows = new ArrayList<>();
+    private int selectedType;
+    private String query = "";
 
-    private static final class CatalogRow {
-        final String id;
-        final String name;
-        final String description;
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
 
-        CatalogRow(String id, String name, String description) {
-            this.id = id;
-            this.name = name;
-            this.description = description == null ? "" : description;
+        if (savedInstanceState != null) {
+            selectedType = savedInstanceState.getInt(
+                    "catalog_type", 0);
+
+            query = savedInstanceState.getString(
+                    "catalog_query", "");
         }
     }
 
     @Override
-    public View onCreateView(
-            LayoutInflater inflater,
-            ViewGroup container,
-            Bundle savedInstanceState) {
+    public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
 
         return inflater.inflate(
-                R.layout.fragment_admin_catalog, container, false);
+                R.layout.fragment_admin_catalog,
+                container,
+                false);
     }
 
     @Override
@@ -74,83 +91,115 @@ public class AdminCatalogFragment extends Fragment {
 
         repository = AppRepositories.createCatalogRepository();
         authRepository = new FirebaseAuthRepository();
+
         authorized = false;
+        loaded = false;
 
-        typeSpinner = view.findViewById(R.id.spinner_catalog_type);
+        toolbar = view.findViewById(R.id.toolbar_catalog);
+        tabs = view.findViewById(R.id.tabs_catalog);
+        search = view.findViewById(R.id.et_catalog_search);
+        list = view.findViewById(R.id.list_catalog);
 
-        ArrayAdapter<CharSequence> types = ArrayAdapter.createFromResource(
-                requireContext(),
-                R.array.admin_catalog_types,
-                android.R.layout.simple_spinner_item
-        );
+        adapter = new CatalogAdapter(this::openEditor);
+        list.setLayoutManager(new LinearLayoutManager(requireContext()));
+        list.setAdapter(adapter);
+        list.setItemAnimator(null);
 
-        types.setDropDownViewResource(
-                android.R.layout.simple_spinner_dropdown_item);
+        setupToolbar(view);
+        setupTabs(view);
+        setupSearch(view);
 
-        typeSpinner.setAdapter(types);
+        view.findViewById(R.id.btn_catalog_add).setOnClickListener(v -> openEditor(null));
+        view.findViewById(R.id.btn_catalog_empty_action).setOnClickListener(v -> search.setText(""));
 
-        if (savedInstanceState != null) {
-            typeSpinner.setSelection(
-                    savedInstanceState.getInt("catalog_type", 0));
+        checkAccess(view);
+    }
+
+    private void setupToolbar(View view) {
+        toolbar.setNavigationOnClickListener(v -> getParentFragmentManager().popBackStack());
+        refreshAction = toolbar.getMenu().add(R.string.admin_catalog_refresh);
+        refreshAction.setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
+        refreshAction.setOnMenuItemClickListener(item -> {
+            if (!busy) {
+                checkAccess(view);
+            }
+            return true;
+        });
+    }
+
+    private void setupTabs(View view) {
+
+        String[] types = getResources().getStringArray(R.array.admin_catalog_types);
+
+        selectedType = Math.max(0, Math.min(selectedType, types.length - 1));
+
+        for (int i = 0; i < types.length; i++) {
+            tabs.addTab(tabs.newTab().setText(types[i]), i == selectedType);
         }
 
-        adapter = new ArrayAdapter<>(
-                requireContext(),
-                android.R.layout.simple_list_item_1,
-                new ArrayList<String>()
-        );
-
-        ListView list = view.findViewById(R.id.list_catalog);
-        list.setAdapter(adapter);
-
-        list.setOnItemClickListener((parent, selected, position, id) -> {
-            if (authorized && position >= 0 && position < rows.size()) {
-                openEditor(rows.get(position));
-            }
-        });
-
-        view.findViewById(R.id.btn_catalog_add)
-                .setOnClickListener(v -> openEditor(null));
-
-        view.findViewById(R.id.btn_catalog_refresh)
-                .setOnClickListener(v -> checkAccess(view));
-
-        typeSpinner.setOnItemSelectedListener(
-                new AdapterView.OnItemSelectedListener() {
+        tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
                     @Override
-                    public void onItemSelected(
-                            AdapterView<?> parent,
-                            View selected,
-                            int position,
-                            long id) {
+                    public void onTabSelected(TabLayout.Tab tab) {
 
+                        selectedType = tab.getPosition();
+                        loaded = false;
+                        query = "";
+                        search.setText("");
+                        search.clearFocus();
                         if (authorized) {
                             loadCatalog(view);
                         }
                     }
 
                     @Override
-                    public void onNothingSelected(AdapterView<?> parent) {
+                    public void onTabUnselected(TabLayout.Tab tab) {
+                    }
+                    @Override
+                    public void onTabReselected(TabLayout.Tab tab) {
+                        if (adapter.getItemCount() > 0) {
+                            list.smoothScrollToPosition(0);
+                        }
                     }
                 });
+    }
 
-        checkAccess(view);
+    private void setupSearch(View view) {
+        search.setText(query);
+        search.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                query = s.toString();
+                if (authorized && loaded) {
+                    renderList(view);
+                    list.scrollToPosition(0);
+                }
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+            }
+        });
     }
 
     private boolean isCurrent(View view, int version) {
-        return isAdded()
-                && getView() == view
-                && requestVersion == version;
+        return isAdded() && getView() == view && requestVersion == version;
     }
 
     private void checkAccess(View view) {
 
         int version = ++requestVersion;
-        authorized = false;
-        adapter.clear();
-        rows.clear();
 
+        authorized = false;
+        loaded = false;
+
+        clearList(view);
+        showCatalogControls(view, false);
         setBusy(view, true);
+
         showStatus(view, R.string.admin_catalog_checking);
 
         if (!authRepository.hasVerifiedSession()) {
@@ -160,48 +209,48 @@ public class AdminCatalogFragment extends Fragment {
         }
 
         authRepository.getCurrentRole(new AuthRepository.RoleCallback() {
-            @Override
-            public void onSuccess(UserRole role) {
-                if (!isCurrent(view, version)) {
-                    return;
-                }
+                    @Override
+                    public void onSuccess(UserRole role) {
+                        if (!isCurrent(view, version)) {
+                            return;
+                        }
+                        authorized = role == UserRole.ADMIN;
+                        if (authorized) {
+                            showCatalogControls(view, true);
+                            loadCatalog(view);
+                        } else {
+                            setBusy(view, false);
+                            showStatus(
+                                    view,
+                                    R.string.admin_catalog_denied);
+                        }
+                    }
 
-                authorized = role == UserRole.ADMIN;
-
-                if (authorized) {
-                    loadCatalog(view);
-                } else {
-                    setBusy(view, false);
-                    showStatus(view, R.string.admin_catalog_denied);
-                }
-            }
-
-            @Override
-            public void onError(String message) {
-                if (!isCurrent(view, version)) {
-                    return;
-                }
-
-                setBusy(view, false);
-                showStatus(view, R.string.admin_catalog_role_error);
-            }
-        });
+                    @Override
+                    public void onError(String message) {
+                        if (!isCurrent(view, version)) {
+                            return;
+                        }
+                        setBusy(view, false);
+                        showStatus(
+                                view,
+                                R.string.admin_catalog_role_error);
+                    }
+                });
     }
 
     private void loadCatalog(View view) {
-
         if (!authorized) {
             return;
         }
-
         int version = ++requestVersion;
-        adapter.clear();
-        rows.clear();
 
+        loaded = false;
+        clearList(view);
+        hideStatus(view);
         setBusy(view, true);
-        showStatus(view, R.string.admin_catalog_loading);
 
-        switch (typeSpinner.getSelectedItemPosition()) {
+        switch (selectedType) {
             case 0:
                 repository.getIngredientCategories(listCallback(
                         view, version,
@@ -252,40 +301,30 @@ public class AdminCatalogFragment extends Fragment {
             Function<T, String> descriptionOf) {
 
         return new CatalogRepository.Callback<List<T>>() {
+
             @Override
             public void onSuccess(List<T> entries) {
+
                 if (!isCurrent(view, version)) {
                     return;
                 }
 
-                adapter.clear();
                 rows.clear();
 
                 for (T entry : entries) {
-                    CatalogRow row = new CatalogRow(
+                    rows.add(new CatalogAdapter.Row(
+                            selectedType,
                             idOf.apply(entry),
                             nameOf.apply(entry),
                             descriptionOf.apply(entry)
-                    );
-
-                    rows.add(row);
-
-                    adapter.add(
-                            row.description.isEmpty()
-                                    ? row.name
-                                    : row.name + "\n" + row.description
-                    );
+                    ));
                 }
+
+                loaded = true;
+
                 setBusy(view, false);
-
-                TextView status = view.findViewById(R.id.tv_catalog_status);
-
-                if (entries.isEmpty()) {
-                    status.setText(R.string.admin_catalog_empty);
-                } else {
-                    status.setText(getString(
-                            R.string.admin_catalog_count, entries.size()));
-                }
+                hideStatus(view);
+                renderList(view);
             }
 
             @Override
@@ -293,70 +332,170 @@ public class AdminCatalogFragment extends Fragment {
                 if (!isCurrent(view, version)) {
                     return;
                 }
-
                 Log.e("AdminCatalog", "Could not load catalog", error);
+
+                loaded = false;
                 setBusy(view, false);
                 showStatus(view, R.string.admin_catalog_load_error);
             }
         };
     }
 
+    private void renderList(View view) {
+        String normalizedQuery = query.trim().toLowerCase(Locale.ROOT);
+
+        List<CatalogAdapter.Row> filtered = new ArrayList<>();
+
+        for (CatalogAdapter.Row row : rows) {
+            if (normalizedQuery.isEmpty()
+                    || row.name.toLowerCase(Locale.ROOT)
+                    .contains(normalizedQuery)) {
+
+                filtered.add(row);
+            }
+        }
+        adapter.submitList(filtered);
+        if (normalizedQuery.isEmpty()) {
+            toolbar.setSubtitle(
+                    getResources().getQuantityString(
+                            R.plurals.admin_catalog_entry_count,
+                            rows.size(),
+                            rows.size()));
+        } else {
+            toolbar.setSubtitle(getString(
+                    R.string.admin_catalog_results,
+                    filtered.size(),
+                    rows.size()));
+        }
+
+        boolean empty = filtered.isEmpty();
+        list.setVisibility(empty ? View.GONE : View.VISIBLE);
+        view.findViewById(R.id.layout_catalog_empty).setVisibility(empty ? View.VISIBLE : View.GONE);
+
+        if (empty) {
+            showEmptyState(view, !normalizedQuery.isEmpty());
+        }
+    }
+
+    private void showEmptyState(View view, boolean searching) {
+        ImageView icon = view.findViewById(R.id.iv_catalog_empty);
+
+        TextView title = view.findViewById(R.id.tv_catalog_empty_title);
+
+        TextView description = view.findViewById(R.id.tv_catalog_empty_description);
+
+        icon.setImageResource(searching
+                ? R.drawable.ic_home_search
+                : R.drawable.ic_action_edit);
+
+        title.setText(searching
+                ? R.string.admin_catalog_no_matches
+                : R.string.admin_catalog_empty_title);
+
+        description.setText(searching
+                ? R.string.admin_catalog_no_matches_description
+                : R.string.admin_catalog_empty_description);
+
+        view.findViewById(R.id.btn_catalog_empty_action)
+                .setVisibility(searching ? View.VISIBLE : View.GONE);
+    }
+
+    private void clearList(View view) {
+        rows.clear();
+        adapter.submitList(null);
+        toolbar.setSubtitle(null);
+        list.setVisibility(View.GONE);
+        view.findViewById(R.id.layout_catalog_empty).setVisibility(View.GONE);
+    }
+
+    private void showCatalogControls(View view, boolean visible) {
+        int visibility = visible ? View.VISIBLE : View.GONE;
+        tabs.setVisibility(visibility);
+        view.findViewById(R.id.til_catalog_search).setVisibility(visibility);
+        view.findViewById(R.id.btn_catalog_add).setVisibility(visibility);
+    }
+
     private void setBusy(View view, boolean busy) {
+        this.busy = busy;
+
         view.findViewById(R.id.progress_catalog)
                 .setVisibility(busy ? View.VISIBLE : View.GONE);
 
-        view.findViewById(R.id.btn_catalog_refresh)
-                .setEnabled(!busy);
-
-        typeSpinner.setEnabled(authorized && !busy);
-        view.findViewById(R.id.btn_catalog_add)
-                .setEnabled(authorized && !busy);
-
-        view.findViewById(R.id.list_catalog)
-                .setEnabled(authorized && !busy);
+        refreshAction.setEnabled(!busy);
+        search.setEnabled(authorized && loaded && !busy);
+        view.findViewById(R.id.btn_catalog_add).setEnabled(authorized && loaded && !busy);
     }
 
     private void showStatus(View view, int message) {
-        ((TextView) view.findViewById(R.id.tv_catalog_status))
-                .setText(message);
+        TextView status = view.findViewById(R.id.tv_catalog_status);
+
+        status.setText(message);
+        status.setVisibility(View.VISIBLE);
     }
 
-    @Override
-    public void onSaveInstanceState(@NonNull Bundle outState) {
-        super.onSaveInstanceState(outState);
-
-        if (typeSpinner != null) {
-            outState.putInt(
-                    "catalog_type",
-                    typeSpinner.getSelectedItemPosition());
-        }
+    private void hideStatus(View view) {
+        view.findViewById(R.id.tv_catalog_status).setVisibility(View.GONE);
     }
 
-    @Override
-    public void onDestroyView() {
-        requestVersion++;
-        authorized = false;
-        typeSpinner = null;
-        adapter = null;
-        super.onDestroyView();
-    }
+    private void openEditor(@Nullable CatalogAdapter.Row row) {
 
-    private void openEditor(CatalogRow row) {
-        if (!authorized) {
+        if (!authorized
+                || busy
+                || !loaded
+                || !isResumed()
+                || getParentFragmentManager().isStateSaved()) {
             return;
         }
 
-        CatalogEditorFragment fragment = CatalogEditorFragment.newInstance(
-                typeSpinner.getSelectedItemPosition(),
-                row == null ? null : row.id,
-                row == null ? "" : row.name,
-                row == null ? "" : row.description
-        );
+        if (row != null && row.type != selectedType) {
+            return;
+        }
+
+        CatalogEditorFragment fragment =
+                CatalogEditorFragment.newInstance(
+                        selectedType,
+                        row == null ? null : row.id,
+                        row == null ? "" : row.name,
+                        row == null ? "" : row.description
+                );
 
         getParentFragmentManager()
                 .beginTransaction()
                 .replace(R.id.fragment_container, fragment)
                 .addToBackStack(null)
                 .commit();
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+
+        outState.putInt("catalog_type", selectedType);
+        outState.putString("catalog_query", query);
+    }
+
+    @Override
+    public void onDestroyView() {
+
+        requestVersion++;
+
+        authorized = false;
+        loaded = false;
+        busy = false;
+
+        rows.clear();
+
+        if (list != null) {
+            list.setAdapter(null);
+        }
+
+        toolbar = null;
+        tabs = null;
+        search = null;
+        list = null;
+        adapter = null;
+        refreshAction = null;
+
+        super.onDestroyView();
     }
 }

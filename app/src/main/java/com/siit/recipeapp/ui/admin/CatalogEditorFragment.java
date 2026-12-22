@@ -7,6 +7,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.text.Editable;
+import android.text.TextWatcher;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -24,6 +26,8 @@ import com.siit.recipeapp.data.repository.AuthRepository;
 import com.siit.recipeapp.data.repository.CatalogRepository;
 import com.siit.recipeapp.data.repository.firebase.FirebaseAuthRepository;
 import com.siit.recipeapp.domain.service.CatalogService;
+import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.button.MaterialButton;
 
 import java.util.UUID;
 
@@ -113,14 +117,42 @@ public class CatalogEditorFragment extends Fragment {
         authorized = false;
         busy = false;
 
-        ((TextView) view.findViewById(R.id.tv_catalog_editor_title))
-                .setText(editing
-                        ? R.string.admin_catalog_edit_title
-                        : R.string.admin_catalog_add_title);
+        MaterialToolbar toolbar =
+                view.findViewById(R.id.toolbar_catalog_editor);
 
-        ((TextView) view.findViewById(R.id.tv_catalog_editor_type))
-                .setText(getResources()
-                        .getStringArray(R.array.admin_catalog_types)[catalogType]);
+        toolbar.setTitle(editing
+                ? R.string.admin_catalog_edit_title
+                : R.string.admin_catalog_add_title);
+
+        toolbar.setSubtitle(getResources()
+                .getStringArray(R.array.admin_catalog_types)[catalogType]);
+
+        toolbar.setNavigationOnClickListener(v -> {
+            if (isResumed()
+                    && !getParentFragmentManager().isStateSaved()) {
+
+                getParentFragmentManager().popBackStack();
+            }
+        });
+
+        TextView editorDescription = view.findViewById(
+                R.id.tv_catalog_editor_description);
+
+        editorDescription.setText(editing
+                ? R.string.admin_catalog_edit_description
+                : R.string.admin_catalog_add_description);
+
+        MaterialButton saveButton =
+                view.findViewById(R.id.btn_catalog_save);
+
+        saveButton.setText(editing
+                ? R.string.admin_catalog_save_changes
+                : R.string.admin_catalog_create);
+
+        TextView deleteHint = view.findViewById(
+                R.id.tv_catalog_delete_hint);
+
+        deleteHint.setText(R.string.admin_catalog_delete_hint);
 
         TextInputEditText name = view.findViewById(R.id.et_catalog_name);
         TextInputEditText description =
@@ -139,8 +171,23 @@ public class CatalogEditorFragment extends Fragment {
                 "draft_description",
                 arguments.getString(ARG_DESCRIPTION, "")));
 
-        view.findViewById(R.id.layout_catalog_delete)
-                .setVisibility(editing ? View.VISIBLE : View.GONE);
+        TextInputLayout nameLayout =
+                view.findViewById(R.id.til_catalog_name);
+
+        name.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                if (nameLayout.getError() != null) {
+                    nameLayout.setError(null);
+                }
+            }
+            @Override
+            public void afterTextChanged(Editable s) {
+            }
+        });
 
         view.findViewById(R.id.btn_catalog_save)
                 .setOnClickListener(v -> save(view));
@@ -201,14 +248,9 @@ public class CatalogEditorFragment extends Fragment {
             return;
         }
 
-        TextInputEditText nameField =
-                view.findViewById(R.id.et_catalog_name);
-
-        TextInputEditText descriptionField =
-                view.findViewById(R.id.et_catalog_description);
-
-        TextInputLayout nameLayout =
-                view.findViewById(R.id.til_catalog_name);
+        TextInputEditText nameField = view.findViewById(R.id.et_catalog_name);
+        TextInputEditText descriptionField = view.findViewById(R.id.et_catalog_description);
+        TextInputLayout nameLayout = view.findViewById(R.id.til_catalog_name);
 
         String name = text(nameField);
         String description = text(descriptionField);
@@ -216,8 +258,8 @@ public class CatalogEditorFragment extends Fragment {
         nameLayout.setError(null);
 
         if (name.isEmpty()) {
-            nameLayout.setError(
-                    getString(R.string.admin_catalog_name_required));
+            nameLayout.setError(getString(R.string.admin_catalog_name_required));
+            nameField.requestFocus();
             return;
         }
 
@@ -265,7 +307,7 @@ public class CatalogEditorFragment extends Fragment {
 
         String originalName = requireArguments().getString(ARG_NAME, "");
 
-        activeDialog = new MaterialAlertDialogBuilder(requireContext())
+        activeDialog = new MaterialAlertDialogBuilder(requireContext(), R.style.AppDialogTheme)
                 .setTitle(R.string.admin_catalog_delete_title)
                 .setMessage(getString(
                         R.string.admin_catalog_delete_message,
@@ -281,8 +323,7 @@ public class CatalogEditorFragment extends Fragment {
     }
 
     private void delete(View view) {
-        if (!isCurrent(view)
-                || !authorized || busy || completed || !editing) {
+        if (!isCurrent(view) || !authorized || busy || completed || !editing) {
             return;
         }
 
@@ -395,7 +436,7 @@ public class CatalogEditorFragment extends Fragment {
             return;
         }
 
-        activeDialog = new MaterialAlertDialogBuilder(requireContext())
+        activeDialog = new MaterialAlertDialogBuilder(requireContext(), R.style.AppDialogTheme)
                 .setTitle(R.string.admin_catalog_in_use_title)
                 .setMessage(R.string.admin_catalog_in_use_message)
                 .setPositiveButton(R.string.admin_catalog_ok, null)
@@ -414,24 +455,27 @@ public class CatalogEditorFragment extends Fragment {
     private void renderControls(View view) {
         boolean enabled = authorized && !busy && !completed;
 
-        view.findViewById(R.id.et_catalog_name).setEnabled(enabled);
-        view.findViewById(R.id.et_catalog_description).setEnabled(enabled);
+        view.findViewById(R.id.til_catalog_name).setEnabled(enabled);
+        view.findViewById(R.id.til_catalog_description).setEnabled(enabled);
         view.findViewById(R.id.btn_catalog_save).setEnabled(enabled);
-        view.findViewById(R.id.btn_catalog_delete)
-                .setEnabled(enabled && editing);
-
+        view.findViewById(R.id.layout_catalog_delete).setVisibility(authorized && editing
+                        ? View.VISIBLE
+                        : View.GONE);
+        view.findViewById(R.id.btn_catalog_delete).setEnabled(enabled && editing);
         view.findViewById(R.id.progress_catalog_editor)
                 .setVisibility(busy ? View.VISIBLE : View.GONE);
     }
 
     private void showStatus(View view, int message) {
-        ((TextView) view.findViewById(R.id.tv_catalog_editor_status))
-                .setText(message);
+        TextView status = view.findViewById(R.id.tv_catalog_editor_status);
+        status.setText(message);
+        status.setVisibility(View.VISIBLE);
     }
 
     private void clearStatus(View view) {
-        ((TextView) view.findViewById(R.id.tv_catalog_editor_status))
-                .setText("");
+        TextView status = view.findViewById(R.id.tv_catalog_editor_status);
+        status.setText("");
+        status.setVisibility(View.GONE);
     }
 
     private void closeIfCompleted() {
