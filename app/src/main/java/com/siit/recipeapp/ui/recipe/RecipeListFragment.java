@@ -26,6 +26,7 @@ import com.siit.recipeapp.RecipeApplication;
 import com.siit.recipeapp.data.model.recipe.Recipe;
 import com.siit.recipeapp.data.repository.AppRepositories;
 import com.siit.recipeapp.domain.service.RecipeService;
+import com.siit.recipeapp.ui.report.ReportUi;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -91,7 +92,8 @@ public class RecipeListFragment extends Fragment {
                 AppRepositories.createRecipeRepository(requireContext())
         );
 
-        adapter = new RecipeCardAdapter(this::showRecipeActions);
+        adapter = new RecipeCardAdapter(this::showRecipeActions,
+                ReportUi.serviceIfConfigured(requireContext()));
 
         rvRecipes.setLayoutManager(
                 new LinearLayoutManager(requireContext()));
@@ -152,6 +154,13 @@ public class RecipeListFragment extends Fragment {
                 (RecipeApplication) requireActivity().getApplication();
 
         application.syncSignedInUser();
+    }
+
+    @Override
+    public void onDestroyView() {
+        RecyclerView list = requireView().findViewById(R.id.rv_recipe_list);
+        list.setAdapter(null);
+        super.onDestroyView();
     }
 
     // Cuvanje izabranog prikaza
