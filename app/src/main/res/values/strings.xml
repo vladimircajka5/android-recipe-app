@@ -436,6 +436,14 @@
     <string name="admin_catalog_empty_description">Add the first entry to this catalog.</string>
     <string name="admin_catalog_clear_search">Clear search</string>
     <string name="admin_catalog_results">%1$d of %2$d entries</string>
+    <string name="admin_catalog_add_description">Enter a name and an optional description for the new catalog entry.</string>
+    <string name="admin_catalog_edit_description">Update the name and description of this catalog entry.</string>
+    <string name="admin_catalog_name_placeholder">Enter a name</string>
+    <string name="admin_catalog_description_placeholder">Add a short description</string>
+    <string name="admin_catalog_create">Add entry</string>
+    <string name="admin_catalog_save_changes">Save changes</string>
+    <string name="admin_catalog_delete_section">Delete entry</string>
+    <string name="admin_catalog_delete_unavailable">Deleting catalog entries is currently unavailable.</string>
 
     <plurals name="admin_catalog_entry_count">
         <item quantity="one">%1$d entry</item>
