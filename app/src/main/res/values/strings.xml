@@ -429,6 +429,18 @@
     <string name="admin_catalog_delete_error">Unable to delete. Check your connection and try again.</string>
     <string name="admin_catalog_in_use_title">Entry is in use</string>
     <string name="admin_catalog_in_use_message">This entry is used by existing data and cannot be deleted.</string>
+    <string name="admin_catalog_search">Search by name</string>
+    <string name="admin_catalog_no_matches">No matching entries</string>
+    <string name="admin_catalog_no_matches_description">Try a different name or clear your search.</string>
+    <string name="admin_catalog_empty_title">No entries yet</string>
+    <string name="admin_catalog_empty_description">Add the first entry to this catalog.</string>
+    <string name="admin_catalog_clear_search">Clear search</string>
+    <string name="admin_catalog_results">%1$d of %2$d entries</string>
+
+    <plurals name="admin_catalog_entry_count">
+        <item quantity="one">%1$d entry</item>
+        <item quantity="other">%1$d entries</item>
+    </plurals>
 
     <string-array name="admin_catalog_types">
         <item>Ingredient categories</item>
