@@ -35,7 +35,6 @@ import com.siit.recipeapp.ui.map.RecipeMapPreviewData.Filters;
 import com.siit.recipeapp.ui.map.RecipeMapPreviewData.Place;
 import com.siit.recipeapp.ui.recipe.RecipeDetailFragment;
 import com.siit.recipeapp.domain.service.ReportService;
-import com.siit.recipeapp.data.model.report.ReportTarget;
 import com.siit.recipeapp.ui.report.ReportUi;
 
 import java.util.ArrayList;
@@ -159,13 +158,6 @@ public class RecipeMapFragment extends Fragment {
         render();
         ReportService reportService = ReportUi.serviceIfConfigured(requireContext());
         if (reportService != null) {
-            stopPancakesPhotoModeration = reportService.observeRemovedRecipePhotos("pancakes", (removed, available) -> {
-                boolean hidden = removed.contains(ReportTarget.PANCAKES_PHOTO_ID);
-                if (getView() == view && pancakesPhotoRemoved != hidden) {
-                    pancakesPhotoRemoved = hidden;
-                    render();
-                }
-            });
             stopModerationListener = reportService.observeRemovedRecipeIds(ids -> {
                 if (getView() != view) return;
 
@@ -177,8 +169,6 @@ public class RecipeMapFragment extends Fragment {
 
     private Set<String> removedRecipes = Set.of();
     private Runnable stopModerationListener;
-    private Runnable stopPancakesPhotoModeration;
-    private boolean pancakesPhotoRemoved;
 
     private void render() {
         if (screen == null) {
@@ -376,7 +366,7 @@ public class RecipeMapFragment extends Fragment {
 
         ImageView photo = card.findViewById(R.id.iv_map_recipe);
 
-        if (entry.recipe.photo == 0 || (pancakesPhotoRemoved && "pancakes".equals(entry.recipe.id))) {
+        if (entry.recipe.photo == 0) {
             photo.setImageResource(R.drawable.ic_nav_recipes);
             photo.setImageTintList(
                     ColorStateList.valueOf(color(R.color.app_text_secondary)));
@@ -776,10 +766,6 @@ public class RecipeMapFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
-        if (stopPancakesPhotoModeration != null) {
-            stopPancakesPhotoModeration.run();
-            stopPancakesPhotoModeration = null;
-        }
         if (stopModerationListener != null) {
             stopModerationListener.run();
             stopModerationListener = null;

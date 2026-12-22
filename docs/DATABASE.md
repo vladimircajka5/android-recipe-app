@@ -299,12 +299,8 @@ the report flow. Seed legacy recipe targets through the Firestore console.
   fields `type` (`RECIPE`, `COMMENT`, or `PHOTO`), `title`, `content`, `imageKey`,
   and `removedByReportId`. Leave `removedByReportId` empty when adding a target.
   For reports started on a recipe screen, use that recipe's ID as the Firestore
-  document ID. The current preview recipes use `pancakes`, `pasta`, and `rice`.
-  Set `imageKey` to an empty string for no image, or to `pancakes` for the
-  existing bundled pancakes image.
-  The bundled Pancakes photo can also be reported by itself using the existing
-  seeded Pancakes recipe target. Removing that photo hides the cover and keeps
-  the sample recipe available.
+  document ID. Use an empty `imageKey` for no image, or the preview recipe ID
+  to display its bundled cover in the report snapshot.
 - `contentReports/{reportId}` stores the reporter, reason, server timestamp,
   status, and a snapshot of the original content for review.
 - Feedback reports read their target directly from
@@ -324,7 +320,7 @@ the report flow. Seed legacy recipe targets through the Firestore console.
   thread. Removing a reported photo detaches only that photo and records its ID
   to guard against stale edits. Existing reports retain their snapshots.
   Supabase retains the photo files after admin removal.
-- Main and additional photos on saved recipes open the report form directly.
+- Main and additional photos on synced recipes open the report form directly.
   A recipe photo report validates the HTTPS URL against the synced recipe.
   Moderators hide the selected photo using a marker under
   `recipes/{recipeId}/removedPhotos/{targetId}`. The target ID includes the slot
