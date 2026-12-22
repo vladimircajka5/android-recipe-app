@@ -17,7 +17,6 @@ import com.google.firebase.firestore.FirebaseFirestoreException;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.siit.recipeapp.MainActivity;
 import com.siit.recipeapp.R;
-import com.siit.recipeapp.data.local.LocalCommentPhotos;
 import com.siit.recipeapp.data.model.recipe.RecipeComment;
 import com.siit.recipeapp.data.model.report.ReportTarget;
 import com.siit.recipeapp.data.remote.UserDataSession;
@@ -45,13 +44,11 @@ final class RecipeDiscussion implements CommentAdapter.Actions {
     private final MainActivity activity;
     private final FirebaseCommentRepository repository;
     private final CommentAdapter adapter;
-    private final LocalCommentPhotos photos;
     private final String ownerId;
     private final RecyclerView list;
     private final TextView message;
     private final Spinner sort;
     private List<RecipeComment> comments = Collections.emptyList();
-    private Map<String, List<Uri>> photosByComment = Collections.emptyMap();
     private ListenerRegistration listener;
     private AlertDialog deletionDialog;
     private boolean loaded;
@@ -63,7 +60,6 @@ final class RecipeDiscussion implements CommentAdapter.Actions {
         activity = (MainActivity) fragment.requireActivity();
         ownerId = UserDataSession.currentOwnerId(activity);
         repository = ownerId == null ? null : new FirebaseCommentRepository(recipeId, ownerId);
-        photos = ownerId == null ? null : new LocalCommentPhotos(activity, ownerId, recipeId);
         adapter = new CommentAdapter(ownerId, this);
         list = root.findViewById(R.id.recipe_comment_list);
         message = root.findViewById(R.id.recipe_discussion_empty);
@@ -73,8 +69,6 @@ final class RecipeDiscussion implements CommentAdapter.Actions {
     void start() {
         list.setLayoutManager(new LinearLayoutManager(activity));
         list.setAdapter(adapter);
-        fragment.getChildFragmentManager().setFragmentResultListener(RecipeFeedbackDialogFragment.COMMENT_SAVED,
-                fragment.getViewLifecycleOwner(), (key, result) -> loadCommentPhotos());
         root.findViewById(R.id.recipe_add_comment).setOnClickListener(view -> openEditor(null, false));
         sort.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
@@ -101,7 +95,6 @@ final class RecipeDiscussion implements CommentAdapter.Actions {
                 comments = updated;
                 loaded = true;
                 render();
-                loadCommentPhotos();
             }
 
             @Override
@@ -114,35 +107,6 @@ final class RecipeDiscussion implements CommentAdapter.Actions {
                 message.setText(R.string.recipe_discussion_load_failed);
                 message.setVisibility(View.VISIBLE);
             }
-        });
-    }
-
-    private void loadCommentPhotos() {
-        if (photos == null || !loaded) {
-            return;
-        }
-        List<RecipeComment> snapshot = comments;
-        LocalCommentPhotos.runOnIo(() -> {
-            Map<String, List<Uri>> updated = new HashMap<>();
-            for (RecipeComment comment : snapshot) {
-                if (!comment.authorId.equals(ownerId)) {
-                    continue;
-                }
-                List<Uri> attachments = photos.loadPhotos(comment.id);
-                if (!attachments.isEmpty()) {
-                    updated.put(comment.id, attachments);
-                }
-            }
-            activity.runOnUiThread(() -> {
-                if (fragment.getView() != root || !loaded || comments != snapshot) {
-                    return;
-                }
-                if (photosByComment.equals(updated)) {
-                    return;
-                }
-                photosByComment = updated;
-                render();
-            });
         });
     }
 
@@ -179,9 +143,6 @@ final class RecipeDiscussion implements CommentAdapter.Actions {
             RecipeComment comment = siblings.get(i);
             List<Uri> attachments = SupabaseCommentPhotos.downloadUris(comment.authorId, recipeId,
                     comment.id, comment.photoIds);
-            if (attachments.isEmpty()) {
-                attachments = photosByComment.getOrDefault(comment.id, Collections.emptyList());
-            }
             pending.push(new CommentAdapter.Row(comment, depth, attachments));
         }
     }
@@ -230,7 +191,7 @@ final class RecipeDiscussion implements CommentAdapter.Actions {
                         List<String> removed = subtreeIds(comment.id);
                         List<RecipeComment> snapshot = comments;
                         repository.delete(comment.id).addOnSuccessListener(result ->
-                                LocalCommentPhotos.runOnIo(() -> removePhotos(removed, snapshot))).addOnFailureListener(error -> {
+                                SupabaseCommentPhotos.runOnIo(() -> removePhotos(removed, snapshot))).addOnFailureListener(error -> {
                             Log.w(TAG, "Could not delete recipe comment", error);
                             if (fragment.getView() == root) {
                                 Toast.makeText(activity, R.string.recipe_comment_delete_failed, Toast.LENGTH_SHORT).show();
@@ -243,9 +204,6 @@ final class RecipeDiscussion implements CommentAdapter.Actions {
     }
 
     private void removePhotos(List<String> removed, List<RecipeComment> snapshot) {
-        if (photos != null) {
-            removed.forEach(photos::remove);
-        }
         if (!SupabaseCommentPhotos.isConfigured()) {
             return;
         }
@@ -260,7 +218,7 @@ final class RecipeDiscussion implements CommentAdapter.Actions {
                 }
             }
         } catch (Exception error) {
-            Log.w(TAG, "Could not clean up shared comment photos", error);
+            Log.w(TAG, "Could not clean up comment photos", error);
         }
     }
 

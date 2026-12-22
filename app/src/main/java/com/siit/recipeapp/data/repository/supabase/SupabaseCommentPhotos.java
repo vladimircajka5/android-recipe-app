@@ -26,15 +26,23 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 public final class SupabaseCommentPhotos {
+    public static final int MAX_PHOTOS = 5;
+
+    private static final Executor IO = Executors.newSingleThreadExecutor();
     private static final String BUCKET = "comment-photos";
     private static final String OBJECTS = "/storage/v1/object";
     private static final long MAX_BYTES = 15_000_000L;
 
     private SupabaseCommentPhotos() {}
+
+    public static void runOnIo(Runnable action) {
+        IO.execute(action);
+    }
 
     public static boolean isConfigured() {
         return BuildConfig.SUPABASE_URL.matches("https://[a-z0-9-]+\\.supabase\\.co")

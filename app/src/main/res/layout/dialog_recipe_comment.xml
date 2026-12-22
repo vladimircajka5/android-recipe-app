@@ -35,6 +35,15 @@
             android:layout_marginTop="12dp"
             android:text="@string/recipe_comment_attach_photo" />
 
+        <TextView
+            android:id="@+id/recipe_comment_photo_storage_notice"
+            style="@style/AppTextSecondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/recipe_comment_photo_storage_unavailable"
+            android:visibility="gone" />
+
         <HorizontalScrollView
             android:id="@+id/recipe_comment_draft_scroll"
             android:layout_width="match_parent"

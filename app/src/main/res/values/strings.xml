@@ -706,8 +706,7 @@
     <string name="recipe_comment_attach_photo">Attach photos</string>
     <string name="recipe_comment_remove_photo">Remove</string>
     <string name="recipe_comment_photo_upload_failed">Could not upload your photos. Check the connection and photo access, then try again.</string>
-    <string name="recipe_comment_photo_copy_failed">Could not attach a photo. Each photo must be 15 MB or smaller.</string>
-    <string name="recipe_comment_photo_commit_failed">Comment saved, but the photos could not be kept on this device. Try saving again.</string>
+    <string name="recipe_comment_photo_storage_unavailable">Photo attachments are unavailable in this build.</string>
     <string name="recipe_comment_post">Post comment</string>
     <string name="recipe_comment_photo_description">Photo attached to comment</string>
     <string name="recipe_comment_reply">Reply</string>

@@ -68,7 +68,7 @@ public final class FirebaseCommentRepository {
                 if (item instanceof String && SupabaseCommentPhotos.isPhotoId((String) item)) {
                     ids.add((String) item);
                 }
-                if (ids.size() == 5) {
+                if (ids.size() == SupabaseCommentPhotos.MAX_PHOTOS) {
                     break;
                 }
             }

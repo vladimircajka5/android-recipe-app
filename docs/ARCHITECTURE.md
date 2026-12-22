@@ -41,7 +41,8 @@ Packages are created as features are implemented.
 - Room/SQLite is the relational offline store for personal pantry and shopping data.
 - Firestore is reserved for shared online data and synchronization.
 - Local changes are marked with SyncState.PENDING; remote synchronization can process those records when connectivity is available.
-- User-selected images are copied into app-internal storage and referenced by local URI. They are intentionally device-local because Firebase Storage is not available.
+- Comment photos are uploaded to a private Supabase Storage bucket. Firestore stores their photo IDs.
+- Device-local profile images use app-internal storage and local URIs.
 - Recipe videos are represented by validated YouTube links rather than uploaded files.
 - Firestore synchronization writes pending pantry and shopping changes under the signed-in user's document and merges remote records using updatedAt.
 - Firebase Storage is not used. The Google Services Gradle plugin is applied only when a local google-services.json file is present.
