@@ -3,6 +3,7 @@ package com.siit.recipeapp.data.repository.firebase;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.Source;
+import com.google.firebase.firestore.FieldValue;
 
 import com.siit.recipeapp.data.model.catalog.Allergen;
 import com.siit.recipeapp.data.model.catalog.DietType;
@@ -149,9 +150,10 @@ public final class FirebaseCatalogRepository implements CatalogRepository {
                     List<T> entries = new ArrayList<>();
 
                     try {
-                        for (DocumentSnapshot document :
-                                snapshot.getDocuments()) {
-
+                        for (DocumentSnapshot document : snapshot.getDocuments()) {
+                            if (document.contains("archivedAt")) {
+                                continue;
+                            }
                             entries.add(mapper.create(
                                     document.getId(),
                                     document.getString("name"),
@@ -202,20 +204,124 @@ public final class FirebaseCatalogRepository implements CatalogRepository {
                 .addOnFailureListener(callback::onError);
     }
 
-    private void delete(
-            String collection,
-            String id,
-            Callback<Void> callback) {
+    private void delete(String collection, String id, Callback<Void> callback) {
 
         if (!validId(id)) {
-            callback.onError(new IllegalArgumentException(
-                    "Invalid catalog entry ID."));
+            callback.onError(new IllegalArgumentException("Invalid catalog entry ID."));
             return;
         }
 
+        firestore.collection("recipes")
+                .whereEqualTo("deleted", false)
+                .get(Source.SERVER)
+                .addOnSuccessListener(snapshot -> {
+
+                    for (DocumentSnapshot recipe : snapshot.getDocuments()) {
+                        Object details = recipe.get("details");
+
+                        if (!(details instanceof Map)) {
+                            callback.onError(new IllegalStateException("Unable to verify recipe details."));
+                            return;
+                        }
+                        if (isEntryUsed(collection, id, (Map<?, ?>) details)) {
+                            callback.onError(new CatalogRepository.EntryInUseException());
+                            return;
+                        }
+                    }
+                    archiveEntry(collection, id, callback);
+                })
+                .addOnFailureListener(callback::onError);
+    }
+
+    private boolean isEntryUsed(
+            String collection,
+            String id,
+            Map<?, ?> details) {
+
+        switch (collection) {
+
+            case "mealTypes":
+                return matchesCatalogId(
+                        details.get("mealType"), id);
+
+            case "dishTypes":
+                return matchesCatalogId(
+                        details.get("dishType"), id);
+
+            case "dietTypes":
+                return matchesCatalogId(
+                        details.get("dietType"), id);
+
+            case "allergens":
+                return containsAllergen(
+                        details.get("allergens"), id);
+
+            case "ingredientCategories":
+                return containsIngredientCategory(
+                        details.get("ingredients"), id);
+
+            default:
+                return true;
+        }
+    }
+
+    private boolean matchesCatalogId(
+            Object value,
+            String id) {
+
+        if (!(value instanceof Map)) {
+            return false;
+        }
+
+        Map<?, ?> entry = (Map<?, ?>) value;
+
+        return id.equals(entry.get("id"));
+    }
+
+    private boolean containsAllergen(
+            Object value,
+            String id) {
+
+        if (!(value instanceof List)) {
+            return false;
+        }
+
+        for (Object allergen : (List<?>) value) {
+
+            if (matchesCatalogId(allergen, id)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private boolean containsIngredientCategory(Object value, String id) {
+        if (!(value instanceof List)) {
+            return false;
+        }
+
+        for (Object item : (List<?>) value) {
+            if (!(item instanceof Map)) {
+                continue;
+            }
+            Map<?, ?> recipeIngredient = (Map<?, ?>) item;
+            Object ingredient = recipeIngredient.get("ingredient");
+            if (!(ingredient instanceof Map)) {
+                continue;
+            }
+            Map<?, ?> ingredientData = (Map<?, ?>) ingredient;
+            if (id.equals(ingredientData.get("categoryId"))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void archiveEntry(String collection, String id, Callback<Void> callback) {
         firestore.collection(collection)
                 .document(id)
-                .delete()
+                .update("archivedAt", FieldValue.serverTimestamp())
                 .addOnSuccessListener(unused -> callback.onSuccess(null))
                 .addOnFailureListener(callback::onError);
     }

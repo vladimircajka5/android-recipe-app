@@ -417,18 +417,18 @@
     <string name="admin_catalog_name_required">Enter a name.</string>
     <string name="admin_catalog_save_error">Unable to save. Check your connection and administrator access.</string>
     <string name="admin_catalog_saving">Saving…</string>
-    <string name="admin_catalog_delete">Delete entry</string>
-    <string name="admin_catalog_delete_hint">Only entries that are not in use can be deleted.</string>
-    <string name="admin_catalog_delete_title">Delete catalog entry?</string>
-    <string name="admin_catalog_delete_message">Delete “%1$s”? This action cannot be undone. Entries used by existing data cannot be deleted.</string>
+    <string name="admin_catalog_delete">Archive entry</string>
+    <string name="admin_catalog_delete_hint">Archived entries are removed from the active catalog. Entries used in active recipes cannot be archived.</string>
+    <string name="admin_catalog_delete_title">Archive catalog entry?</string>
+    <string name="admin_catalog_delete_message">Archive “%1$s”? This action cannot be undone. Entries used by existing data cannot be deleted.</string>
     <string name="admin_catalog_cancel">Cancel</string>
     <string name="admin_catalog_ok">OK</string>
-    <string name="admin_catalog_deleting">Deleting…</string>
-    <string name="admin_catalog_deleted">Entry deleted.</string>
-    <string name="admin_catalog_delete_denied">Deletion is not allowed for this entry.</string>
-    <string name="admin_catalog_delete_error">Unable to delete. Check your connection and try again.</string>
+    <string name="admin_catalog_deleting">Archiving entry…</string>
+    <string name="admin_catalog_deleted">Entry archived.</string>
+    <string name="admin_catalog_delete_denied">You do not have permission to archive this entry, or it has already been archived.</string>
+    <string name="admin_catalog_delete_error">Unable to archive this entry. Check your connection and try again.</string>
     <string name="admin_catalog_in_use_title">Entry is in use</string>
-    <string name="admin_catalog_in_use_message">This entry is used by existing data and cannot be deleted.</string>
+    <string name="admin_catalog_in_use_message">This entry is used by existing data and cannot be archived.</string>
     <string name="admin_catalog_search">Search by name</string>
     <string name="admin_catalog_no_matches">No matching entries</string>
     <string name="admin_catalog_no_matches_description">Try a different name or clear your search.</string>
@@ -442,7 +442,7 @@
     <string name="admin_catalog_description_placeholder">Add a short description</string>
     <string name="admin_catalog_create">Add entry</string>
     <string name="admin_catalog_save_changes">Save changes</string>
-    <string name="admin_catalog_delete_section">Delete entry</string>
+    <string name="admin_catalog_delete_section">Archive entry</string>
     <string name="admin_catalog_delete_unavailable">Deleting catalog entries is currently unavailable.</string>
 
     <plurals name="admin_catalog_entry_count">

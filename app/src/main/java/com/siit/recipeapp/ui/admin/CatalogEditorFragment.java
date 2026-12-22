@@ -37,7 +37,6 @@ public class CatalogEditorFragment extends Fragment {
     private static final String ARG_ID = "catalog_id";
     private static final String ARG_NAME = "catalog_name";
     private static final String ARG_DESCRIPTION = "catalog_description";
-    private static final boolean DELETE_ENABLED = false;
 
     private int catalogType;
     private String entryId;
@@ -153,9 +152,7 @@ public class CatalogEditorFragment extends Fragment {
         TextView deleteHint = view.findViewById(
                 R.id.tv_catalog_delete_hint);
 
-        deleteHint.setText(DELETE_ENABLED
-                ? R.string.admin_catalog_delete_hint
-                : R.string.admin_catalog_delete_unavailable);
+        deleteHint.setText(R.string.admin_catalog_delete_hint);
 
         TextInputEditText name = view.findViewById(R.id.et_catalog_name);
         TextInputEditText description =
@@ -298,8 +295,6 @@ public class CatalogEditorFragment extends Fragment {
     }
 
     private void confirmDelete(View view) {
-        if (!DELETE_ENABLED) { return; }
-
         if (!authorized || busy || completed || !editing
                 || !isResumed()
                 || getParentFragmentManager().isStateSaved()) {
@@ -328,8 +323,6 @@ public class CatalogEditorFragment extends Fragment {
     }
 
     private void delete(View view) {
-        if (!DELETE_ENABLED) { return; }
-
         if (!isCurrent(view) || !authorized || busy || completed || !editing) {
             return;
         }
@@ -468,7 +461,7 @@ public class CatalogEditorFragment extends Fragment {
         view.findViewById(R.id.layout_catalog_delete).setVisibility(authorized && editing
                         ? View.VISIBLE
                         : View.GONE);
-        view.findViewById(R.id.btn_catalog_delete).setEnabled(enabled && editing && DELETE_ENABLED);
+        view.findViewById(R.id.btn_catalog_delete).setEnabled(enabled && editing);
         view.findViewById(R.id.progress_catalog_editor)
                 .setVisibility(busy ? View.VISIBLE : View.GONE);
     }

@@ -174,7 +174,9 @@ public final class FirebaseCategoryProposalRepository implements CategoryProposa
                     for (DocumentSnapshot document : snapshot.getDocuments()) {
 
                         existingIds.add(document.getId());
-
+                        if (document.contains("archivedAt")) {
+                            continue;
+                        }
                         String existingName = document.getString("name");
 
                         if (existingName != null && existingName.trim()
