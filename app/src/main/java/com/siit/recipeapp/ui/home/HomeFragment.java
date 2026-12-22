@@ -1,5 +1,6 @@
 package com.siit.recipeapp.ui.home;
 
+import android.animation.ValueAnimator;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -17,6 +18,7 @@ import androidx.core.view.GravityCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.Fragment;
 
+import com.bumptech.glide.Glide;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.siit.recipeapp.MainActivity;
 import com.siit.recipeapp.R;
@@ -81,6 +83,7 @@ public class HomeFragment extends Fragment {
 
         super.onViewCreated(root, savedInstanceState);
 
+        loadHeaderAnimation(root);
         setupDrawer(root);
         ReportService reportService = ReportUi.serviceIfConfigured(requireContext());
         if (reportService != null) {
@@ -175,6 +178,15 @@ public class HomeFragment extends Fragment {
 
         renderFeed(root);
     }
+    private void loadHeaderAnimation(View root) {
+        ImageView icon = root.findViewById(R.id.iv_home_brand_icon);
+        if (ValueAnimator.areAnimatorsEnabled()) {
+            Glide.with(this).asGif().load(R.raw.animated_icon).into(icon);
+        } else {
+            Glide.with(this).asBitmap().load(R.raw.animated_icon).into(icon);
+        }
+    }
+
     private void setupDrawer(View root) {
         DrawerLayout drawer = root.findViewById(R.id.drawer_home);
         MaterialToolbar toolbar = root.findViewById(R.id.toolbar_home);
@@ -471,6 +483,8 @@ public class HomeFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        View root = requireView();
+        Glide.with(this).clear((ImageView) root.findViewById(R.id.iv_home_brand_icon));
         if (stopPancakesPhotoModeration != null) {
             stopPancakesPhotoModeration.run();
             stopPancakesPhotoModeration = null;

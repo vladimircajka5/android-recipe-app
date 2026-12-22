@@ -39,7 +39,7 @@
     <string name="profile_region">test region</string>
     <string name="profile_bio">test bio</string>
     <string name="profile_recipe_count">test count</string>
-    <string name="profile_recipes">My Recepies</string>
+    <string name="profile_recipes">My Recipes</string>
     <string name="profile_favorites">Favorites</string>
     <string name="profile_edit">Edit Profile</string>
     <string name="profile_change_password">Change Password</string>
