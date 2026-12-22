@@ -12,9 +12,13 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.recipe.Recipe;
+import com.siit.recipeapp.data.model.report.ReportTarget;
+import com.siit.recipeapp.domain.service.ReportService;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 
 public class RecipeCardAdapter
@@ -24,12 +28,15 @@ public class RecipeCardAdapter
 
     private final List<Recipe> recipes = new ArrayList<>();
     private final Consumer<Recipe> onClick;
+    private final ReportService reportService;
+    private final Set<RecipeViewHolder> observing = new HashSet<>();
 
 
     // Constructor
 
-    public RecipeCardAdapter(Consumer<Recipe> onClick) {
+    public RecipeCardAdapter(Consumer<Recipe> onClick, ReportService reportService) {
         this.onClick = onClick;
+        this.reportService = reportService;
     }
 
 
@@ -57,16 +64,51 @@ public class RecipeCardAdapter
         holder.tvTitle.setText(recipe.getTitle());
         holder.itemView.setOnClickListener(v -> onClick.accept(recipe));
 
-        String imageUrl = null;
-
-        if (recipe.getMainPhoto() != null) {
-            imageUrl = recipe.getMainPhoto().getUri();
+        stopObserving(holder);
+        String imageUrl = recipe.getMainPhoto() == null ? null : recipe.getMainPhoto().getUri();
+        Glide.with(holder.itemView).clear(holder.ivImage);
+        if (reportService == null || imageUrl == null) {
+            showPhoto(holder, imageUrl);
+            return;
         }
 
-        Glide.with(holder.itemView)
-                .load(imageUrl)
-                .centerCrop()
-                .into(holder.ivImage);
+        String targetId = ReportTarget.recipePhotoTargetId(recipe.getId(), true, imageUrl);
+        Object binding = new Object();
+        holder.photoBinding = binding;
+        observing.add(holder);
+        holder.stopPhotoListener = reportService.observeRemovedRecipePhotos(recipe.getId(), (removed, available) -> {
+            if (holder.photoBinding == binding) {
+                showPhoto(holder, removed.contains(targetId) ? null : imageUrl);
+            }
+        });
+    }
+
+    private void showPhoto(RecipeViewHolder holder, String url) {
+        Glide.with(holder.itemView).load(url).centerCrop().into(holder.ivImage);
+    }
+
+    @Override
+    public void onViewRecycled(@NonNull RecipeViewHolder holder) {
+        stopObserving(holder);
+        Glide.with(holder.itemView).clear(holder.ivImage);
+        super.onViewRecycled(holder);
+    }
+
+    @Override
+    public void onDetachedFromRecyclerView(@NonNull RecyclerView recyclerView) {
+        for (RecipeViewHolder holder : new ArrayList<>(observing)) {
+            stopObserving(holder);
+        }
+        super.onDetachedFromRecyclerView(recyclerView);
+    }
+
+    private void stopObserving(RecipeViewHolder holder) {
+        holder.photoBinding = null;
+        if (holder.stopPhotoListener != null) {
+            holder.stopPhotoListener.run();
+            holder.stopPhotoListener = null;
+        }
+        observing.remove(holder);
     }
 
     // Broj kartica
@@ -97,6 +139,8 @@ public class RecipeCardAdapter
 
         private final ImageView ivImage;
         private final TextView tvTitle;
+        private Runnable stopPhotoListener;
+        private Object photoBinding;
 
 
         // Constructor
