@@ -84,6 +84,10 @@ public final class ReportService {
     }
 
     public Runnable observeRemovedRecipeIds(Consumer<Set<String>> onChanged) {
+        return observeRemovedRecipeIds(onChanged, error -> Log.w(TAG, "Could not load removed recipes", error));
+    }
+
+    public Runnable observeRemovedRecipeIds(Consumer<Set<String>> onChanged, Consumer<Exception> onError) {
         return repository.observeTargets(new ReportRepository.Observer<List<ReportTarget>>() {
             @Override
             public void onData(List<ReportTarget> targets) {
@@ -98,7 +102,7 @@ public final class ReportService {
 
             @Override
             public void onError(Exception error) {
-                Log.w(TAG, "Could not load removed recipes", error);
+                onError.accept(error);
             }
         });
     }
