@@ -8,13 +8,6 @@ import android.widget.LinearLayout;
 
 import androidx.annotation.Nullable;
 
-import com.bumptech.glide.Glide;
-import com.bumptech.glide.RequestManager;
-import com.bumptech.glide.load.model.GlideUrl;
-import com.bumptech.glide.load.model.LazyHeaders;
-import com.google.firebase.auth.FirebaseUser;
-import com.siit.recipeapp.BuildConfig;
-import com.siit.recipeapp.data.repository.supabase.SupabaseCommentPhotos;
 import com.siit.recipeapp.R;
 
 import java.util.List;
@@ -23,10 +16,11 @@ import java.util.function.Consumer;
 final class CommentPhotoStrip {
     private CommentPhotoStrip() {}
 
-    static void show(View scroll, LinearLayout strip, List<Uri> photos, @Nullable Consumer<Uri> onRemove) {
+    static void show(View scroll, LinearLayout strip, List<Uri> photos,
+                     @Nullable Consumer<Uri> onRemove, @Nullable Consumer<Uri> onPreview) {
         for (int i = 0; i < strip.getChildCount(); i++) {
             ImageView image = strip.getChildAt(i).findViewById(R.id.comment_photo_image);
-            Glide.with(strip).clear(image);
+            CommentPhotoLoader.clear(image);
         }
         strip.removeAllViews();
         scroll.setVisibility(photos.isEmpty() ? View.GONE : View.VISIBLE);
@@ -41,32 +35,12 @@ final class CommentPhotoStrip {
                 remove.setOnClickListener(view -> onRemove.accept(uri));
             }
             strip.addView(item);
-            if (SupabaseCommentPhotos.isDownload(uri)) {
-                loadSharedPhoto(strip, item, image, uri);
-            } else {
-                Glide.with(strip).load(uri).into(image);
+            CommentPhotoLoader.load(image, uri);
+            if (onPreview != null) {
+                image.setContentDescription(strip.getContext().getString(R.string.recipe_comment_photo_preview));
+                image.setOnClickListener(view -> onPreview.accept(uri));
             }
         }
-    }
-
-    private static void loadSharedPhoto(LinearLayout strip, View item, ImageView image, Uri uri) {
-        FirebaseUser user = SupabaseCommentPhotos.verifiedUser();
-        if (user == null) {
-            return;
-        }
-        RequestManager images = Glide.with(strip);
-        user.getIdToken(false).addOnSuccessListener(result -> {
-            FirebaseUser active = SupabaseCommentPhotos.verifiedUser();
-            if (item.getParent() != strip
-                    || active == null || !user.getUid().equals(active.getUid()) || result.getToken() == null) {
-                return;
-            }
-            LazyHeaders headers = new LazyHeaders.Builder()
-                    .addHeader("Authorization", "Bearer " + result.getToken())
-                    .addHeader("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY)
-                    .build();
-            images.load(new GlideUrl(uri.toString(), headers)).into(image);
-        });
     }
 
     static void setRemoveEnabled(LinearLayout strip, boolean enabled) {

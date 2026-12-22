@@ -177,7 +177,7 @@ public final class RecipeFeedbackDialogFragment extends DialogFragment {
         CommentPhotoStrip.show(scroll, strip, selectedPhotos, uri -> {
             selectedPhotos.remove(uri);
             renderPhotos(dialog);
-        });
+        }, null);
         updatePhotoControls(dialog, saveModel.status().getValue() == CommentViewModel.Status.SAVING);
     }
 

@@ -306,6 +306,14 @@ service cloud.firestore {
 
       // Brisanje se evidentira umesto fizickog uklanjanja
       allow delete: if false;
+
+      match /removedPhotos/{targetId} {
+        allow read: if true;
+        allow create: if isAdmin()
+          && request.resource.data.keys().hasOnly(['reportId'])
+          && request.resource.data.reportId is string
+          && validRecipePhotoRemoval(recipeId, targetId, request.resource.data.reportId);
+      }
     }
 
 
@@ -349,6 +357,14 @@ service cloud.firestore {
       return /databases/$(database)/documents/reportTargets/$(targetId);
     }
 
+    function feedbackCommentPath(recipeId, commentId) {
+      return /databases/$(database)/documents/recipeFeedback/$(recipeId)/comments/$(commentId);
+    }
+
+    function feedbackPhotoId(id) {
+      return id is string && id.matches('[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}');
+    }
+
     function validReportReason(reason) {
       return reason is string && reason.size() <= 1000 && reason.matches('(?s).*\\S.*');
     }
@@ -363,6 +379,71 @@ service cloud.firestore {
         && data.targetImageKey == target.imageKey;
     }
 
+    function matchesFeedbackReport(data) {
+      let parts = data.targetId.split('~');
+      let comment = get(feedbackCommentPath(parts[1], parts[2])).data;
+      return comment.deleted == false
+        && data.targetTitle == comment.authorName && data.targetContent == comment.body
+        && ((parts[0] == 'comment' && data.targetType == 'COMMENT' && data.targetImageKey == '')
+          || (parts[0] == 'photo' && data.targetType == 'PHOTO' && feedbackPhotoId(parts[3])
+            && parts[3] in comment.get('photoIds', [])
+            && data.targetImageKey == comment.authorId + '/' + parts[1] + '/' + parts[2] + '/' + parts[3]));
+    }
+
+    function isRecipePhotoTarget(id) {
+      return id.matches('recipe-photo~[A-Za-z0-9_-]{1,128}~(main|extra)~[a-f0-9]{64}');
+    }
+
+    function recipePhotoRemovalPath(recipeId, targetId) {
+      return /databases/$(database)/documents/recipes/$(recipeId)/removedPhotos/$(targetId);
+    }
+
+    function matchesRecipePhoto(recipe, slot, index, uri) {
+      let details = recipe.details;
+      return (slot == 'main' && index == -1 && details.mainPhoto.uri == uri)
+        || (slot == 'extra' && index is int && index >= 0
+          && index < details.additionalPhotos.size() && details.additionalPhotos[index].uri == uri);
+    }
+
+    function matchesRecipePhotoReport(data) {
+      let parts = data.targetId.split('~');
+      let recipe = get(/databases/$(database)/documents/recipes/$(parts[1])).data;
+      return recipe.deleted == false && data.targetType == 'PHOTO'
+        && data.targetTitle == recipe.title
+        && data.targetContent == (recipe.description == null ? '' : recipe.description)
+        && data.targetImageKey is string && data.targetImageKey.matches('https://[^/ ]+.*')
+        && hashing.sha256(data.targetImageKey).toHexString().lower() == parts[3]
+        && matchesRecipePhoto(recipe, parts[2], data.targetPhotoIndex, data.targetImageKey)
+        && !exists(recipePhotoRemovalPath(parts[1], data.targetId));
+    }
+
+    function matchesPancakesPhotoReport(data) {
+      let target = get(reportTargetPath('pancakes')).data;
+      return !('targetPhotoIndex' in data)
+        && target.type == 'RECIPE' && target.removedByReportId == ''
+        && data.targetType == 'PHOTO' && data.targetImageKey == 'pancakes'
+        && data.targetTitle == target.title && data.targetContent == target.content
+        && !exists(recipePhotoRemovalPath('pancakes', data.targetId));
+    }
+
+    function validRecipePhotoRemoval(recipeId, targetId, reportId) {
+      let report = get(reportPath(reportId)).data;
+      return ((isRecipePhotoTarget(targetId) && targetId.split('~')[1] == recipeId)
+          || (targetId == 'sample-photo~pancakes' && recipeId == 'pancakes'))
+        && report.targetId == targetId && report.targetType == 'PHOTO' && report.status == 'ACCEPTED';
+    }
+
+    function validReportTarget(data) {
+      return data.targetId is string
+        && ((isRecipePhotoTarget(data.targetId) && matchesRecipePhotoReport(data))
+          || (data.targetId == 'sample-photo~pancakes' && matchesPancakesPhotoReport(data))
+          || (!('targetPhotoIndex' in data) && data.targetId.matches('[a-zA-Z0-9_-]+') && matchesReportTarget(data))
+          || (!('targetPhotoIndex' in data)
+            && (data.targetId.matches('comment~[A-Za-z0-9_-]{1,128}~[A-Za-z0-9_-]{1,128}')
+            || data.targetId.matches('photo~[A-Za-z0-9_-]{1,128}~[A-Za-z0-9_-]{1,128}~[a-f0-9-]{36}'))
+            && matchesFeedbackReport(data)));
+    }
+
     // Odluka ili povlacenje brise evidenciju aktivne prijave u istoj transakciji
     function pendingIsReleased(data, reportId) {
       let path = pendingReportPath(data.reporterId, data.targetId);
@@ -373,11 +454,10 @@ service cloud.firestore {
     function validReportSubmission(data, reportId) {
       return verifiedReporter()
         && data.keys().hasOnly(['reporterId', 'reporterName', 'targetId', 'targetType',
-              'targetTitle', 'targetContent', 'targetImageKey', 'reason', 'status', 'submittedAt'])
+              'targetTitle', 'targetContent', 'targetImageKey', 'targetPhotoIndex', 'reason', 'status', 'submittedAt'])
         && data.reporterId == request.auth.uid
         && data.reporterName == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.username
-        && data.targetId is string && data.targetId.matches('[a-zA-Z0-9_-]+')
-        && matchesReportTarget(data)
+        && validReportTarget(data)
         && validReportReason(data.reason)
         && data.status == "NEW" && data.submittedAt == request.time
         && !exists(pendingReportPath(data.reporterId, data.targetId))
@@ -416,18 +496,14 @@ service cloud.firestore {
           && body.matches('(?s).*[^\\s].*');
       }
 
-      function validPhotoId(id) {
-        return id is string && id.matches('[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}');
-      }
-
       function validPhotoIds(data) {
         let ids = data.get('photoIds', []);
         return ids is list && ids.size() <= 5 && ids.toSet().size() == ids.size()
-          && (ids.size() < 1 || validPhotoId(ids[0]))
-          && (ids.size() < 2 || validPhotoId(ids[1]))
-          && (ids.size() < 3 || validPhotoId(ids[2]))
-          && (ids.size() < 4 || validPhotoId(ids[3]))
-          && (ids.size() < 5 || validPhotoId(ids[4]));
+          && (ids.size() < 1 || feedbackPhotoId(ids[0]))
+          && (ids.size() < 2 || feedbackPhotoId(ids[1]))
+          && (ids.size() < 3 || feedbackPhotoId(ids[2]))
+          && (ids.size() < 4 || feedbackPhotoId(ids[3]))
+          && (ids.size() < 5 || feedbackPhotoId(ids[4]));
       }
 
       function validParent(parentId) {
@@ -436,7 +512,30 @@ service cloud.firestore {
             && get(/databases/$(database)/documents/recipeFeedback/$(recipeId)/comments/$(parentId)).data.deleted == false));
       }
 
-      allow read: if verified();
+      function removesReportedPhoto(before, after, targetId) {
+        let parts = targetId.split('~');
+        let photoId = parts[3];
+        let oldPhotos = before.get('photoIds', []);
+        return parts[0] == 'photo' && parts[1] == recipeId && parts[2] == commentId
+          && photoId in oldPhotos
+          && after.diff(before).affectedKeys()
+            .hasOnly(['photoIds', 'moderatedPhotoIds', 'moderationReportId', 'updatedAt'])
+          && after.photoIds == oldPhotos.removeAll([photoId])
+          && after.moderatedPhotoIds == before.get('moderatedPhotoIds', []).concat([photoId]);
+      }
+
+      function removesReportedFeedback(before, after) {
+        let report = get(reportPath(after.moderationReportId)).data;
+        return report.status == 'ACCEPTED'
+          && ((report.targetType == 'COMMENT' && report.targetId == 'comment~' + recipeId + '~' + commentId
+            && after.diff(before).affectedKeys()
+              .hasOnly(['body', 'deleted', 'photoIds', 'moderationReportId', 'updatedAt'])
+            && after.deleted == true && after.body == '' && after.get('photoIds', []) == [])
+          || (report.targetType == 'PHOTO' && report.targetId.matches('photo~[^~]+~[^~]+~[^~]+')
+            && removesReportedPhoto(before, after, report.targetId)));
+      }
+
+      allow read: if verified() || isAdmin();
 
       allow create: if verified()
         && request.resource.data.keys().hasOnly(['authorId', 'authorName', 'parentId', 'body', 'deleted', 'createdAt', 'updatedAt', 'photoIds'])
@@ -453,10 +552,17 @@ service cloud.firestore {
         && resource.data.deleted == false
         && request.resource.data.updatedAt == request.time
         && ((request.resource.data.diff(resource.data).affectedKeys().hasOnly(['body', 'photoIds', 'updatedAt'])
-            && validBody(request.resource.data.body) && validPhotoIds(request.resource.data))
+            && validBody(request.resource.data.body) && validPhotoIds(request.resource.data)
+            && !request.resource.data.get('photoIds', []).hasAny(resource.data.get('moderatedPhotoIds', [])))
           || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['body', 'deleted', 'photoIds', 'updatedAt'])
             && request.resource.data.deleted == true && request.resource.data.body == ''
             && request.resource.data.get('photoIds', []) == []));
+
+      allow update: if isAdmin() && resource.data.deleted == false
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.get('moderationReportId', '') is string
+        && request.resource.data.get('moderationReportId', '') != ''
+        && removesReportedFeedback(resource.data, request.resource.data);
     }
 
     match /contentReports/{reportId} {

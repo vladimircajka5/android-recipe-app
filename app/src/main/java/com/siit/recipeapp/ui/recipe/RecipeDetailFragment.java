@@ -4,7 +4,10 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
 import android.widget.ImageView;
 import android.widget.RatingBar;
 import android.widget.TextView;
@@ -22,6 +25,8 @@ import com.google.firebase.firestore.ListenerRegistration;
 import com.siit.recipeapp.MainActivity;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.catalog.Allergen;
+import com.siit.recipeapp.data.model.media.MediaAsset;
+import com.siit.recipeapp.data.model.report.ReportTarget;
 import com.siit.recipeapp.data.model.recipe.Recipe;
 import com.siit.recipeapp.data.model.recipe.RecipeIngredient;
 import com.siit.recipeapp.data.model.recipe.RecipeStep;
@@ -39,12 +44,14 @@ import com.siit.recipeapp.ui.shopping.RecipeIngredientsToListFragment;
 import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 public class RecipeDetailFragment extends Fragment {
     private static final String RATING_LOG_TAG = "RecipeRatings";
     private static final String ARG_PREVIEW_ID = "preview_recipe_id";
     private static final String ARG_SAVED_ID = "saved_recipe_id";
     private Runnable stopModerationListener;
+    private Runnable stopPhotoModeration;
     private ListenerRegistration ratingListener;
     private int ownStars;
     private AlertDialog ratingConfirmation;
@@ -113,7 +120,7 @@ public class RecipeDetailFragment extends Fragment {
             View root, MaterialToolbar toolbar, RecipeSearchPreviewData.Recipe recipe) {
         setupRecipeMenu(toolbar, recipe.id);
         setupFeedback(root, recipe.id);
-        showPhoto(root, recipe);
+        setupPreviewPhoto(root, recipe);
         text(root, R.id.tv_recipe_detail_name).setText(recipe.title);
         text(root, R.id.tv_recipe_detail_author).setText(R.string.search_sample_author);
         text(root, R.id.tv_recipe_detail_duration).setText(getString(
@@ -130,7 +137,9 @@ public class RecipeDetailFragment extends Fragment {
         ReportService reportService = ReportUi.serviceIfConfigured(requireContext());
         if (reportService != null) {
             stopModerationListener = reportService.observeRemovedRecipeIds(ids -> {
-                if (getView() != root) return;
+                if (getView() != root) {
+                    return;
+                }
 
                 boolean removed = ids.contains(recipe.id);
                 root.findViewById(R.id.recipe_detail_scroll).setVisibility(removed ? View.GONE : View.VISIBLE);
@@ -185,11 +194,15 @@ public class RecipeDetailFragment extends Fragment {
     }
 
     private void bindSavedRecipe(View root, Recipe recipe) {
-        ImageView photo = root.findViewById(R.id.iv_recipe_detail_photo);
-        if (recipe.getMainPhoto() == null) {
-            photo.setVisibility(View.GONE);
+        ReportService reports = ReportUi.serviceIfConfigured(requireContext());
+        if (reports == null) {
+            bindSavedPhotos(root, recipe, Set.of(), false);
         } else {
-            Glide.with(this).load(recipe.getMainPhoto().getUri()).into(photo);
+            stopPhotoModeration = reports.observeRemovedRecipePhotos(recipe.getId(), (removed, available) -> {
+                if (getView() == root) {
+                    bindSavedPhotos(root, recipe, removed, available);
+                }
+            });
         }
 
         text(root, R.id.tv_recipe_detail_name).setText(recipe.getTitle());
@@ -232,6 +245,51 @@ public class RecipeDetailFragment extends Fragment {
         text(root, R.id.tv_recipe_detail_steps_preview).setText(String.join("\n\n", steps));
     }
 
+    private void bindSavedPhotos(View root, Recipe recipe, Set<String> removed, boolean reportable) {
+        View main = root.findViewById(R.id.recipe_detail_main_photo);
+        bindSavedPhoto(main, recipe.getId(), recipe.getMainPhoto(), true, removed, reportable);
+
+        LinearLayout gallery = root.findViewById(R.id.recipe_detail_additional_photos);
+        for (int index = 0; index < gallery.getChildCount(); index++) {
+            ImageView image = gallery.getChildAt(index).findViewById(R.id.recipe_reportable_photo_image);
+            Glide.with(this).clear(image);
+        }
+        gallery.removeAllViews();
+        LayoutInflater inflater = LayoutInflater.from(root.getContext());
+        float density = root.getResources().getDisplayMetrics().density;
+        for (MediaAsset photo : recipe.getAdditionalPhotos()) {
+            View item = inflater.inflate(R.layout.item_recipe_reportable_photo, gallery, false);
+            if (bindSavedPhoto(item, recipe.getId(), photo, false, removed, reportable)) {
+                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                        Math.round(224 * density), ViewGroup.LayoutParams.WRAP_CONTENT);
+                params.setMarginEnd(Math.round(8 * density));
+                gallery.addView(item, params);
+            }
+        }
+        root.findViewById(R.id.recipe_detail_gallery).setVisibility(
+                gallery.getChildCount() == 0 ? View.GONE : View.VISIBLE);
+    }
+
+    private boolean bindSavedPhoto(View item, String recipeId, @Nullable MediaAsset photo,
+                                   boolean main, Set<String> removed, boolean reportable) {
+        ImageView image = item.findViewById(R.id.recipe_reportable_photo_image);
+        String url = photo == null ? null : photo.getUri();
+        String targetId = url != null && url.startsWith("https://")
+                ? ReportTarget.recipePhotoTargetId(recipeId, main, url) : null;
+        if (url == null || (targetId != null && removed.contains(targetId))) {
+            Glide.with(this).clear(image);
+            item.setVisibility(View.GONE);
+            return false;
+        }
+        item.setVisibility(View.VISIBLE);
+        Glide.with(this).load(url).into(image);
+        View flag = item.findViewById(R.id.recipe_reportable_photo_flag);
+        flag.setVisibility(reportable && targetId != null ? View.VISIBLE : View.GONE);
+        flag.setOnClickListener(view -> ((MainActivity) requireActivity())
+                .openProtectedFragment(ReportFormFragment.newForTarget(targetId)));
+        return true;
+    }
+
     private void setupFeedback(View root, String recipeId) {
         setupRatings(root, recipeId);
         root.findViewById(R.id.recipe_add_comment).setEnabled(true);
@@ -251,12 +309,16 @@ public class RecipeDetailFragment extends Fragment {
         stars.setSaveEnabled(false);
         stars.setEnabled(true);
         stars.setOnRatingBarChangeListener((bar, rating, fromUser) -> {
-            if (!fromUser) return;
+            if (!fromUser) {
+                return;
+            }
             if (!activity.requireVerifiedSession() || repository == null || rating < 1) {
                 bar.setRating(ownStars);
                 return;
             }
-            if (rating == ownStars) return;
+            if (rating == ownStars) {
+                return;
+            }
             bar.setRating(ownStars);
             confirmRating(root, bar, repository, (int) rating);
         });
@@ -274,16 +336,22 @@ public class RecipeDetailFragment extends Fragment {
         ratingListener = repository.observe(new FirebaseRatingRepository.Observer() {
             @Override
             public void onRatingsChanged(double average, int count, int savedStars) {
-                if (getView() != root) return;
+                if (getView() != root) {
+                    return;
+                }
                 ownStars = savedStars;
-                if (stars.isEnabled()) stars.setRating(savedStars);
+                if (stars.isEnabled()) {
+                    stars.setRating(savedStars);
+                }
                 summary.setText(count == 0 ? getString(R.string.recipe_rating_empty)
                         : getResources().getQuantityString(R.plurals.recipe_rating_summary, count, average, count));
             }
 
             @Override
             public void onError() {
-                if (getView() != root) return;
+                if (getView() != root) {
+                    return;
+                }
                 ratingListener = null;
                 summary.setText(R.string.recipe_rating_load_failed);
             }
@@ -291,14 +359,18 @@ public class RecipeDetailFragment extends Fragment {
     }
 
     private void confirmRating(View root, RatingBar stars, FirebaseRatingRepository repository, int rating) {
-        if (ratingConfirmation != null) return;
+        if (ratingConfirmation != null) {
+            return;
+        }
 
         ratingConfirmation = new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.recipe_rating_confirm_title)
                 .setMessage(getResources().getQuantityString(R.plurals.recipe_rating_confirm_message, rating, rating))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.recipe_rating_confirm_save, (dialog, which) -> {
-                    if (getView() != root) return;
+                    if (getView() != root) {
+                        return;
+                    }
                     stars.setRating(rating);
                     saveRating(root, stars, repository, rating);
                 })
@@ -310,10 +382,14 @@ public class RecipeDetailFragment extends Fragment {
     private void saveRating(View root, RatingBar stars, FirebaseRatingRepository repository, int rating) {
         stars.setEnabled(false);
         repository.save(rating).addOnCompleteListener(task -> {
-            if (getView() != root) return;
+            if (getView() != root) {
+                return;
+            }
             if (task.isSuccessful()) {
                 ownStars = rating;
-                if (ratingListener == null) observeRatings(root, stars, repository);
+                if (ratingListener == null) {
+                    observeRatings(root, stars, repository);
+                }
             } else {
                 Log.w(RATING_LOG_TAG, "Could not save recipe rating", task.getException());
                 Toast.makeText(requireContext(), R.string.recipe_rating_save_failed, Toast.LENGTH_SHORT).show();
@@ -326,7 +402,9 @@ public class RecipeDetailFragment extends Fragment {
     private void setupRecipeMenu(MaterialToolbar toolbar, String recipeId) {
         toolbar.inflateMenu(R.menu.recipe_detail_menu);
         toolbar.setOnMenuItemClickListener(item -> {
-            if (item.getItemId() != R.id.recipe_detail_report) return false;
+            if (item.getItemId() != R.id.recipe_detail_report) {
+                return false;
+            }
 
             MainActivity activity = (MainActivity) requireActivity();
             activity.openProtectedFragment(ReportFormFragment.newForTarget(recipeId));
@@ -336,7 +414,9 @@ public class RecipeDetailFragment extends Fragment {
 
     private void setupAddToShoppingList(View root, RecipeSearchPreviewData.Recipe recipe, ArrayList<String> ingredientRows) {
         View addButton = root.findViewById(R.id.recipe_detail_add_to_shopping);
-        if (ingredientRows.isEmpty()) return;
+        if (ingredientRows.isEmpty()) {
+            return;
+        }
 
         addButton.setVisibility(View.VISIBLE);
         addButton.setOnClickListener(view -> {
@@ -346,13 +426,28 @@ public class RecipeDetailFragment extends Fragment {
         });
     }
 
-    private void showPhoto(View root, RecipeSearchPreviewData.Recipe recipe) {
-        ImageView photo = root.findViewById(R.id.iv_recipe_detail_photo);
+    private void setupPreviewPhoto(View root, RecipeSearchPreviewData.Recipe recipe) {
         if (recipe.photo == 0) {
-            photo.setVisibility(View.GONE);
-        } else {
-            photo.setImageResource(recipe.photo);
+            return;
         }
+        View main = root.findViewById(R.id.recipe_detail_main_photo);
+        ImageView image = main.findViewById(R.id.recipe_reportable_photo_image);
+        image.setImageResource(recipe.photo);
+        ReportService reports = ReportUi.serviceIfConfigured(requireContext());
+        if (reports == null || !"pancakes".equals(recipe.id)) {
+            main.setVisibility(View.VISIBLE);
+            return;
+        }
+        View flag = main.findViewById(R.id.recipe_reportable_photo_flag);
+        flag.setOnClickListener(view -> ((MainActivity) requireActivity()).openProtectedFragment(
+                ReportFormFragment.newForTarget(ReportTarget.PANCAKES_PHOTO_ID)));
+        stopPhotoModeration = reports.observeRemovedRecipePhotos(recipe.id, (removed, available) -> {
+            if (getView() == root) {
+                boolean hidden = removed.contains(ReportTarget.PANCAKES_PHOTO_ID);
+                main.setVisibility(hidden ? View.GONE : View.VISIBLE);
+                flag.setVisibility(available && !hidden ? View.VISIBLE : View.GONE);
+            }
+        });
     }
 
     private ArrayList<String> formatIngredientRows(RecipeSearchPreviewData.Recipe recipe) {
@@ -398,6 +493,10 @@ public class RecipeDetailFragment extends Fragment {
         if (stopModerationListener != null) {
             stopModerationListener.run();
             stopModerationListener = null;
+        }
+        if (stopPhotoModeration != null) {
+            stopPhotoModeration.run();
+            stopPhotoModeration = null;
         }
         super.onDestroyView();
     }

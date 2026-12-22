@@ -19,9 +19,11 @@ import com.siit.recipeapp.MainActivity;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.local.LocalCommentPhotos;
 import com.siit.recipeapp.data.model.recipe.RecipeComment;
+import com.siit.recipeapp.data.model.report.ReportTarget;
 import com.siit.recipeapp.data.remote.UserDataSession;
 import com.siit.recipeapp.data.repository.firebase.FirebaseCommentRepository;
 import com.siit.recipeapp.data.repository.supabase.SupabaseCommentPhotos;
+import com.siit.recipeapp.ui.report.ReportFormFragment;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -194,6 +196,20 @@ final class RecipeDiscussion implements CommentAdapter.Actions {
     @Override
     public void reply(RecipeComment comment) {
         openEditor(comment, false);
+    }
+
+    @Override
+    public void reportComment(RecipeComment comment) {
+        activity.openProtectedFragment(ReportFormFragment.newForTarget(
+                ReportTarget.commentTargetId(recipeId, comment.id)));
+    }
+
+    @Override
+    public void previewPhoto(RecipeComment comment, Uri uri) {
+        String photoId = SupabaseCommentPhotos.existingPhotoId(uri, comment.authorId, recipeId, comment.id);
+        String targetId = photoId != null && comment.photoIds.contains(photoId)
+                ? ReportTarget.photoTargetId(recipeId, comment.id, photoId) : null;
+        CommentPhotoPreviewFragment.show(fragment.getChildFragmentManager(), uri, targetId);
     }
 
     @Override

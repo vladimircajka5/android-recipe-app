@@ -22,6 +22,8 @@ final class CommentAdapter extends RecyclerView.Adapter<CommentAdapter.Holder> {
         void reply(RecipeComment comment);
         void edit(RecipeComment comment);
         void delete(RecipeComment comment);
+        void reportComment(RecipeComment comment);
+        void previewPhoto(RecipeComment comment, Uri photo);
     }
 
     static final class Row {
@@ -66,7 +68,8 @@ final class CommentAdapter extends RecyclerView.Adapter<CommentAdapter.Holder> {
         holder.author.setText(comment.authorName);
         holder.date.setText(format.format(comment.createdAt));
         holder.body.setText(comment.body);
-        CommentPhotoStrip.show(holder.photoScroll, holder.photoStrip, row.photos, null);
+        CommentPhotoStrip.show(holder.photoScroll, holder.photoStrip, row.photos, null,
+                photo -> actions.previewPhoto(comment, photo));
 
         ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) holder.itemView.getLayoutParams();
         int indentation = Math.round(Math.min(row.depth, 4) * 12 * holder.itemView.getResources().getDisplayMetrics().density);
@@ -79,6 +82,7 @@ final class CommentAdapter extends RecyclerView.Adapter<CommentAdapter.Holder> {
         holder.reply.setOnClickListener(view -> actions.reply(comment));
         holder.edit.setOnClickListener(view -> actions.edit(comment));
         holder.delete.setOnClickListener(view -> actions.delete(comment));
+        holder.report.setOnClickListener(view -> actions.reportComment(comment));
     }
 
     @Override
@@ -95,6 +99,7 @@ final class CommentAdapter extends RecyclerView.Adapter<CommentAdapter.Holder> {
         final View reply;
         final View edit;
         final View delete;
+        final View report;
 
         Holder(View itemView) {
             super(itemView);
@@ -106,6 +111,7 @@ final class CommentAdapter extends RecyclerView.Adapter<CommentAdapter.Holder> {
             reply = itemView.findViewById(R.id.recipe_comment_reply);
             edit = itemView.findViewById(R.id.recipe_comment_edit);
             delete = itemView.findViewById(R.id.recipe_comment_delete);
+            report = itemView.findViewById(R.id.recipe_comment_report);
         }
     }
 }

@@ -16,14 +16,12 @@ import com.siit.recipeapp.data.model.report.ReportTarget;
 import com.siit.recipeapp.data.repository.ReportRepository;
 import com.siit.recipeapp.domain.service.ReportService;
 
-import java.util.List;
-
 public final class ReportFormFragment extends Fragment {
     private static final String ARG_TARGET_ID = "target_id";
 
     private String selectedTargetId;
     private boolean submitting;
-    private Runnable stopTargets;
+    private Runnable stopTarget;
     private ReportService service;
 
     public ReportFormFragment() {
@@ -51,28 +49,24 @@ public final class ReportFormFragment extends Fragment {
         setNotice(root, R.string.report_loading);
         getChildFragmentManager().setFragmentResultListener(ReportActionDialogFragment.RESULT,
                 getViewLifecycleOwner(), (key, result) -> submit(root));
-        stopTargets = service.observeTargets(new ReportRepository.Observer<List<ReportTarget>>() {
-            @Override public void onData(List<ReportTarget> targets) {
-                if (getView() == root) showTarget(root, targetId, targets);
+        stopTarget = service.observeTarget(targetId, new ReportRepository.Observer<ReportTarget>() {
+            @Override public void onData(ReportTarget target) {
+                if (getView() == root) {
+                    bindTarget(root, target);
+                    if (target == null) {
+                        setNotice(root, R.string.report_target_unavailable);
+                    }
+                }
             }
 
             @Override public void onError(Exception error) {
-                if (getView() != root) return;
+                if (getView() != root) {
+                    return;
+                }
                 bindTarget(root, null);
                 setNotice(root, R.string.report_load_failed);
             }
         });
-    }
-
-    private void showTarget(View root, String targetId, List<ReportTarget> targets) {
-        for (ReportTarget target : targets) {
-            if (target.id.equals(targetId) && !target.removed) {
-                bindTarget(root, target);
-                return;
-            }
-        }
-        bindTarget(root, null);
-        setNotice(root, R.string.report_target_unavailable);
     }
 
     private void bindTarget(View root, ReportTarget target) {
@@ -89,12 +83,14 @@ public final class ReportFormFragment extends Fragment {
             root.findViewById(R.id.report_form_notice).setVisibility(View.GONE);
         } else {
             type.setText("");
-            root.findViewById(R.id.report_target_photo).setVisibility(View.GONE);
+            ReportUi.showImage(root.findViewById(R.id.report_target_photo), null);
         }
     }
 
     private void confirmSubmission(View root) {
-        if (selectedTargetId == null || submitting) return;
+        if (selectedTargetId == null || submitting) {
+            return;
+        }
         String reason = reason(root);
         TextInputLayout layout = root.findViewById(R.id.report_reason_layout);
         if (reason.isEmpty() || reason.length() > 1000) {
@@ -106,12 +102,16 @@ public final class ReportFormFragment extends Fragment {
     }
 
     private void submit(View root) {
-        if (selectedTargetId == null || submitting) return;
+        if (selectedTargetId == null || submitting) {
+            return;
+        }
         submitting = true;
         root.findViewById(R.id.report_submit).setEnabled(false);
         service.submit(selectedTargetId, reason(root)).addOnSuccessListener(id -> {
             submitting = false;
-            if (getView() != root || getParentFragmentManager().isStateSaved()) return;
+            if (getView() != root || getParentFragmentManager().isStateSaved()) {
+                return;
+            }
             getParentFragmentManager().popBackStack();
             getParentFragmentManager().beginTransaction()
                     .setReorderingAllowed(true)
@@ -120,7 +120,9 @@ public final class ReportFormFragment extends Fragment {
                     .commit();
         }).addOnFailureListener(error -> {
             submitting = false;
-            if (getView() != root) return;
+            if (getView() != root) {
+                return;
+            }
             root.findViewById(R.id.report_submit).setEnabled(selectedTargetId != null);
             setNotice(root, R.string.report_action_failed);
         });
@@ -139,8 +141,10 @@ public final class ReportFormFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
-        if (stopTargets != null) stopTargets.run();
-        stopTargets = null;
+        if (stopTarget != null) {
+            stopTarget.run();
+        }
+        stopTarget = null;
         super.onDestroyView();
     }
 }

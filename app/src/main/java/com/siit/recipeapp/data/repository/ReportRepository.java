@@ -5,6 +5,7 @@ import com.siit.recipeapp.data.model.report.ContentReport;
 import com.siit.recipeapp.data.model.report.ReportTarget;
 
 import java.util.List;
+import java.util.Set;
 
 public interface ReportRepository {
     interface Observer<T> {
@@ -15,6 +16,8 @@ public interface ReportRepository {
     Runnable observeReports(boolean adminQueue, Observer<List<ContentReport>> observer);
     Runnable observeReport(String id, Observer<ContentReport> observer);
     Runnable observeTargets(Observer<List<ReportTarget>> observer);
+    Runnable observeTarget(String targetId, Observer<ReportTarget> observer);
+    Runnable observeRemovedRecipePhotos(String recipeId, Observer<Set<String>> observer);
     Task<String> submit(String targetId, String reason);
     Task<Void> withdraw(String id);
     Task<Void> decide(String id, ContentReport.Status status, String reason);
