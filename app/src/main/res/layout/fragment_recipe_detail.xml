@@ -58,14 +58,27 @@
                 android:layout_height="wrap_content"
                 android:text="@string/recipe_detail_title" />
 
-            <ImageView
-                android:id="@+id/iv_recipe_detail_photo"
+            <include
+                android:id="@+id/recipe_detail_main_photo"
+                layout="@layout/item_recipe_reportable_photo"
                 android:layout_width="match_parent"
-                android:layout_height="200dp"
+                android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
-                android:contentDescription="@string/recipe_detail_photo_description"
-                android:scaleType="centerCrop"
-                tools:src="@tools:sample/backgrounds/scenic" />
+                android:visibility="gone" />
+
+            <HorizontalScrollView
+                android:id="@+id/recipe_detail_gallery"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:id="@+id/recipe_detail_additional_photos"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
 
             <TextView
                 android:id="@+id/tv_recipe_detail_name"

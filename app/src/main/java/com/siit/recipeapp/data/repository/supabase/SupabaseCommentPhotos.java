@@ -64,6 +64,19 @@ public final class SupabaseCommentPhotos {
     }
 
     @Nullable
+    public static Uri reportPhotoUri(String imageKey) {
+        if (!isConfigured() || imageKey == null) {
+            return null;
+        }
+        String[] parts = imageKey.split("/", -1);
+        if (parts.length != 4 || parts[0].isEmpty() || parts[1].isEmpty()
+                || parts[2].isEmpty() || !isPhotoId(parts[3])) {
+            return null;
+        }
+        return downloadUri(parts[0], parts[1], parts[2], parts[3]);
+    }
+
+    @Nullable
     public static FirebaseUser verifiedUser() {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         return user != null && user.isEmailVerified() ? user : null;

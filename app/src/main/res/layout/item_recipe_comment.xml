@@ -44,10 +44,8 @@
                 android:id="@+id/recipe_comment_report"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:alpha="0.5"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/report_comment_action"
-                android:enabled="false"
                 app:srcCompat="@drawable/ic_home_report"
                 app:tint="?attr/colorOnSurface" />
         </LinearLayout>

@@ -17,7 +17,7 @@ import com.siit.recipeapp.data.model.report.ReportTarget;
 import com.siit.recipeapp.data.repository.ReportRepository;
 import com.siit.recipeapp.domain.service.ReportService;
 
-import java.util.List;
+import java.util.Objects;
 
 public final class ReportDetailFragment extends Fragment {
     private static final String ARG_REPORT_ID = "report_id";
@@ -25,7 +25,9 @@ public final class ReportDetailFragment extends Fragment {
     private ContentReport report;
     private boolean busy;
     private Runnable stopReport;
-    private Runnable stopTargets;
+    private Runnable stopTarget;
+    private String observedTargetId;
+    private boolean targetAvailable;
     private ReportService service;
 
     public ReportDetailFragment() {
@@ -56,8 +58,11 @@ public final class ReportDetailFragment extends Fragment {
         stopReport = service.observeReport(requireArguments().getString(ARG_REPORT_ID),
                 new ReportRepository.Observer<ContentReport>() {
                     @Override public void onData(ContentReport result) {
-                        if (getView() != root) return;
+                        if (getView() != root) {
+                            return;
+                        }
                         report = result;
+                        observeAdminTarget(root, result == null ? null : result.target.id);
                         if (report == null) {
                             setNotice(root, R.string.report_unavailable);
                         } else {
@@ -67,30 +72,52 @@ public final class ReportDetailFragment extends Fragment {
                     }
 
                     @Override public void onError(Exception error) {
-                        if (getView() != root || busy) return;
+                        if (getView() != root || busy) {
+                            return;
+                        }
                         report = null;
+                        observeAdminTarget(root, null);
                         bindActions(root);
                         setNotice(root, R.string.report_load_failed);
                     }
                 });
-        if (admin()) {
-            stopTargets = service.observeTargets(new ReportRepository.Observer<List<ReportTarget>>() {
-                @Override public void onData(List<ReportTarget> targets) {
-                    if (getView() != root) return;
-                    currentTargets = targets;
-                    bindActions(root);
-                }
-
-                @Override public void onError(Exception error) {
-                    if (getView() != root) return;
-                    currentTargets = List.of();
-                    bindActions(root);
-                }
-            });
-        }
     }
 
-    private List<ReportTarget> currentTargets = List.of();
+    private void observeAdminTarget(View root, @Nullable String targetId) {
+        if (!admin() || Objects.equals(observedTargetId, targetId)) {
+            return;
+        }
+        stopObservingTarget();
+        if (targetId == null) {
+            return;
+        }
+        observedTargetId = targetId;
+        stopTarget = service.observeTarget(targetId, new ReportRepository.Observer<ReportTarget>() {
+            @Override public void onData(ReportTarget target) {
+                updateAvailability(target != null);
+            }
+
+            @Override public void onError(Exception error) {
+                updateAvailability(false);
+            }
+
+            private void updateAvailability(boolean available) {
+                if (getView() == root && targetId.equals(observedTargetId)) {
+                    targetAvailable = available;
+                    bindActions(root);
+                }
+            }
+        });
+    }
+
+    private void stopObservingTarget() {
+        if (stopTarget != null) {
+            stopTarget.run();
+        }
+        stopTarget = null;
+        observedTargetId = null;
+        targetAvailable = false;
+    }
 
     private void bindReport(View root, ContentReport report) {
         root.findViewById(R.id.report_detail_notice).setVisibility(View.GONE);
@@ -119,8 +146,6 @@ public final class ReportDetailFragment extends Fragment {
     private void bindActions(View root) {
         root.findViewById(R.id.report_detail_body).setVisibility(report == null ? View.GONE : View.VISIBLE);
         boolean open = report != null && report.status == Status.NEW;
-        boolean targetAvailable = report != null && currentTargets.stream()
-                .anyMatch(target -> target.id.equals(report.target.id) && !target.removed);
         bindAction(root, R.id.report_withdraw, !admin() && open, ReportActionDialogFragment.WITHDRAW);
         bindAction(root, R.id.report_accept, admin() && open, ReportActionDialogFragment.ACCEPT);
         bindAction(root, R.id.report_reject, admin() && open, ReportActionDialogFragment.REJECT);
@@ -137,7 +162,9 @@ public final class ReportDetailFragment extends Fragment {
     }
 
     private void perform(View root, String action, String reason) {
-        if (action == null || report == null || busy) return;
+        if (action == null || report == null || busy) {
+            return;
+        }
         String id = report.id;
         Task<Void> operation;
         switch (action) {
@@ -151,12 +178,16 @@ public final class ReportDetailFragment extends Fragment {
         bindActions(root);
         operation.addOnCompleteListener(result -> {
             busy = false;
-            if (getView() != root) return;
+            if (getView() != root) {
+                return;
+            }
             bindActions(root);
             if (!result.isSuccessful()) {
                 setNotice(root, R.string.report_action_failed);
             } else if (ReportActionDialogFragment.WITHDRAW.equals(action)) {
-                if (!getParentFragmentManager().isStateSaved()) getParentFragmentManager().popBackStack();
+                if (!getParentFragmentManager().isStateSaved()) {
+                    getParentFragmentManager().popBackStack();
+                }
             }
         });
     }
@@ -177,11 +208,11 @@ public final class ReportDetailFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
-        if (stopReport != null) stopReport.run();
-        if (stopTargets != null) stopTargets.run();
+        if (stopReport != null) {
+            stopReport.run();
+        }
+        stopObservingTarget();
         stopReport = null;
-        stopTargets = null;
-        currentTargets = List.of();
         super.onDestroyView();
     }
 }

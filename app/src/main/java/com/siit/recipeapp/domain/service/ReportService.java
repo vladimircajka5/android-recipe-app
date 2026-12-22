@@ -11,6 +11,7 @@ import com.siit.recipeapp.data.repository.ReportRepository;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 public final class ReportService {
@@ -60,8 +61,26 @@ public final class ReportService {
         return repository.observeReport(id, observer);
     }
 
-    public Runnable observeTargets(ReportRepository.Observer<List<ReportTarget>> observer) {
-        return repository.observeTargets(observer);
+    public Runnable observeTarget(String targetId, ReportRepository.Observer<ReportTarget> observer) {
+        return repository.observeTarget(targetId, observer);
+    }
+
+    public Runnable observeRemovedRecipePhotos(String recipeId, BiConsumer<Set<String>, Boolean> onChanged) {
+        return repository.observeRemovedRecipePhotos(recipeId, new ReportRepository.Observer<Set<String>>() {
+            private Set<String> lastKnownRemoved = Set.of();
+
+            @Override
+            public void onData(Set<String> removed) {
+                lastKnownRemoved = removed;
+                onChanged.accept(removed, true);
+            }
+
+            @Override
+            public void onError(Exception error) {
+                Log.w(TAG, "Could not load removed recipe photos", error);
+                onChanged.accept(lastKnownRemoved, false);
+            }
+        });
     }
 
     public Runnable observeRemovedRecipeIds(Consumer<Set<String>> onChanged) {

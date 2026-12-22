@@ -1,6 +1,7 @@
 package com.siit.recipeapp.ui.report;
 
 import android.content.Context;
+import android.net.Uri;
 import android.widget.ImageView;
 import android.view.View;
 
@@ -13,7 +14,9 @@ import com.siit.recipeapp.data.model.report.ContentReport.Status;
 import com.siit.recipeapp.data.model.report.ReportTarget;
 import com.siit.recipeapp.data.remote.UserDataSession;
 import com.siit.recipeapp.data.repository.firebase.FirebaseReportRepository;
+import com.siit.recipeapp.data.repository.supabase.SupabaseCommentPhotos;
 import com.siit.recipeapp.domain.service.ReportService;
+import com.siit.recipeapp.ui.recipe.CommentPhotoLoader;
 
 import java.text.DateFormat;
 import java.util.Date;
@@ -50,9 +53,26 @@ public final class ReportUi {
         return date == null ? "" : DateFormat.getDateTimeInstance().format(date);
     }
 
-    static void showImage(ImageView image, ReportTarget target) {
-        int resource = "pancakes".equals(target.imageKey) ? R.drawable.recipe_sample_pancakes : 0;
-        image.setVisibility(resource == 0 ? View.GONE : View.VISIBLE);
-        if (resource != 0) image.setImageResource(resource);
+    static void showImage(ImageView image, @Nullable ReportTarget target) {
+        CommentPhotoLoader.clear(image);
+        image.setVisibility(View.GONE);
+        if (target == null) {
+            return;
+        }
+        if (target.type == ReportTarget.Type.PHOTO) {
+            Uri photo = SupabaseCommentPhotos.reportPhotoUri(target.imageKey);
+            if (target.id.startsWith("recipe-photo~") && target.imageKey.startsWith("https://")) {
+                photo = Uri.parse(target.imageKey);
+            }
+            if (photo != null) {
+                image.setVisibility(View.VISIBLE);
+                CommentPhotoLoader.load(image, photo);
+                return;
+            }
+        }
+        if ("pancakes".equals(target.imageKey)) {
+            image.setVisibility(View.VISIBLE);
+            image.setImageResource(R.drawable.recipe_sample_pancakes);
+        }
     }
 }
