@@ -16,6 +16,7 @@ import com.siit.recipeapp.data.remote.UserDataSession;
 import com.siit.recipeapp.data.repository.firebase.FirebaseReportRepository;
 import com.siit.recipeapp.data.repository.supabase.SupabaseCommentPhotos;
 import com.siit.recipeapp.domain.service.ReportService;
+import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData;
 import com.siit.recipeapp.ui.recipe.CommentPhotoLoader;
 
 import java.text.DateFormat;
@@ -70,9 +71,10 @@ public final class ReportUi {
                 return;
             }
         }
-        if ("pancakes".equals(target.imageKey)) {
+        RecipeSearchPreviewData.Recipe preview = RecipeSearchPreviewData.findRecipe(target.imageKey);
+        if (preview != null && preview.photo != 0) {
             image.setVisibility(View.VISIBLE);
-            image.setImageResource(R.drawable.recipe_sample_pancakes);
+            image.setImageResource(preview.photo);
         }
     }
 }

@@ -548,21 +548,7 @@ public class RecipeDetailFragment extends Fragment {
         View main = root.findViewById(R.id.recipe_detail_main_photo);
         ImageView image = main.findViewById(R.id.recipe_reportable_photo_image);
         image.setImageResource(recipe.photo);
-        ReportService reports = ReportUi.serviceIfConfigured(requireContext());
-        if (reports == null || !"pancakes".equals(recipe.id)) {
-            main.setVisibility(View.VISIBLE);
-            return;
-        }
-        View flag = main.findViewById(R.id.recipe_reportable_photo_flag);
-        flag.setOnClickListener(view -> ((MainActivity) requireActivity()).openProtectedFragment(
-                ReportFormFragment.newForTarget(ReportTarget.PANCAKES_PHOTO_ID)));
-        stopPhotoModeration = reports.observeRemovedRecipePhotos(recipe.id, (removed, available) -> {
-            if (getView() == root) {
-                boolean hidden = removed.contains(ReportTarget.PANCAKES_PHOTO_ID);
-                main.setVisibility(hidden ? View.GONE : View.VISIBLE);
-                flag.setVisibility(available && !hidden ? View.VISIBLE : View.GONE);
-            }
-        });
+        main.setVisibility(View.VISIBLE);
     }
 
     private ArrayList<String> formatIngredientRows(RecipeSearchPreviewData.Recipe recipe) {

@@ -33,7 +33,6 @@ import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData.Recipe;
 import com.siit.recipeapp.ui.proposals.CategoryProposalsFragment;
 import com.siit.recipeapp.ui.recipe.RecipeDetailFragment;
 import com.siit.recipeapp.domain.service.ReportService;
-import com.siit.recipeapp.data.model.report.ReportTarget;
 import com.siit.recipeapp.ui.report.ReportUi;
 import com.siit.recipeapp.ui.report.ReportsFragment;
 import com.siit.recipeapp.ui.search.RecipeSearchFragment;
@@ -48,8 +47,6 @@ import java.util.Set;
 public class HomeFragment extends Fragment {
     private Set<String> removedRecipes = Set.of();
     private Runnable stopModerationListener;
-    private Runnable stopPancakesPhotoModeration;
-    private boolean pancakesPhotoRemoved;
 
     private static final String STATE_MODE = "home_feed_mode";
 
@@ -87,13 +84,6 @@ public class HomeFragment extends Fragment {
         setupDrawer(root);
         ReportService reportService = ReportUi.serviceIfConfigured(requireContext());
         if (reportService != null) {
-            stopPancakesPhotoModeration = reportService.observeRemovedRecipePhotos("pancakes", (removed, available) -> {
-                boolean hidden = removed.contains(ReportTarget.PANCAKES_PHOTO_ID);
-                if (getView() == root && pancakesPhotoRemoved != hidden) {
-                    pancakesPhotoRemoved = hidden;
-                    renderFeed(root);
-                }
-            });
             stopModerationListener = reportService.observeRemovedRecipeIds(ids -> {
                 if (getView() != root) return;
 
@@ -334,7 +324,7 @@ public class HomeFragment extends Fragment {
 
         ImageView photo = card.findViewById(R.id.iv_home_recipe_photo);
 
-        if (recipe.photo == 0 || (pancakesPhotoRemoved && "pancakes".equals(recipe.id))) {
+        if (recipe.photo == 0) {
             photo.setVisibility(View.GONE);
         } else {
             photo.setImageResource(recipe.photo);
@@ -485,10 +475,6 @@ public class HomeFragment extends Fragment {
     public void onDestroyView() {
         View root = requireView();
         Glide.with(this).clear((ImageView) root.findViewById(R.id.iv_home_brand_icon));
-        if (stopPancakesPhotoModeration != null) {
-            stopPancakesPhotoModeration.run();
-            stopPancakesPhotoModeration = null;
-        }
         if (stopModerationListener != null) {
             stopModerationListener.run();
             stopModerationListener = null;

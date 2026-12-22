@@ -7,7 +7,6 @@ import java.security.NoSuchAlgorithmException;
 public final class ReportTarget {
     public enum Type { RECIPE, COMMENT, PHOTO }
 
-    public static final String PANCAKES_PHOTO_ID = "sample-photo~pancakes";
 
     public final String id;
     public final Type type;

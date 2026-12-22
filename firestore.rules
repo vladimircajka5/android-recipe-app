@@ -434,26 +434,15 @@ service cloud.firestore {
         && !exists(recipePhotoRemovalPath(parts[1], data.targetId));
     }
 
-    function matchesPancakesPhotoReport(data) {
-      let target = get(reportTargetPath('pancakes')).data;
-      return !('targetPhotoIndex' in data)
-        && target.type == 'RECIPE' && target.removedByReportId == ''
-        && data.targetType == 'PHOTO' && data.targetImageKey == 'pancakes'
-        && data.targetTitle == target.title && data.targetContent == target.content
-        && !exists(recipePhotoRemovalPath('pancakes', data.targetId));
-    }
-
     function validRecipePhotoRemoval(recipeId, targetId, reportId) {
       let report = get(reportPath(reportId)).data;
-      return ((isRecipePhotoTarget(targetId) && targetId.split('~')[1] == recipeId)
-          || (targetId == 'sample-photo~pancakes' && recipeId == 'pancakes'))
+      return isRecipePhotoTarget(targetId) && targetId.split('~')[1] == recipeId
         && report.targetId == targetId && report.targetType == 'PHOTO' && report.status == 'ACCEPTED';
     }
 
     function validReportTarget(data) {
       return data.targetId is string
         && ((isRecipePhotoTarget(data.targetId) && matchesRecipePhotoReport(data))
-          || (data.targetId == 'sample-photo~pancakes' && matchesPancakesPhotoReport(data))
           || (!('targetPhotoIndex' in data) && data.targetId.matches('[a-zA-Z0-9_-]+') && matchesReportTarget(data))
           || (!('targetPhotoIndex' in data)
             && (data.targetId.matches('comment~[A-Za-z0-9_-]{1,128}~[A-Za-z0-9_-]{1,128}')

@@ -138,7 +138,7 @@ public final class FirebaseReportRepository implements ReportRepository {
             }
         }
         TargetState state = new TargetState();
-        ListenerRegistration source = recipePhotoDocument(photo).addSnapshotListener((snapshot, error) -> {
+        ListenerRegistration source = recipeDocument(photo.recipeId).addSnapshotListener((snapshot, error) -> {
             if (error != null) {
                 state.recipe = null;
                 observer.onError(error);
@@ -171,7 +171,7 @@ public final class FirebaseReportRepository implements ReportRepository {
         DocumentReference report = reports.document();
         RecipePhotoSource photo = RecipePhotoSource.parse(targetId);
         FeedbackSource feedback = FeedbackSource.parse(targetId);
-        DocumentReference target = photo == null ? targetDocument(targetId, feedback) : recipePhotoDocument(photo);
+        DocumentReference target = photo == null ? targetDocument(targetId, feedback) : recipeDocument(photo.recipeId);
         DocumentReference lock = pending(ownerId, targetId);
         return db.runTransaction(transaction -> {
             DocumentSnapshot pendingReport = transaction.get(lock);
@@ -188,12 +188,8 @@ public final class FirebaseReportRepository implements ReportRepository {
                 if (transaction.get(recipePhotosRemoved(photo.recipeId).document(targetId)).exists()) {
                     throw unavailable();
                 }
-                if (photo.sample) {
-                    content = recipePhotoTarget(targetId, photo, source);
-                } else {
-                    photoIndex = photo.findIndex(targetId, source);
-                    content = makeRecipePhotoTarget(targetId, source, photoIndex);
-                }
+                photoIndex = photo.findIndex(targetId, source);
+                content = makeRecipePhotoTarget(targetId, source, photoIndex);
             }
             if (content == null) {
                 throw unavailable();
@@ -265,7 +261,7 @@ public final class FirebaseReportRepository implements ReportRepository {
             if (photo != null) {
                 DocumentReference removal = recipePhotosRemoved(photo.recipeId).document(targetId);
                 if (transaction.get(removal).exists()
-                        || recipePhotoTarget(targetId, photo, transaction.get(recipePhotoDocument(photo))) == null) {
+                        || recipePhotoTarget(targetId, photo, transaction.get(recipeDocument(photo.recipeId))) == null) {
                     throw unavailable();
                 }
                 transaction.set(removal, Map.of("reportId", id));
@@ -299,19 +295,7 @@ public final class FirebaseReportRepository implements ReportRepository {
         return recipeDocument(recipeId).collection("removedPhotos");
     }
 
-    private DocumentReference recipePhotoDocument(RecipePhotoSource photo) {
-        return photo.sample ? targets.document(photo.recipeId) : recipeDocument(photo.recipeId);
-    }
-
     private static ReportTarget recipePhotoTarget(String id, RecipePhotoSource photo, DocumentSnapshot recipe) {
-        if (photo.sample) {
-            if (!recipe.exists() || !"RECIPE".equals(recipe.getString("type"))
-                    || !"".equals(recipe.getString("removedByReportId"))) {
-                return null;
-            }
-            return new ReportTarget(id, ReportTarget.Type.PHOTO,
-                    recipe.getString("title"), recipe.getString("content"), "pancakes", false);
-        }
         return makeRecipePhotoTarget(id, recipe, photo.findIndex(id, recipe));
     }
 
@@ -403,24 +387,19 @@ public final class FirebaseReportRepository implements ReportRepository {
     private static final class RecipePhotoSource {
         final String recipeId;
         final boolean main;
-        final boolean sample;
 
-        private RecipePhotoSource(String recipeId, boolean main, boolean sample) {
+        private RecipePhotoSource(String recipeId, boolean main) {
             this.recipeId = recipeId;
             this.main = main;
-            this.sample = sample;
         }
 
         @Nullable
         static RecipePhotoSource parse(String id) {
-            if (ReportTarget.PANCAKES_PHOTO_ID.equals(id)) {
-                return new RecipePhotoSource("pancakes", true, true);
-            }
             if (!id.matches("recipe-photo~[A-Za-z0-9_-]{1,128}~(main|extra)~[a-f0-9]{64}")) {
                 return null;
             }
             String[] parts = id.split("~");
-            return new RecipePhotoSource(parts[1], "main".equals(parts[2]), false);
+            return new RecipePhotoSource(parts[1], "main".equals(parts[2]));
         }
 
         @Nullable
