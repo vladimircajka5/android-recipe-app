@@ -288,17 +288,26 @@ Record actual results before merging this branch:
 ## Content reporting (checkpoint 2)
 
 Apply the updated Firestore rules in the team's test project before running
-the report flow. Create report targets manually in the Firestore console.
+the report flow. Seed legacy recipe targets through the Firestore console.
 
-- `reportTargets/{targetId}` holds reportable content. Each document has the string
+- `reportTargets/{targetId}` holds the seeded targets. Each document has the string
   fields `type` (`RECIPE`, `COMMENT`, or `PHOTO`), `title`, `content`, `imageKey`,
   and `removedByReportId`. Leave `removedByReportId` empty when adding a target.
   For reports started on a recipe screen, use that recipe's ID as the Firestore
   document ID. The current preview recipes use `pancakes`, `pasta`, and `rice`.
   Set `imageKey` to an empty string for no image, or to `pancakes` for the
   existing bundled pancakes image.
+  The bundled Pancakes photo can also be reported by itself using the existing
+  seeded Pancakes recipe target. Removing that photo hides the cover and keeps
+  the sample recipe available.
 - `contentReports/{reportId}` stores the reporter, reason, server timestamp,
   status, and a snapshot of the original content for review.
+- Feedback reports read their target directly from
+  `recipeFeedback/{recipeId}/comments/{commentId}`. A comment uses
+  `comment~{recipeId}~{commentId}` as its report target ID and a shared photo uses
+  `photo~{recipeId}~{commentId}~{photoId}`. Firestore verifies that the report
+  snapshot matches the source. A shared photo is previewed from the private
+  Supabase bucket using the viewing user's Firebase ID token.
 - `reportAccounts/{uid}/pending/{targetId}` prevents duplicate pending reports.
   Creating or releasing this record and changing the report happen in the same
   transaction. A duplicate opens the existing report. Withdrawal removes the
@@ -306,8 +315,16 @@ the report flow. Create report targets manually in the Firestore console.
 - Accept and reject are final decisions. Rejection requires a reason. An
   accepted report permits a separate content removal action. Removed
   recipes disappear from Home, Search and Map, and their details are hidden.
+- Removing a reported comment marks the comment as deleted and hides its
+  thread. Removing a reported photo detaches only that photo and records its ID
+  to guard against stale edits. Existing reports retain their snapshots.
+  Shared objects remain in Supabase after admin removal. Device-local
+  attachments have no shared image to report.
+- Main and additional photos on saved recipes open the report form directly.
+  A recipe photo report validates the HTTPS URL against the synced recipe.
+  Moderators hide the selected photo using a marker under
+  `recipes/{recipeId}/removedPhotos/{targetId}`. The target ID includes the slot
+  and a hash of the URL, so sorting the gallery or syncing an older copy cannot
+  make the marker hide a different photo. The external file stays at its URL.
 - A resolved report appears in the reporter's in-app notifications. Read state
   is stored on the report. Other notification categories still use preview data.
-
-Real recipe storage and comment/photo publishing must register their targets
-when those features are connected.
