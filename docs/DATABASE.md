@@ -202,21 +202,26 @@ Profile screens still require explicit connection to the repository.
 
 Firebase Storage is not used.
 
-- Selected images are copied into app-internal storage.
+- Selected profile images can be copied into app-internal storage.
 - Local image URIs are valid only on the device containing the files.
-- Internal image paths must not be published as shared image URLs.
+- Keep app-private image paths out of Firestore.
 - Recipe videos use validated YouTube links.
 
-Sharing uploaded images between devices remains an unresolved requirement
-for a later checkpoint.
+Comment photos use the private Supabase Storage bucket. Firestore stores
+the ordered photo IDs. Photo uploads require Supabase configuration. Text
+comments can still be posted and edited in builds without Supabase settings.
 
 ## 10. Database version and migrations
 
-Current Room schema version: 4.
+Current Room schema version: 8.
 
 - 1 -> 2: adds sync_tombstones.
 - 2 -> 3: adds localRevision to synchronized personal tables and tombstones.
 - 3 -> 4: adds user_profiles.
+- 4 -> 5: adds recipes.
+- 5 -> 6: reconciles the recipe and local comment-photo tables used by version 5 builds.
+- 6 -> 7: adds notifications.
+- 7 -> 8: drops the local comment-photo table. The app no longer displays those local attachments.
 
 All migrations are registered in RecipeDatabase.
 
@@ -304,9 +309,9 @@ the report flow. Seed legacy recipe targets through the Firestore console.
   status, and a snapshot of the original content for review.
 - Feedback reports read their target directly from
   `recipeFeedback/{recipeId}/comments/{commentId}`. A comment uses
-  `comment~{recipeId}~{commentId}` as its report target ID and a shared photo uses
+  `comment~{recipeId}~{commentId}` as its report target ID and a comment photo uses
   `photo~{recipeId}~{commentId}~{photoId}`. Firestore verifies that the report
-  snapshot matches the source. A shared photo is previewed from the private
+  snapshot matches the source. The report preview loads the photo from the private
   Supabase bucket using the viewing user's Firebase ID token.
 - `reportAccounts/{uid}/pending/{targetId}` prevents duplicate pending reports.
   Creating or releasing this record and changing the report happen in the same
@@ -318,8 +323,7 @@ the report flow. Seed legacy recipe targets through the Firestore console.
 - Removing a reported comment marks the comment as deleted and hides its
   thread. Removing a reported photo detaches only that photo and records its ID
   to guard against stale edits. Existing reports retain their snapshots.
-  Shared objects remain in Supabase after admin removal. Device-local
-  attachments have no shared image to report.
+  Supabase retains the photo files after admin removal.
 - Main and additional photos on saved recipes open the report form directly.
   A recipe photo report validates the HTTPS URL against the synced recipe.
   Moderators hide the selected photo using a marker under

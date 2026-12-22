@@ -5,24 +5,22 @@ import android.net.Uri;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
 import com.google.android.gms.tasks.Task;
-import com.siit.recipeapp.data.local.LocalCommentPhotos;
 import com.siit.recipeapp.data.repository.firebase.FirebaseCommentRepository;
 import com.siit.recipeapp.data.repository.supabase.SupabaseCommentPhotos;
 
-import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
 public final class CommentViewModel extends AndroidViewModel {
     private static final String TAG = "RecipeDiscussion";
-    enum Status { SAVING, SAVED, COMMENT_FAILED, PHOTO_FAILED, PHOTO_COMMIT_FAILED, SHARED_UPLOAD_FAILED }
+    enum Status { SAVING, SAVED, COMMENT_FAILED, PHOTO_UPLOAD_FAILED, PHOTO_STORAGE_UNAVAILABLE }
 
     private final MutableLiveData<Status> status = new MutableLiveData<>();
 
@@ -35,43 +33,43 @@ public final class CommentViewModel extends AndroidViewModel {
     }
 
     void saveComment(String recipeId, String ownerId, String commentId, String parentId,
-                     String body, boolean editing, List<Uri> selectedPhotos, List<String> existingSharedIds) {
+                     String body, boolean editing, List<Uri> selectedPhotos, List<String> existingPhotoIds) {
         if (status.getValue() == Status.SAVING) {
             return;
         }
-        List<Uri> photos = new ArrayList<>(selectedPhotos);
-        status.setValue(Status.SAVING);
-        List<String> previousIds = new ArrayList<>(existingSharedIds);
-        LocalCommentPhotos.runOnIo(() -> {
-            if (SupabaseCommentPhotos.isConfigured() && (!photos.isEmpty() || !previousIds.isEmpty())) {
-                saveWithSharedPhotos(recipeId, ownerId, commentId, parentId, body, editing, photos, previousIds);
-                return;
-            }
-            LocalCommentPhotos store = new LocalCommentPhotos(getApplication(), ownerId, recipeId);
-            LocalCommentPhotos.PhotoUpdate photoUpdate;
-            try {
-                // A build without storage configuration can still save text on an existing shared comment.
-                List<Uri> localSelection = previousIds.isEmpty() ? photos : store.loadPhotos(commentId);
-                photoUpdate = store.prepareUpdate(commentId, localSelection);
-            } catch (IOException | RuntimeException error) {
-                Log.w(TAG, "Could not copy a comment photo", error);
-                status.postValue(Status.PHOTO_FAILED);
-                return;
-            }
+        if (!selectedPhotos.isEmpty() && !SupabaseCommentPhotos.isConfigured()) {
+            status.setValue(Status.PHOTO_STORAGE_UNAVAILABLE);
+            return;
+        }
 
-            try {
-                FirebaseCommentRepository repository = new FirebaseCommentRepository(recipeId, ownerId);
-                Task<Void> write = editing ? repository.edit(commentId, body, null)
-                        : repository.post(commentId, parentId, body, Collections.emptyList());
-                write.addOnCompleteListener(task ->
-                        LocalCommentPhotos.runOnIo(() -> finishSave(photoUpdate, task)));
-            } catch (RuntimeException error) {
-                failCommentSave(photoUpdate, error);
-            }
-        });
+        List<Uri> photos = List.copyOf(selectedPhotos);
+        List<String> previousIds = List.copyOf(existingPhotoIds);
+        status.setValue(Status.SAVING);
+        if (photos.equals(SupabaseCommentPhotos.downloadUris(ownerId, recipeId, commentId, previousIds))) {
+            saveText(recipeId, ownerId, commentId, parentId, body, editing);
+            return;
+        }
+        SupabaseCommentPhotos.runOnIo(() ->
+                saveWithPhotos(recipeId, ownerId, commentId, parentId, body, editing, photos, previousIds));
     }
 
-    private void saveWithSharedPhotos(String recipeId, String ownerId, String commentId, String parentId,
+    private void saveText(String recipeId, String ownerId, String commentId, String parentId,
+                          String body, boolean editing) {
+        try {
+            writeComment(recipeId, ownerId, commentId, parentId, body, editing, null)
+                    .addOnCompleteListener(task -> {
+                        if (task.isSuccessful()) {
+                            status.postValue(Status.SAVED);
+                        } else {
+                            commentFailed(task.getException());
+                        }
+                    });
+        } catch (RuntimeException error) {
+            commentFailed(error);
+        }
+    }
+
+    private void saveWithPhotos(String recipeId, String ownerId, String commentId, String parentId,
                                       String body, boolean editing, List<Uri> photos, List<String> previousIds) {
         List<String> uploaded = new ArrayList<>();
         List<String> selectedIds = new ArrayList<>();
@@ -92,51 +90,41 @@ public final class CommentViewModel extends AndroidViewModel {
                 SupabaseCommentPhotos.remove(token, ownerId, recipeId, commentId, uploaded);
             }
             Log.w(TAG, "Could not upload comment photos", error);
-            status.postValue(Status.SHARED_UPLOAD_FAILED);
+            status.postValue(Status.PHOTO_UPLOAD_FAILED);
             return;
         }
 
         String accessToken = token;
         try {
-            FirebaseCommentRepository repository = new FirebaseCommentRepository(recipeId, ownerId);
-            Task<Void> write = editing ? repository.edit(commentId, body, selectedIds)
-                    : repository.post(commentId, parentId, body, selectedIds);
-            write.addOnCompleteListener(task -> LocalCommentPhotos.runOnIo(() -> {
-                if (!task.isSuccessful()) {
-                    SupabaseCommentPhotos.remove(accessToken, ownerId, recipeId, commentId, uploaded);
-                    Log.w(TAG, "Could not save the comment", task.getException());
-                    status.postValue(Status.COMMENT_FAILED);
-                    return;
-                }
-                previousIds.removeAll(selectedIds);
-                SupabaseCommentPhotos.remove(accessToken, ownerId, recipeId, commentId, previousIds);
-                new LocalCommentPhotos(getApplication(), ownerId, recipeId).remove(commentId);
-                status.postValue(Status.SAVED);
-            }));
+            writeComment(recipeId, ownerId, commentId, parentId, body, editing, selectedIds)
+                    .addOnCompleteListener(task -> SupabaseCommentPhotos.runOnIo(() -> {
+                        if (!task.isSuccessful()) {
+                            SupabaseCommentPhotos.remove(accessToken, ownerId, recipeId, commentId, uploaded);
+                            commentFailed(task.getException());
+                            return;
+                        }
+
+                        List<String> removed = new ArrayList<>(previousIds);
+                        removed.removeAll(selectedIds);
+                        SupabaseCommentPhotos.remove(accessToken, ownerId, recipeId, commentId, removed);
+                        status.postValue(Status.SAVED);
+                    }));
         } catch (RuntimeException error) {
             SupabaseCommentPhotos.remove(accessToken, ownerId, recipeId, commentId, uploaded);
-            Log.w(TAG, "Could not save the comment", error);
-            status.postValue(Status.COMMENT_FAILED);
+            commentFailed(error);
         }
     }
 
-    private void finishSave(LocalCommentPhotos.PhotoUpdate photoUpdate, Task<Void> write) {
-        if (!write.isSuccessful()) {
-            failCommentSave(photoUpdate, write.getException());
-            return;
+    private Task<Void> writeComment(String recipeId, String ownerId, String commentId, String parentId,
+                                    String body, boolean editing, @Nullable List<String> photoIds) {
+        FirebaseCommentRepository repository = new FirebaseCommentRepository(recipeId, ownerId);
+        if (editing) {
+            return repository.edit(commentId, body, photoIds);
         }
-        try {
-            photoUpdate.publish();
-            status.postValue(Status.SAVED);
-        } catch (IOException error) {
-            photoUpdate.discardNewFiles();
-            Log.w(TAG, "Could not link local photos to the saved comment", error);
-            status.postValue(Status.PHOTO_COMMIT_FAILED);
-        }
+        return repository.post(commentId, parentId, body, photoIds == null ? List.of() : photoIds);
     }
 
-    private void failCommentSave(LocalCommentPhotos.PhotoUpdate photoUpdate, Exception error) {
-        photoUpdate.discardNewFiles();
+    private void commentFailed(Exception error) {
         Log.w(TAG, "Could not save the comment", error);
         status.postValue(Status.COMMENT_FAILED);
     }

@@ -11,14 +11,12 @@ import androidx.room.migration.Migration;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 
 import com.siit.recipeapp.data.local.dao.CatalogDao;
-import com.siit.recipeapp.data.local.dao.CommentPhotoDao;
 import com.siit.recipeapp.data.local.dao.NotificationDao;
 import com.siit.recipeapp.data.local.dao.PantryDao;
 import com.siit.recipeapp.data.local.dao.RecipeDao;
 import com.siit.recipeapp.data.local.dao.ShoppingDao;
 import com.siit.recipeapp.data.local.dao.SyncDao;
 import com.siit.recipeapp.data.local.dao.UserProfileDao;
-import com.siit.recipeapp.data.local.entity.CommentPhotoEntity;
 import com.siit.recipeapp.data.local.entity.IngredientEntity;
 import com.siit.recipeapp.data.local.entity.NotificationEntity;
 import com.siit.recipeapp.data.local.entity.PantryEntity;
@@ -39,10 +37,9 @@ import com.siit.recipeapp.data.local.entity.UserProfileEntity;
                 SyncTombstoneEntity.class,
                 UserProfileEntity.class,
                 RecipeEntity.class,
-                CommentPhotoEntity.class,
                 NotificationEntity.class
         },
-        version = 7,
+        version = 8,
         exportSchema = false
 )
 @TypeConverters(Converters.class)
@@ -53,7 +50,6 @@ public abstract class RecipeDatabase extends RoomDatabase {
     public abstract SyncDao syncDao();
     public abstract UserProfileDao userProfileDao();
     public abstract RecipeDao recipeDao();
-    public abstract CommentPhotoDao commentPhotoDao();
     public abstract NotificationDao notificationDao();
 
     private static volatile RecipeDatabase instance;
@@ -74,7 +70,8 @@ public abstract class RecipeDatabase extends RoomDatabase {
                                     MIGRATION_3_4,
                                     MIGRATION_4_5,
                                     MIGRATION_5_6,
-                                    MIGRATION_6_7
+                                    MIGRATION_6_7,
+                                    MIGRATION_7_8
                             )
                             .allowMainThreadQueries()
                             .build();
@@ -208,6 +205,14 @@ public abstract class RecipeDatabase extends RoomDatabase {
                     );
                 }
             };
+    private static final Migration MIGRATION_7_8 =
+            new Migration(7, 8) {
+                @Override
+                public void migrate(@NonNull SupportSQLiteDatabase database) {
+                    database.execSQL("DROP TABLE IF EXISTS comment_photos");
+                }
+            };
+
     private static void createRecipesTable(SupportSQLiteDatabase database) {
         database.execSQL(
                 "CREATE TABLE IF NOT EXISTS recipes (" +
