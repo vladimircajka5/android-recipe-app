@@ -3,6 +3,9 @@ package com.siit.recipeapp.ui.recipe;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -25,6 +28,7 @@ import com.google.firebase.firestore.ListenerRegistration;
 import com.siit.recipeapp.MainActivity;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.catalog.Allergen;
+import com.siit.recipeapp.data.model.ingredient.IngredientKind;
 import com.siit.recipeapp.data.model.media.MediaAsset;
 import com.siit.recipeapp.data.model.report.ReportTarget;
 import com.siit.recipeapp.data.model.recipe.Recipe;
@@ -220,22 +224,38 @@ public class RecipeDetailFragment extends Fragment {
         text(root, R.id.tv_recipe_detail_servings).setText(getResources().getQuantityString(
                 R.plurals.search_detail_servings, servings, servings));
 
-        List<String> ingredients = new ArrayList<>();
+        SpannableStringBuilder ingredients = new SpannableStringBuilder();
         NumberFormat quantityFormat = NumberFormat.getNumberInstance();
         quantityFormat.setMaximumFractionDigits(6);
         for (RecipeIngredient ingredient : recipe.getIngredients()) {
-            ingredients.add(getString(R.string.recipe_detail_saved_ingredient,
-                    ingredient.getIngredient().getName(),
-                    quantityFormat.format(ingredient.getQuantity()),
-                    ingredient.getUnit().getAbbreviation()));
+            if (ingredients.length() > 0) ingredients.append('\n');
+            int start = ingredients.length();
+            if (ingredient.getQuantity() == null) {
+                ingredients.append(ingredient.getIngredient().getName());
+            } else {
+                ingredients.append(getString(R.string.recipe_detail_saved_ingredient,
+                        ingredient.getIngredient().getName(),
+                        quantityFormat.format(ingredient.getQuantity()),
+                        ingredient.getUnit().getAbbreviation()));
+            }
+            if (ingredient.getIngredient().getKind() == IngredientKind.BRANDED
+                    && ingredients.length() > start) {
+                ingredients.setSpan(new ForegroundColorSpan(requireContext().getColor(R.color.app_primary)),
+                        start, ingredients.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
         }
-        text(root, R.id.tv_recipe_detail_ingredients_preview).setText(String.join("\n", ingredients));
+        text(root, R.id.tv_recipe_detail_ingredients_preview).setText(ingredients);
 
         List<String> allergens = new ArrayList<>();
         for (Allergen allergen : recipe.getAllergens()) {
             allergens.add(allergen.getName());
         }
-        text(root, R.id.tv_recipe_detail_allergens).setText(formatAllergenNames(allergens));
+        String allergenText = formatAllergenNames(allergens);
+        if (RecipeService.hasUnknownAllergens(recipe.getIngredients())) {
+            String warning = getString(R.string.recipe_editor_allergens_unknown);
+            allergenText = allergens.isEmpty() ? warning : allergenText + "\n" + warning;
+        }
+        text(root, R.id.tv_recipe_detail_allergens).setText(allergenText);
 
         List<String> steps = new ArrayList<>();
         for (RecipeStep step : recipe.getSteps()) {

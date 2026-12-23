@@ -4,8 +4,10 @@ import android.content.Context;
 
 import com.siit.recipeapp.data.local.RecipeDatabase;
 import com.siit.recipeapp.data.repository.firebase.FirebaseCatalogRepository;
+import com.siit.recipeapp.data.repository.room.RoomIngredientRepository;
 import com.siit.recipeapp.data.repository.room.RoomRecipeRepository;
 import com.siit.recipeapp.data.repository.room.RoomProfileRepository;
+import com.siit.recipeapp.domain.service.IngredientService;
 import com.siit.recipeapp.domain.service.ProfileService;
 import com.siit.recipeapp.domain.service.CatalogService;
 import com.siit.recipeapp.domain.service.RecipeService;
@@ -33,6 +35,13 @@ public final class AppRepositories {
             CatalogRepository repository) {
 
         return new CatalogService(repository);
+    }
+
+    // ===== Namirnice =====
+
+    public static IngredientService createIngredientService(Context context) {
+        return new IngredientService(new RoomIngredientRepository(
+                RecipeDatabase.getInstance(context)));
     }
 
 
