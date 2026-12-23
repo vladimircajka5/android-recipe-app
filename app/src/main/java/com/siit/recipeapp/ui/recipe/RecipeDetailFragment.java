@@ -7,26 +7,19 @@ import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
 import android.util.Log;
-import android.view.LayoutInflater;
 import android.view.View;
-import android.view.ViewGroup;
-import android.widget.LinearLayout;
-import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
-import com.bumptech.glide.Glide;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.siit.recipeapp.MainActivity;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.catalog.Allergen;
 import com.siit.recipeapp.data.model.ingredient.IngredientKind;
-import com.siit.recipeapp.data.model.media.MediaAsset;
-import com.siit.recipeapp.data.model.report.ReportTarget;
 import com.siit.recipeapp.data.model.recipe.Recipe;
 import com.siit.recipeapp.data.model.recipe.RecipeIngredient;
 import com.siit.recipeapp.data.model.recipe.RecipeStep;
@@ -43,7 +36,6 @@ import com.siit.recipeapp.ui.shopping.RecipeIngredientsToListFragment;
 import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 
 public class RecipeDetailFragment extends Fragment {
     private static final String ARG_PREVIEW_ID = "preview_recipe_id";
@@ -54,7 +46,7 @@ public class RecipeDetailFragment extends Fragment {
     private int publicRecipeNotice;
     private int publicModerationNotice;
     private Runnable stopModerationListener;
-    private Runnable stopPhotoModeration;
+    private RecipePhotoGallery photoGallery;
     private RecipeRatings ratings;
     private RecipeDiscussion discussion;
 
@@ -84,6 +76,7 @@ public class RecipeDetailFragment extends Fragment {
 
     @Override
     public void onViewCreated(@NonNull View root, @Nullable Bundle state) {
+        photoGallery = new RecipePhotoGallery(this, root);
         root.findViewById(R.id.recipe_rating_stars).setEnabled(false);
         root.findViewById(R.id.recipe_add_comment).setEnabled(false);
 
@@ -131,7 +124,7 @@ public class RecipeDetailFragment extends Fragment {
             View root, MaterialToolbar toolbar, RecipeSearchPreviewData.Recipe recipe) {
         setupRecipeMenu(toolbar, recipe.id);
         setupFeedback(root, recipe.id);
-        setupPreviewPhoto(root, recipe);
+        photoGallery.showPreview(recipe.photo);
         text(root, R.id.tv_recipe_detail_name).setText(recipe.title);
         text(root, R.id.tv_recipe_detail_author).setText(R.string.search_sample_author);
         text(root, R.id.tv_recipe_detail_duration).setText(getString(
@@ -267,7 +260,7 @@ public class RecipeDetailFragment extends Fragment {
         if (notice != 0) {
             if (discussion != null) {
                 stopFeedback();
-                stopRecipePhotos();
+                photoGallery.stop();
             }
             showRecipeNotice(root, notice);
             return;
@@ -284,17 +277,7 @@ public class RecipeDetailFragment extends Fragment {
     }
 
     private void bindRecipe(View root, Recipe recipe) {
-        stopRecipePhotos();
-        ReportService reports = ReportUi.serviceIfConfigured(requireContext());
-        if (reports == null) {
-            bindSavedPhotos(root, recipe, Set.of(), false);
-        } else {
-            stopPhotoModeration = reports.observeRemovedRecipePhotos(recipe.getId(), (removed, available) -> {
-                if (getView() == root) {
-                    bindSavedPhotos(root, recipe, removed, available);
-                }
-            });
-        }
+        photoGallery.bind(recipe);
 
         text(root, R.id.tv_recipe_detail_name).setText(recipe.getTitle());
         text(root, R.id.tv_recipe_detail_author).setText(
@@ -351,51 +334,6 @@ public class RecipeDetailFragment extends Fragment {
         text(root, R.id.tv_recipe_detail_steps_preview).setText(String.join("\n\n", steps));
     }
 
-    private void bindSavedPhotos(View root, Recipe recipe, Set<String> removed, boolean reportable) {
-        View main = root.findViewById(R.id.recipe_detail_main_photo);
-        bindSavedPhoto(main, recipe.getId(), recipe.getMainPhoto(), true, removed, reportable);
-
-        LinearLayout gallery = root.findViewById(R.id.recipe_detail_additional_photos);
-        for (int index = 0; index < gallery.getChildCount(); index++) {
-            ImageView image = gallery.getChildAt(index).findViewById(R.id.recipe_reportable_photo_image);
-            Glide.with(this).clear(image);
-        }
-        gallery.removeAllViews();
-        LayoutInflater inflater = LayoutInflater.from(root.getContext());
-        float density = root.getResources().getDisplayMetrics().density;
-        for (MediaAsset photo : recipe.getAdditionalPhotos()) {
-            View item = inflater.inflate(R.layout.item_recipe_reportable_photo, gallery, false);
-            if (bindSavedPhoto(item, recipe.getId(), photo, false, removed, reportable)) {
-                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                        Math.round(224 * density), ViewGroup.LayoutParams.WRAP_CONTENT);
-                params.setMarginEnd(Math.round(8 * density));
-                gallery.addView(item, params);
-            }
-        }
-        root.findViewById(R.id.recipe_detail_gallery).setVisibility(
-                gallery.getChildCount() == 0 ? View.GONE : View.VISIBLE);
-    }
-
-    private boolean bindSavedPhoto(View item, String recipeId, @Nullable MediaAsset photo,
-                                   boolean main, Set<String> removed, boolean reportable) {
-        ImageView image = item.findViewById(R.id.recipe_reportable_photo_image);
-        String url = photo == null ? null : photo.getUri();
-        String targetId = url != null && url.startsWith("https://")
-                ? ReportTarget.recipePhotoTargetId(recipeId, main, url) : null;
-        if (url == null || (targetId != null && removed.contains(targetId))) {
-            Glide.with(this).clear(image);
-            item.setVisibility(View.GONE);
-            return false;
-        }
-        item.setVisibility(View.VISIBLE);
-        Glide.with(this).load(url).into(image);
-        View flag = item.findViewById(R.id.recipe_reportable_photo_flag);
-        flag.setVisibility(reportable && targetId != null ? View.VISIBLE : View.GONE);
-        flag.setOnClickListener(view -> ((MainActivity) requireActivity())
-                .openProtectedFragment(ReportFormFragment.newForTarget(targetId)));
-        return true;
-    }
-
     private void setupFeedback(View root, String recipeId) {
         ratings = new RecipeRatings(this, root, recipeId);
         ratings.start();
@@ -429,16 +367,6 @@ public class RecipeDetailFragment extends Fragment {
             activity.openProtectedFragment(RecipeIngredientsToListFragment.newInstance(
                     getString(recipe.title), recipe.servings, ingredientRows));
         });
-    }
-
-    private void setupPreviewPhoto(View root, RecipeSearchPreviewData.Recipe recipe) {
-        if (recipe.photo == 0) {
-            return;
-        }
-        View main = root.findViewById(R.id.recipe_detail_main_photo);
-        ImageView image = main.findViewById(R.id.recipe_reportable_photo_image);
-        image.setImageResource(recipe.photo);
-        main.setVisibility(View.VISIBLE);
     }
 
     private ArrayList<String> formatIngredientRows(RecipeSearchPreviewData.Recipe recipe) {
@@ -478,13 +406,6 @@ public class RecipeDetailFragment extends Fragment {
         }
     }
 
-    private void stopRecipePhotos() {
-        if (stopPhotoModeration != null) {
-            stopPhotoModeration.run();
-            stopPhotoModeration = null;
-        }
-    }
-
     @Override
     public void onDestroyView() {
         if (publicRecipeListener != null) {
@@ -497,7 +418,8 @@ public class RecipeDetailFragment extends Fragment {
             stopModerationListener.run();
             stopModerationListener = null;
         }
-        stopRecipePhotos();
+        photoGallery.stop();
+        photoGallery = null;
         super.onDestroyView();
     }
 }
