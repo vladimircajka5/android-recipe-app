@@ -1,5 +1,6 @@
 package com.siit.recipeapp.ui.search;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -32,14 +33,14 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 
-final class RecipeSearchAdapter extends ListAdapter<Recipe, RecipeSearchAdapter.RecipeHolder> {
+public final class RecipeSearchAdapter extends ListAdapter<Recipe, RecipeSearchAdapter.RecipeHolder> {
     private final Consumer<Recipe> openRecipe;
     private final RequestManager images;
     private final ReportService reports;
     private final String ownerId;
     private final Set<RecipeHolder> observing = new HashSet<>();
 
-    RecipeSearchAdapter(Consumer<Recipe> openRecipe, RequestManager images,
+    public RecipeSearchAdapter(Consumer<Recipe> openRecipe, RequestManager images,
                         @Nullable ReportService reports, @Nullable String ownerId) {
         super(new DiffUtil.ItemCallback<Recipe>() {
             @Override
@@ -47,6 +48,7 @@ final class RecipeSearchAdapter extends ListAdapter<Recipe, RecipeSearchAdapter.
                 return oldRecipe.getId().equals(newRecipe.getId());
             }
 
+            @SuppressLint("DiffUtilEquals")
             @Override
             public boolean areContentsTheSame(@NonNull Recipe oldRecipe, @NonNull Recipe newRecipe) {
                 return oldRecipe == newRecipe;

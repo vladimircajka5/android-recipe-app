@@ -17,6 +17,9 @@ import androidx.annotation.Nullable;
 import androidx.core.view.GravityCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
 import com.google.android.material.appbar.MaterialToolbar;
@@ -32,11 +35,11 @@ import com.siit.recipeapp.ui.notifications.NotificationsFragment;
 import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData.Recipe;
 import com.siit.recipeapp.ui.proposals.CategoryProposalsFragment;
 import com.siit.recipeapp.ui.recipe.RecipeDetailFragment;
-import com.siit.recipeapp.domain.service.ReportService;
 import com.siit.recipeapp.ui.report.ReportUi;
 import com.siit.recipeapp.ui.report.ReportsFragment;
 import com.siit.recipeapp.ui.search.RecipeSearchFragment;
 import com.siit.recipeapp.ui.map.RecipeMapFragment;
+import com.siit.recipeapp.ui.search.RecipeSearchAdapter;
 
 import java.text.DateFormat;
 import java.util.ArrayList;
@@ -46,7 +49,9 @@ import java.util.Set;
 
 public class HomeFragment extends Fragment {
     private Set<String> removedRecipes = Set.of();
-    private Runnable stopModerationListener;
+    private HomeViewModel viewModel;
+    private RecipeSearchAdapter recipeAdapter;
+    private RecyclerView recipeList;
 
     private static final String STATE_MODE = "home_feed_mode";
 
@@ -74,23 +79,33 @@ public class HomeFragment extends Fragment {
     }
 
     @Override
-    public void onViewCreated(
-            @NonNull View root,
-            @Nullable Bundle savedInstanceState) {
-
+    public void onViewCreated(@NonNull View root, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(root, savedInstanceState);
 
         loadHeaderAnimation(root);
         setupDrawer(root);
-        ReportService reportService = ReportUi.serviceIfConfigured(requireContext());
-        if (reportService != null) {
-            stopModerationListener = reportService.observeRemovedRecipeIds(ids -> {
-                if (getView() != root) return;
+        viewModel = new ViewModelProvider(this).get(HomeViewModel.class);
+        recipeList = root.findViewById(R.id.list_home_recipes);
+        recipeList.setLayoutManager(new LinearLayoutManager(requireContext()));
 
-                removedRecipes = ids;
-                renderFeed(root);
-            });
-        }
+        recipeAdapter = new RecipeSearchAdapter(
+                recipe -> open(
+                        RecipeDetailFragment.newPublicRecipe(recipe.getId())),
+                Glide.with(this),
+                ReportUi.serviceIfConfigured(requireContext()),
+                UserDataSession.currentOwnerId(requireContext())
+        );
+        recipeList.setItemAnimator(null);
+
+        viewModel.state().observe(
+                getViewLifecycleOwner(),
+                state -> {
+                    removedRecipes = state.removedIds;
+                    renderFeed(root);
+                });
+
+        root.findViewById(R.id.btn_home_retry)
+                .setOnClickListener(v -> viewModel.retry());
 
         root.findViewById(R.id.btn_home_search_recipes)
                 .setOnClickListener(v -> open(new RecipeSearchFragment()));
@@ -142,13 +157,20 @@ public class HomeFragment extends Fragment {
         feed.setOnItemSelectedListener(
                 new AdapterView.OnItemSelectedListener() {
                     @Override
-                    public void onItemSelected(
-                            AdapterView<?> parent,
-                            View selected,
-                            int position,
-                            long id) {
+                    public void onItemSelected(AdapterView<?> parent, View selected, int position, long id) {
+                        boolean changed = selectedMode != position;
 
                         selectedMode = position;
+
+                        if (changed) {
+                            recipeList.scrollToPosition(0);
+                            root.findViewById(R.id.scroll_home).scrollTo(0, 0);
+                        }
+
+                        if (isResumed()) {
+                            viewModel.start(selectedMode == HomePreviewData.NEWEST);
+                        }
+
                         renderFeed(root);
                     }
 
@@ -161,6 +183,7 @@ public class HomeFragment extends Fragment {
                 .setOnClickListener(v -> {
                     selectedMode = HomePreviewData.CAN_MAKE;
                     feed.setSelection(selectedMode);
+                    viewModel.start(false);
                     renderFeed(root);
                     closeMenu(root);
                     root.findViewById(R.id.scroll_home).scrollTo(0, 0);
@@ -240,60 +263,163 @@ public class HomeFragment extends Fragment {
         View root = getView();
 
         if (root != null) {
+            viewModel.start(selectedMode == HomePreviewData.NEWEST);
             renderFeed(root);
             refreshAccess(root);
         }
     }
 
+    @Override
+    public void onStop() {
+        if (viewModel != null) {viewModel.stop();}
+        if (recipeList != null) {recipeList.setAdapter(null);}
+        super.onStop();
+    }
+
     private void renderFeed(View root) {
-        LinearLayout recipes = root.findViewById(R.id.layout_home_recipes);
-        TextView empty = root.findViewById(R.id.tv_home_feed_empty);
-        TextView count = root.findViewById(R.id.tv_home_feed_count);
+
+        LinearLayout recipes =
+                root.findViewById(R.id.layout_home_recipes);
+
+        TextView empty =
+                root.findViewById(R.id.tv_home_feed_empty);
+
+        TextView count =
+                root.findViewById(R.id.tv_home_feed_count);
+
+        View previewScroll =
+                root.findViewById(R.id.scroll_home);
+
+        View progress =
+                root.findViewById(R.id.progress_home);
+
+        View retry =
+                root.findViewById(R.id.btn_home_retry);
+
+        View signIn =
+                root.findViewById(R.id.btn_home_feed_sign_in);
+
+        boolean newest =
+                selectedMode == HomePreviewData.NEWEST;
 
         recipes.removeAllViews();
+
+        empty.setVisibility(View.GONE);
+        count.setVisibility(View.GONE);
+        progress.setVisibility(View.GONE);
+        retry.setVisibility(View.GONE);
+        signIn.setVisibility(View.GONE);
+
+        previewScroll.setVisibility(View.GONE);
+        recipeList.setVisibility(View.GONE);
 
         ((TextView) root.findViewById(R.id.tv_home_access))
                 .setText(auth.hasVerifiedSession()
                         ? R.string.home_dashboard_member
                         : R.string.home_dashboard_guest);
 
-        ((TextView) root.findViewById(R.id.tv_home_feed_description))
+        ((TextView) root.findViewById(
+                R.id.tv_home_feed_description))
                 .setText(getResources().getStringArray(
                         R.array.home_dashboard_descriptions)[selectedMode]);
+
+        if (!newest && recipeList.getAdapter() != null) {
+            recipeList.setAdapter(null);
+        }
 
         boolean requiresSignIn =
                 HomePreviewData.isPersonalMode(selectedMode)
                         && !auth.hasVerifiedSession();
 
-        root.findViewById(R.id.btn_home_feed_sign_in)
-                .setVisibility(requiresSignIn ? View.VISIBLE : View.GONE);
-
         if (requiresSignIn) {
-            count.setVisibility(View.GONE);
+            signIn.setVisibility(View.VISIBLE);
             empty.setText(R.string.home_dashboard_personal_access);
             empty.setVisibility(View.VISIBLE);
             return;
         }
 
-        List<HomePreviewData.Entry> entries =
-                new ArrayList<>(HomePreviewData.select(selectedMode));
+        HomeViewModel.State state = viewModel.state().getValue();
+        if (state == null || state.status == HomeViewModel.Status.LOADING) {
+            progress.setVisibility(View.VISIBLE);
+            return;
+        }
+
+        if (state.status == HomeViewModel.Status.ERROR || state.status
+                == HomeViewModel.Status.NOT_CONFIGURED) {
+
+            empty.setText(
+                    state.status == HomeViewModel.Status.ERROR
+                            ? R.string.search_load_failed
+                            : R.string.home_dashboard_unavailable);
+
+            empty.setVisibility(View.VISIBLE);
+            retry.setVisibility(View.VISIBLE);
+            return;
+        }
+        if (newest) {
+            renderNewestRecipes(root, state);
+            return;
+        }
+
+        previewScroll.setVisibility(View.VISIBLE);
+
+        List<HomePreviewData.Entry> entries = new ArrayList<>(HomePreviewData.select(selectedMode));
+
         entries.removeIf(entry -> removedRecipes.contains(entry.recipe.id));
 
         count.setVisibility(View.VISIBLE);
+
         count.setText(getResources().getQuantityString(
                 R.plurals.home_dashboard_count,
                 entries.size(),
                 entries.size()));
 
-        empty.setText(selectedMode == HomePreviewData.CAN_MAKE
-                ? R.string.home_dashboard_pantry_empty
-                : R.string.home_dashboard_empty);
+        empty.setText(
+                selectedMode == HomePreviewData.CAN_MAKE
+                        ? R.string.home_dashboard_pantry_empty
+                        : R.string.home_dashboard_empty);
 
         empty.setVisibility(entries.isEmpty() ? View.VISIBLE : View.GONE);
 
         for (HomePreviewData.Entry entry : entries) {
             addRecipe(recipes, root, entry);
         }
+    }
+
+    private void renderNewestRecipes(View root, HomeViewModel.State state) {
+        TextView count = root.findViewById(R.id.tv_home_feed_count);
+        TextView empty = root.findViewById(R.id.tv_home_feed_empty);
+        View retry = root.findViewById(R.id.btn_home_retry);
+
+        int size = state.recipes.size();
+        if (recipeList.getAdapter() == null) {
+            recipeList.setAdapter(recipeAdapter);
+        }
+        recipeAdapter.submitList(state.recipes);
+
+        if (state.status == HomeViewModel.Status.NO_CACHE) {
+            empty.setText(R.string.search_no_cached_recipes);
+            empty.setVisibility(View.VISIBLE);
+            retry.setVisibility(View.VISIBLE);
+            return;
+        }
+        count.setVisibility(View.VISIBLE);
+        count.setText(getResources().getQuantityString(
+                R.plurals.home_dashboard_count,
+                size,
+                size));
+
+        if (size == 0) {
+            empty.setText(R.string.home_dashboard_newest_empty);
+            empty.setVisibility(View.VISIBLE);
+            return;
+        }
+
+        if (state.status == HomeViewModel.Status.CACHED) {
+            empty.setText(R.string.search_cached_status);
+            empty.setVisibility(View.VISIBLE);
+        }
+        recipeList.setVisibility(View.VISIBLE);
     }
 
     private void addRecipe(
@@ -474,11 +600,16 @@ public class HomeFragment extends Fragment {
     @Override
     public void onDestroyView() {
         View root = requireView();
-        Glide.with(this).clear((ImageView) root.findViewById(R.id.iv_home_brand_icon));
-        if (stopModerationListener != null) {
-            stopModerationListener.run();
-            stopModerationListener = null;
-        }
+
+        Glide.with(this).clear(
+                (ImageView) root.findViewById(R.id.iv_home_brand_icon));
+
+        if (recipeList != null) {recipeList.setAdapter(null);}
+
+        recipeList = null;
+        recipeAdapter = null;
+
+        removedRecipes = Set.of();
         roleRequestVersion++;
         super.onDestroyView();
     }

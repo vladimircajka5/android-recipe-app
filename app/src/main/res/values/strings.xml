@@ -238,6 +238,9 @@
     <string name="home_dashboard_cooked">Cooking started %1$s</string>
     <string name="home_dashboard_available">Ingredients available</string>
 
+    <string name="home_dashboard_unavailable">Recipes are currently unavailable.</string>
+    <string name="home_dashboard_newest_empty">No recipes have been published yet.</string>
+
     <string-array name="home_dashboard_modes">
         <item>Popular</item>
         <item>Newest</item>

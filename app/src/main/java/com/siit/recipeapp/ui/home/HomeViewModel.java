@@ -1,0 +1,206 @@
+package com.siit.recipeapp.ui.home;
+
+import android.app.Application;
+import android.util.Log;
+
+import androidx.annotation.NonNull;
+import androidx.lifecycle.AndroidViewModel;
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MutableLiveData;
+
+import com.google.firebase.firestore.ListenerRegistration;
+import com.siit.recipeapp.data.model.recipe.Recipe;
+import com.siit.recipeapp.data.repository.firebase.FirebaseRecipeCatalogRepository;
+import com.siit.recipeapp.domain.service.ReportService;
+import com.siit.recipeapp.ui.report.ReportUi;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Set;
+
+public final class HomeViewModel extends AndroidViewModel {
+
+    private static final String TAG = "HomeViewModel";
+
+    enum Status {
+        LOADING,
+        READY,
+        CACHED,
+        NO_CACHE,
+        ERROR,
+        NOT_CONFIGURED
+    }
+
+    static final class State {
+        final Status status;
+        final List<Recipe> recipes;
+        final Set<String> removedIds;
+
+        State(Status status, List<Recipe> recipes, Set<String> removedIds) {
+            this.status = status;
+            this.recipes = recipes;
+            this.removedIds = removedIds;
+        }
+    }
+    private final MutableLiveData<State> state = new MutableLiveData<>();
+
+    private final FirebaseRecipeCatalogRepository repository;
+    private final ReportService reportService;
+
+    private ListenerRegistration catalogListener;
+    private Runnable stopModerationListener;
+
+    private List<Recipe> catalog;
+    private Set<String> removedIds;
+    private boolean fromCache;
+    private boolean active;
+    private boolean loadCatalog;
+    private int requestVersion;
+
+    public HomeViewModel(@NonNull Application application) {
+        super(application);
+
+        repository = FirebaseRecipeCatalogRepository.createIfConfigured(application);
+        reportService = ReportUi.serviceIfConfigured(application);
+    }
+
+    LiveData<State> state() {
+        return state;
+    }
+
+    void start(boolean includeCatalog) {
+        if (active && loadCatalog == includeCatalog) {
+            return;
+        }
+
+        stop();
+
+        active = true;
+        loadCatalog = includeCatalog;
+
+        int request = requestVersion;
+
+        catalog = null;
+        removedIds = null;
+        fromCache = false;
+
+        if (reportService == null || (includeCatalog && repository == null)) {
+            state.setValue(new State(Status.NOT_CONFIGURED, List.of(), Set.of()));
+            return;
+        }
+
+        state.setValue(new State(Status.LOADING, List.of(), Set.of()));
+        stopModerationListener =
+                reportService.observeRemovedRecipeIds(
+                        ids -> {
+                            if (!isCurrent(request)) {
+                                return;
+                            }
+                            removedIds = Set.copyOf(ids);
+                            publishState();
+                        },
+                        error -> handleError(request, error)
+                );
+
+        if (!includeCatalog) {
+            return;
+        }
+
+        catalogListener = repository.observeRecipes(
+                new FirebaseRecipeCatalogRepository.Observer<List<Recipe>>() {
+                    @Override
+                    public void onData(List<Recipe> recipes, boolean cached) {
+                        if (!isCurrent(request)) {
+                            return;
+                        }
+                        catalog = recipes;
+                        fromCache = cached;
+                        publishState();
+                    }
+                    @Override
+                    public void onError(Exception error) {
+                        handleError(request, error);
+                    }
+                });
+    }
+
+    private void publishState() {
+        if (removedIds == null) {
+            return;
+        }
+        if (!loadCatalog) {
+            state.setValue(new State(
+                    Status.READY,
+                    List.of(),
+                    removedIds));
+            return;
+        }
+        if (catalog == null) {
+            return;
+        }
+        List<Recipe> visibleRecipes = new ArrayList<>();
+        for (Recipe recipe : catalog) {
+
+            if (!removedIds.contains(recipe.getId())) {
+                visibleRecipes.add(recipe);
+            }
+        }
+
+        visibleRecipes.sort(
+                Comparator.comparing(
+                                Recipe::getCreatedAt,
+                                Comparator.nullsLast(
+                                        Comparator.reverseOrder())).thenComparing(Recipe::getId)
+        );
+        Status status;
+
+        if (fromCache) {
+            status = visibleRecipes.isEmpty() ? Status.NO_CACHE : Status.CACHED;
+
+        } else {
+            status = Status.READY;
+        }
+        state.setValue(new State(status, List.copyOf(visibleRecipes), removedIds));
+    }
+
+    void retry() {
+        boolean includeCatalog = loadCatalog;
+
+        stop();
+        start(includeCatalog);
+    }
+
+    private boolean isCurrent(int request) {
+        return active && requestVersion == request;
+    }
+
+    private void handleError(int request, Exception error) {
+        if (!isCurrent(request)) {
+            return;
+        }
+        Log.e(TAG, "Could not load home recipes", error);
+        stop();
+
+        state.setValue(new State(Status.ERROR, List.of(), Set.of()));
+    }
+
+    void stop() {
+        active = false;
+        requestVersion++;
+        if (catalogListener != null) {
+            catalogListener.remove();
+            catalogListener = null;
+        }
+        if (stopModerationListener != null) {
+            stopModerationListener.run();
+            stopModerationListener = null;
+        }
+    }
+
+    @Override
+    protected void onCleared() {
+        stop();
+        super.onCleared();
+    }
+}
