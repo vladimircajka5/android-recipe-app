@@ -20,6 +20,7 @@ import com.siit.recipeapp.data.repository.firebase.FirebaseAuthRepository;
 import com.siit.recipeapp.ui.auth.LoginFragment;
 import com.siit.recipeapp.ui.auth.RegisterFragment;
 import com.siit.recipeapp.ui.auth.ForgotPasswordFragment;
+import com.siit.recipeapp.ui.cooking.CookingFragment;
 import com.siit.recipeapp.ui.home.HomeFragment;
 import com.siit.recipeapp.ui.profile.ProfileFragment;
 import com.siit.recipeapp.ui.recipe.RecipeListFragment;
@@ -137,7 +138,8 @@ public class MainActivity extends AppCompatActivity {
                                         || fragment instanceof ForgotPasswordFragment;
 
                         bottomNavigation.setVisibility(
-                                isAuthScreen ? View.GONE : View.VISIBLE
+                                isAuthScreen || fragment instanceof CookingFragment
+                                        ? View.GONE : View.VISIBLE
                         );
 
                         ViewCompat.requestApplyInsets(findViewById(R.id.main));

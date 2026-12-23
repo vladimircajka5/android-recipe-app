@@ -21,7 +21,6 @@ import com.siit.recipeapp.domain.service.RecipeService;
 import com.siit.recipeapp.domain.service.ReportService;
 import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData;
 import com.siit.recipeapp.ui.report.ReportUi;
-import com.siit.recipeapp.data.repository.firebase.FirebaseRecipeHistoryRepository;
 
 import java.util.Objects;
 import java.util.concurrent.Executor;
@@ -31,10 +30,10 @@ import java.util.concurrent.Executors;
 public final class RecipeDetailViewModel extends AndroidViewModel {
     private static final String TAG = "RecipeDetail";
 
-    static final class State {
-        @Nullable final Recipe recipe;
+    public static final class State {
+        @Nullable public final Recipe recipe;
         @Nullable final RecipeSearchPreviewData.Recipe preview;
-        @StringRes final int notice;
+        @StringRes public final int notice;
 
         State(@Nullable Recipe recipe, @Nullable RecipeSearchPreviewData.Recipe preview,
               @StringRes int notice) {
@@ -50,7 +49,6 @@ public final class RecipeDetailViewModel extends AndroidViewModel {
 
     private boolean started;
     private boolean cleared;
-    private boolean viewRecorded;
     private String savedOwner;
     private Object savedLoad;
     private ListenerRegistration publicRecipeListener;
@@ -64,11 +62,11 @@ public final class RecipeDetailViewModel extends AndroidViewModel {
         mainExecutor = ContextCompat.getMainExecutor(application);
     }
 
-    LiveData<State> state() {
+    public LiveData<State> state() {
         return state;
     }
 
-    void load(@Nullable String savedId, @Nullable String publicId, @Nullable String previewId) {
+    public void load(@Nullable String savedId, @Nullable String publicId, @Nullable String previewId) {
         if (savedId != null) {
             String owner = UserDataSession.currentOwnerId(getApplication());
             if (!started || !Objects.equals(savedOwner, owner)) {
@@ -206,27 +204,6 @@ public final class RecipeDetailViewModel extends AndroidViewModel {
         if (current == null || current.recipe != recipe || current.preview != preview || current.notice != notice) {
             state.setValue(new State(recipe, preview, notice));
         }
-    }
-
-    void recordView(Recipe recipe) {
-        if (viewRecorded || cleared || recipe == null) {
-            return;
-        }
-        String ownerId = UserDataSession.currentOwnerId(getApplication());
-
-        if (ownerId == null) {
-            return;
-        }
-        viewRecorded = true;
-        FirebaseRecipeHistoryRepository historyRepository = new FirebaseRecipeHistoryRepository(ownerId);
-
-        historyRepository.recordView(recipe.getId())
-                .addOnFailureListener(error -> {
-
-                    viewRecorded = false;
-
-                    Log.w(TAG, "Could not save recipe view", error);
-                });
     }
 
     @Override

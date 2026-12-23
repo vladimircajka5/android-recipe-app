@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cooking_loading">Loading recipe…</string>
+    <string name="cooking_no_steps">This recipe has no preparation steps.</string>
+    <string name="cooking_no_ingredients">No ingredients specified.</string>
+    <string name="cooking_start_steps">Start Steps</string>
+    <string name="cooking_step_counter">Step %1$d of %2$d</string>
+    <string name="cooking_exit_title">Leave Cooking Mode?</string>
+    <string name="cooking_exit_message">You have not finished preparing this recipe. Do you want to leave cooking mode?</string>
+    <string name="cooking_exit_cancel">Keep Cooking</string>
+    <string name="cooking_exit_confirm">Leave</string>
+</resources>
