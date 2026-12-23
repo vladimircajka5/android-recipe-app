@@ -23,11 +23,13 @@ import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.local.RecipeDatabase;
 import com.siit.recipeapp.data.model.account.UserRole;
 import com.siit.recipeapp.data.remote.UserDataSession;
+import com.siit.recipeapp.data.repository.AppRepositories;
 import com.siit.recipeapp.data.repository.AuthRepository;
 import com.siit.recipeapp.data.repository.ProfileImageRepository;
 import com.siit.recipeapp.data.repository.firebase.FirebaseAuthRepository;
 import com.siit.recipeapp.RecipeApplication;
 import com.siit.recipeapp.data.repository.firebase.FirebaseProfileImageRepository;
+import com.siit.recipeapp.domain.service.RecipeService;
 import com.siit.recipeapp.ui.auth.AdminRoleFragment;
 import com.siit.recipeapp.ui.auth.ChangePasswordFragment;
 import com.siit.recipeapp.ui.auth.LoginFragment;
@@ -155,6 +157,9 @@ public class ProfileFragment extends Fragment {
         // Ucitavanje korisnickih podataka
         loadProfileData(view);
 
+        // Broj objavljenih recepata
+        observeRecipeCount(view);
+
         // Ucitavanje profilne slike
         String userId = UserDataSession.currentOwnerId(requireContext());
 
@@ -209,6 +214,23 @@ public class ProfileFragment extends Fragment {
 
 
 // ===== Privatne metode =====
+
+    // Automatsko azuriranje broja sopstvenih recepata
+    private void observeRecipeCount(View view) {
+
+        if (UserDataSession.currentOwnerId(requireContext()) == null) {
+            return;
+        }
+
+        TextView tvCount = view.findViewById(R.id.tv_profile_recipe_count);
+        RecipeService recipeService = AppRepositories.createRecipeService(requireContext());
+
+        recipeService.observeOwnRecipes().observe(getViewLifecycleOwner(), recipes -> {
+            if (recipes != null) {
+                tvCount.setText(getString(R.string.profile_recipe_count, recipes.size()));
+            }
+        });
+    }
 
     // Ucitavanje profilne slike
     private void loadProfileImage(View view, String userId, ImageView ivAvatar) {

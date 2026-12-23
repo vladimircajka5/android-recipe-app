@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="edit_profile_choose_photo">Tap the photo to change it</string>
+    <string name="edit_profile_remove_photo">Remove Photo</string>
+    <string name="edit_profile_saving">Saving...</string>
+    <string name="edit_profile_photo_access_error">Unable to access the selected photo.</string>
+    <string name="edit_profile_photo_save_failed">Unable to save the profile photo. Check your connection and try again.</string>
+    <string name="edit_profile_data_failed_after_photo">Photo saved, but other profile changes could not be saved. Try again.</string>
+</resources>
