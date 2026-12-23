@@ -2,8 +2,10 @@ package com.siit.recipeapp.data.repository.firebase;
 
 import android.net.Uri;
 
+import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.siit.recipeapp.data.repository.ProfileImageRepository;
 
@@ -59,6 +61,28 @@ public class FirebaseProfileImageRepository implements ProfileImageRepository {
                 .addOnFailureListener(error -> {
                     callback.onError("IMAGE_SAVE_FAILED");
                 });
+    }
+
+    // Upis novog URL-a i citanje prethodnog u jednoj Firestore transakciji.
+    // Poziva se van UI niti.
+    @Override
+    public String replaceImageUrl(String ownerId, String imageUrl) throws Exception {
+        FirebaseUser user = auth.getCurrentUser();
+        if (user == null || !user.isEmailVerified() || !user.getUid().equals(ownerId)) {
+            throw new IllegalStateException("A verified Firebase session is required.");
+        }
+
+        String url = imageUrl.trim();
+        if (!url.isEmpty() && !isValidImageUrl(url)) {
+            throw new IllegalArgumentException("Invalid profile image URL.");
+        }
+
+        DocumentReference reference = firestore.collection("users").document(ownerId);
+        return Tasks.await(firestore.runTransaction(transaction -> {
+            String previous = transaction.get(reference).getString("profileImageUrl");
+            transaction.update(reference, "profileImageUrl", url);
+            return previous;
+        }));
     }
 
     // ===== Privatne metode =====

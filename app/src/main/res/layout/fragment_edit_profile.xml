@@ -45,26 +45,27 @@
                 android:layout_width="96dp"
                 android:layout_height="96dp"
                 android:layout_gravity="center_horizontal"
-                android:contentDescription="@string/edit_profile_avatar_description"
+                android:contentDescription="@string/edit_profile_choose_photo"
+                android:clickable="true"
+                android:focusable="true"
                 android:scaleType="centerCrop"
                 android:src="@drawable/ic_avatar_placeholder" />
 
-            <com.google.android.material.textfield.TextInputLayout
-                style="@style/AppInput"
+            <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:hint="@string/edit_profile_image_url">
+                android:gravity="center"
+                android:layout_marginTop="8dp"
+                android:text="@string/edit_profile_choose_photo" />
 
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/et_edit_profile_image_url"
-                    style="@style/AppEditText"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:inputType="textUri"
-                    android:singleLine="true" />
-
-            </com.google.android.material.textfield.TextInputLayout>
+            <Button
+                android:id="@+id/btn_edit_profile_remove_photo"
+                style="@style/SecondaryButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:text="@string/edit_profile_remove_photo"
+                android:visibility="gone" />
 
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/til_edit_profile_country"
