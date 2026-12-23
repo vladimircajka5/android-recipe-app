@@ -2,6 +2,7 @@ package com.siit.recipeapp.ui.recipe;
 
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.graphics.Paint;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.SpannableStringBuilder;
@@ -16,6 +17,7 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.core.content.ContextCompat;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.bumptech.glide.Glide;
@@ -162,8 +164,7 @@ public class RecipeDetailFragment extends Fragment {
 
     private void bindSummary(View root, Recipe recipe) {
         text(root, R.id.tv_recipe_detail_name).setText(recipe.getTitle());
-        text(root, R.id.tv_recipe_detail_author).setText(
-                getString(R.string.recipe_detail_author, recipe.getAuthorUsername()));
+        bindAuthor(root, recipe);
         text(root, R.id.tv_recipe_detail_duration).setText(
                 getString(R.string.search_detail_duration, recipe.getPreparationMinutes()));
         TextView description = text(root, R.id.tv_recipe_detail_description);
@@ -174,6 +175,24 @@ public class RecipeDetailFragment extends Fragment {
         int servings = recipe.getServings();
         text(root, R.id.tv_recipe_detail_servings).setText(getResources().getQuantityString(
                 R.plurals.search_detail_servings, servings, servings));
+    }
+
+    private void bindAuthor(View root, Recipe recipe) {
+        TextView author = text(root, R.id.tv_recipe_detail_author);
+        author.setText(getString(R.string.recipe_detail_author, recipe.getAuthorUsername()));
+        String authorId = recipe.getAuthorId();
+        if (authorId == null || authorId.isBlank()) {
+            author.setOnClickListener(null);
+            author.setClickable(false);
+            return;
+        }
+        author.setTextColor(ContextCompat.getColor(requireContext(), R.color.app_primary));
+        author.setPaintFlags(author.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
+        author.setOnClickListener(v -> getParentFragmentManager().beginTransaction()
+                .replace(R.id.fragment_container,
+                        UserRecipesFragment.newInstance(authorId, recipe.getAuthorUsername()))
+                .addToBackStack(null)
+                .commit());
     }
 
     private void bindRecipeInformation(View root, Recipe recipe) {

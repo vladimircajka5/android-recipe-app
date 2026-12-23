@@ -5,6 +5,7 @@ import android.content.Context;
 import com.siit.recipeapp.data.local.RecipeDatabase;
 import com.siit.recipeapp.data.repository.firebase.FirebaseCatalogRepository;
 import com.siit.recipeapp.data.repository.firebase.FirebaseProfileImageRepository;
+import com.siit.recipeapp.data.repository.firebase.FirebasePublicProfileRepository;
 import com.siit.recipeapp.data.repository.room.RoomIngredientRepository;
 import com.siit.recipeapp.data.repository.room.RoomRecipeRepository;
 import com.siit.recipeapp.data.repository.room.RoomProfileRepository;
@@ -69,7 +70,8 @@ public final class AppRepositories {
     public static ProfileService createProfileService(Context context) {
         return new ProfileService(new RoomProfileRepository(
                 RecipeDatabase.getInstance(context), context),
-                new FirebaseProfileImageRepository(), new SupabaseProfilePhotos(context));
+                new FirebaseProfileImageRepository(), new SupabaseProfilePhotos(context),
+                new FirebasePublicProfileRepository(context));
     }
 
 

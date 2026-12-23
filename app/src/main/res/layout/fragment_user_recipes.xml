@@ -31,8 +31,8 @@
             <ImageView
                 android:id="@+id/iv_user_recipes_avatar"
                 style="@style/UserRecipesAvatar"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
+                android:layout_width="64dp"
+                android:layout_height="64dp"
                 android:src="@drawable/ic_avatar_placeholder"
                 android:contentDescription="@string/user_recipes_avatar"
                 tools:src="@tools:sample/avatars" />
@@ -65,7 +65,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:maxLines="1"
+                        android:maxLines="2"
                         android:ellipsize="end"
                         android:text="@string/user_recipes_region_placeholder"
                         tools:text="Vojvodina" />
@@ -76,6 +76,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="12dp"
+                        android:visibility="gone"
+                        tools:visibility="visible"
                         tools:text="2 recipes" />
 
                 </LinearLayout>
@@ -83,6 +85,16 @@
             </LinearLayout>
 
         </LinearLayout>
+
+        <TextView
+            android:id="@+id/tv_user_recipes_biography"
+            style="@style/AppText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:visibility="gone"
+            tools:visibility="visible"
+            tools:text="Cooking enthusiast." />
 
         <!-- Lista recepata -->
         <FrameLayout

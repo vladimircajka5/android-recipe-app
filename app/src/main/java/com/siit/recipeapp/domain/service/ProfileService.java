@@ -5,11 +5,20 @@ import android.util.Log;
 
 import com.siit.recipeapp.data.model.account.Profile;
 import com.siit.recipeapp.data.model.account.CurrentProfile;
+import com.siit.recipeapp.data.model.account.PublicProfile;
+import com.siit.recipeapp.data.model.recipe.Recipe;
+import com.siit.recipeapp.data.repository.firebase.FirebasePublicProfileRepository;
 import com.siit.recipeapp.data.repository.ProfileRepository;
 import com.siit.recipeapp.data.repository.ProfileImageRepository;
 import com.siit.recipeapp.data.repository.supabase.SupabaseProfilePhotos;
 import com.siit.recipeapp.data.model.location.Location;
 import com.siit.recipeapp.domain.validation.ProfileValidator;
+import com.siit.recipeapp.domain.validation.AuthValidator;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 public class ProfileService {
 
@@ -18,15 +27,17 @@ public class ProfileService {
     private final ProfileRepository repository;
     private final ProfileImageRepository imageRepository;
     private final SupabaseProfilePhotos photos;
+    private final FirebasePublicProfileRepository publicProfiles;
 
 
     // Constructor
 
     public ProfileService(ProfileRepository repository, ProfileImageRepository imageRepository,
-                          SupabaseProfilePhotos photos) {
+                          SupabaseProfilePhotos photos, FirebasePublicProfileRepository publicProfiles) {
         this.repository = repository;
         this.imageRepository = imageRepository;
         this.photos = photos;
+        this.publicProfiles = publicProfiles;
     }
 
 
@@ -54,6 +65,28 @@ public class ProfileService {
 
     public void updateProfile(String username, Profile profile) {
         repository.updateProfile(username, profile);
+    }
+
+
+    // ===== Javni profil =====
+
+    public void loadPublicProfile(String userId, String username, Consumer<PublicProfile> onLoaded,
+                                  Consumer<Exception> onError) {
+        if (userId != null && !userId.isBlank() && !userId.contains("/")) {
+            publicProfiles.loadProfile(userId, onLoaded, onError);
+        } else if (AuthValidator.isValidUsername(username)) {
+            String key = username.trim().toLowerCase(Locale.ROOT);
+            publicProfiles.findUserId(key,
+                    id -> publicProfiles.loadProfile(id, onLoaded, onError), onError);
+        } else {
+            onError.accept(new IllegalArgumentException("Invalid user."));
+        }
+    }
+
+    public Runnable observePublishedRecipes(String authorId,
+                                            BiConsumer<List<Recipe>, Boolean> onLoaded,
+                                            Consumer<Exception> onError) {
+        return publicProfiles.observePublishedRecipes(authorId, onLoaded, onError);
     }
 
 
