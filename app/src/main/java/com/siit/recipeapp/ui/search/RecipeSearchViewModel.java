@@ -1,6 +1,7 @@
 package com.siit.recipeapp.ui.search;
 
 import android.app.Application;
+import android.os.Bundle;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -8,6 +9,7 @@ import androidx.core.content.ContextCompat;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.SavedStateHandle;
 
 import com.google.firebase.firestore.ListenerRegistration;
 import com.siit.recipeapp.data.model.recipe.Recipe;
@@ -26,6 +28,7 @@ import java.util.concurrent.Executors;
 
 public final class RecipeSearchViewModel extends AndroidViewModel {
     private static final String TAG = "RecipeSearch";
+    private static final String FILTERS = "filters";
     private static final Comparator<Recipe> TITLE_ORDER =
             Comparator.comparing(Recipe::getTitle, String.CASE_INSENSITIVE_ORDER)
                     .thenComparing(Recipe::getId);
@@ -59,8 +62,13 @@ public final class RecipeSearchViewModel extends AndroidViewModel {
     private int loadVersion;
     private int matchVersion;
 
-    public RecipeSearchViewModel(@NonNull Application application) {
+    private final SavedStateHandle savedState;
+    private RecipeSearchFilters filters;
+
+    public RecipeSearchViewModel(@NonNull Application application, @NonNull SavedStateHandle savedState) {
         super(application);
+        this.savedState = savedState;
+        filters = new RecipeSearchFilters(filterValues());
         mainExecutor = ContextCompat.getMainExecutor(application);
         repository = FirebaseRecipeCatalogRepository.createIfConfigured(application);
         reports = ReportUi.serviceIfConfigured(application);
@@ -77,6 +85,21 @@ public final class RecipeSearchViewModel extends AndroidViewModel {
             query = normalized;
             matchRecipes();
         }
+    }
+
+    Bundle filterValues() {
+        Bundle values = savedState.get(FILTERS);
+        return values == null ? new Bundle() : new Bundle(values);
+    }
+
+    boolean hasFilters() {
+        return filters.isActive();
+    }
+
+    void applyFilters(Bundle values) {
+        savedState.set(FILTERS, new Bundle(values));
+        filters = new RecipeSearchFilters(values);
+        matchRecipes();
     }
 
     void reload() {
@@ -123,6 +146,7 @@ public final class RecipeSearchViewModel extends AndroidViewModel {
         List<Recipe> recipes = catalog;
         Set<String> hidden = removedIds;
         String needle = query;
+        RecipeSearchFilters currentFilters = filters;
         Status status = fromCache
                 ? (recipes.isEmpty() ? Status.NO_CACHE : Status.CACHED)
                 : Status.READY;
@@ -131,7 +155,8 @@ public final class RecipeSearchViewModel extends AndroidViewModel {
             List<Recipe> matches = new ArrayList<>();
             for (Recipe recipe : recipes) {
                 if (!hidden.contains(recipe.getId())
-                        && recipe.getTitle().toLowerCase(Locale.ROOT).contains(needle)) {
+                        && recipe.getTitle().toLowerCase(Locale.ROOT).contains(needle)
+                        && currentFilters.matches(recipe)) {
                     matches.add(recipe);
                 }
             }
