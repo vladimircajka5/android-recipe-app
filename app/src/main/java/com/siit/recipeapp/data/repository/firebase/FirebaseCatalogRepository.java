@@ -20,9 +20,19 @@ import java.util.Map;
 public final class FirebaseCatalogRepository implements CatalogRepository {
 
     private final FirebaseFirestore firestore;
+    private final Source readSource;
 
     public FirebaseCatalogRepository() {
+        this(Source.SERVER);
+    }
+
+    private FirebaseCatalogRepository(Source readSource) {
         firestore = FirebaseFirestore.getInstance();
+        this.readSource = readSource;
+    }
+
+    public static CatalogRepository forSearch() {
+        return new FirebaseCatalogRepository(Source.DEFAULT);
     }
 
     private interface EntryMapper<T> {
@@ -145,7 +155,7 @@ public final class FirebaseCatalogRepository implements CatalogRepository {
 
         firestore.collection(collection)
                 .orderBy("name")
-                .get(Source.SERVER)
+                .get(readSource)
                 .addOnSuccessListener(snapshot -> {
                     List<T> entries = new ArrayList<>();
 
