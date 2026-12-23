@@ -162,6 +162,74 @@
                         android:textSize="18sp"
                         tools:text="Duration: 10 min" />
 
+                    <LinearLayout
+                        android:id="@+id/ll_cooking_timer"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="24dp"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:id="@+id/tv_cooking_timer_remaining"
+                            style="@style/AppTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center"
+                            android:textSize="44sp"
+                            tools:text="20:00" />
+
+                        <TextView
+                            android:id="@+id/tv_cooking_timer_status"
+                            style="@style/AppText"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center"
+                            android:text="@string/cooking_timer_ready" />
+
+                        <Button
+                            android:id="@+id/btn_cooking_timer_start"
+                            style="@style/PrimaryButton"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:text="@string/cooking_timer_start" />
+
+                        <Button
+                            android:id="@+id/btn_cooking_timer_cancel"
+                            style="@style/SecondaryButton"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:text="@string/cooking_timer_cancel"
+                            android:visibility="gone" />
+
+                    </LinearLayout>
+
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/ll_cooking_active_timers"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="24dp"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        style="@style/AppSubtitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/cooking_timer_active" />
+
+                    <TextView
+                        android:id="@+id/tv_cooking_active_timers"
+                        style="@style/AppText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        tools:text="Step 1 — Prepare dough: 04:35" />
+
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>

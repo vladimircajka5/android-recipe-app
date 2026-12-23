@@ -1,23 +1,30 @@
 package com.siit.recipeapp.ui.cooking;
 
+import android.Manifest;
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
-import android.util.Log;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.core.content.ContextCompat;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
@@ -34,11 +41,13 @@ import com.siit.recipeapp.data.model.recipe.Recipe;
 import com.siit.recipeapp.data.model.recipe.RecipeIngredient;
 import com.siit.recipeapp.data.model.recipe.RecipeStep;
 import com.siit.recipeapp.ui.recipe.RecipeDetailViewModel;
+import com.siit.recipeapp.domain.service.CookingTimerService;
 
 import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 
 public class CookingFragment extends Fragment implements SensorEventListener {
 
@@ -46,16 +55,12 @@ public class CookingFragment extends Fragment implements SensorEventListener {
     private static final String ARG_SAVED = "saved_recipe";
     private static final String ARG_SERVINGS = "servings";
     private static final String STATE_PAGE = "cooking_page";
-    private static final long LONG_PROXIMITY_NS = 3_000_000_000L;
-    private static final boolean TRY_LIGHT_FALLBACK = true;
+    private static final String STATE_TIMERS = "cooking_timers";
     private static final float MIN_LIGHT_BASELINE = 10f;
     private static final float LIGHT_NEAR_RATIO = 0.25f;
     private static final float LIGHT_FAR_RATIO = 0.60f;
     private static final long MIN_LIGHT_GESTURE_NS = 200_000_000L;
-
-    private Sensor navigationSensor;
-    private float lightBaseline = -1f;
-    private boolean lightCovered;
+    private static final long LONG_PROXIMITY_NS = 3_000_000_000L;
 
     // Nula je lista namirnica, od jedan pocinju koraci
     private int page;
@@ -69,7 +74,30 @@ public class CookingFragment extends Fragment implements SensorEventListener {
     private boolean proximityFarSeen;
     private long proximityStart = -1;
     private int proximityPage;
+    private Sensor navigationSensor;
+    private float lightBaseline = -1f;
+    private boolean lightCovered;
     private AlertDialog exitDialog;
+    private boolean finishConfirmation;
+    private boolean closing;
+
+    // Tajmeri koraka; negativan rok oznacava rucno otkazan tajmer.
+    private CookingTimerService timerService;
+    private Bundle timers = new Bundle();
+    private final Handler timerHandler = new Handler(Looper.getMainLooper());
+    private final Runnable timerTick = new Runnable() {
+        @Override
+        public void run() {
+            renderTimers();
+            if (isResumed()) timerHandler.postDelayed(this, 1000L);
+        }
+    };
+    private final ActivityResultLauncher<String> notificationPermission =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                if (isAdded()) Toast.makeText(requireContext(), granted
+                                ? R.string.cooking_timer_retry_start : R.string.cooking_timer_notification_required,
+                        Toast.LENGTH_SHORT).show();
+            });
 
     public CookingFragment() {
         super(R.layout.fragment_cooking);
@@ -91,7 +119,14 @@ public class CookingFragment extends Fragment implements SensorEventListener {
     @Override
     public void onViewCreated(@NonNull View root, @Nullable Bundle state) {
         super.onViewCreated(root, state);
-        if (state != null) page = state.getInt(STATE_PAGE, 0);
+        if (state != null) {
+            page = state.getInt(STATE_PAGE, 0);
+            Bundle restored = state.getBundle(STATE_TIMERS);
+            if (restored != null) timers = restored;
+        }
+        timerService = new CookingTimerService(requireContext());
+        root.findViewById(R.id.btn_cooking_timer_start).setOnClickListener(v -> startCurrentTimer());
+        root.findViewById(R.id.btn_cooking_timer_cancel).setOnClickListener(v -> cancelCurrentTimer());
 
         Bundle arguments = requireArguments();
         servings = arguments.getInt(ARG_SERVINGS);
@@ -99,7 +134,7 @@ public class CookingFragment extends Fragment implements SensorEventListener {
         boolean saved = arguments.getBoolean(ARG_SAVED);
 
         CookingSwipeScrollView scroll = root.findViewById(R.id.scroll_cooking_content);
-        scroll.setSwipeActions(this::swipeNext, this::previousPage);
+        scroll.setSwipeActions(this::nextPage, this::previousPage);
 
         MaterialToolbar toolbar = root.findViewById(R.id.cooking_toolbar);
         toolbar.setNavigationOnClickListener(v -> confirmExit());
@@ -114,7 +149,7 @@ public class CookingFragment extends Fragment implements SensorEventListener {
         root.findViewById(R.id.btn_cooking_previous).setOnClickListener(v -> previousPage());
         root.findViewById(R.id.btn_cooking_next).setOnClickListener(v -> {
             if (recipe == null) return;
-            if (page == steps.size()) closeCooking();
+            if (page == steps.size()) confirmFinish();
             else nextPage();
         });
 
@@ -148,35 +183,38 @@ public class CookingFragment extends Fragment implements SensorEventListener {
     @Override
     public void onResume() {
         super.onResume();
+        timerHandler.removeCallbacks(timerTick);
+        renderTimers();
+        timerHandler.postDelayed(timerTick, 1000L);
 
         proximityFarSeen = false;
         proximityStart = -1;
         lightBaseline = -1f;
         lightCovered = false;
         navigationSensor = null;
-
-        sensorManager = (SensorManager) requireContext()
-                .getSystemService(Context.SENSOR_SERVICE);
-
+        sensorManager = (SensorManager) requireContext().getSystemService(Context.SENSOR_SERVICE);
         if (sensorManager == null) return;
 
         proximitySensor = sensorManager.getDefaultSensor(Sensor.TYPE_PROXIMITY);
         Sensor lightSensor = sensorManager.getDefaultSensor(Sensor.TYPE_LIGHT);
-
         boolean virtualProximity = proximitySensor == null
                 || proximitySensor.getName().toLowerCase(Locale.ROOT).contains("protos");
 
-        if (TRY_LIGHT_FALLBACK && virtualProximity) {
-            if (registerNavigationSensor(lightSensor)) return;
-        }
-
+        if (virtualProximity && registerNavigationSensor(lightSensor)) return;
         if (registerNavigationSensor(proximitySensor)) return;
+        registerNavigationSensor(lightSensor);
+    }
 
-        if (TRY_LIGHT_FALLBACK) registerNavigationSensor(lightSensor);
+    private boolean registerNavigationSensor(Sensor sensor) {
+        if (sensor == null) return false;
+        boolean registered = sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL);
+        if (registered) navigationSensor = sensor;
+        return registered;
     }
 
     @Override
     public void onPause() {
+        timerHandler.removeCallbacks(timerTick);
         if (sensorManager != null) sensorManager.unregisterListener(this);
         proximityFarSeen = false;
         proximityStart = -1;
@@ -187,14 +225,18 @@ public class CookingFragment extends Fragment implements SensorEventListener {
     public void onSaveInstanceState(@NonNull Bundle state) {
         super.onSaveInstanceState(state);
         state.putInt(STATE_PAGE, page);
+        state.putBundle(STATE_TIMERS, timers);
     }
 
     @Override
     public void onDestroyView() {
+        timerHandler.removeCallbacks(timerTick);
         if (exitDialog != null) {
             exitDialog.dismiss();
             exitDialog = null;
         }
+        finishConfirmation = false;
+        proximityStart = -1;
         clearPhotos(requireView());
         super.onDestroyView();
     }
@@ -203,16 +245,27 @@ public class CookingFragment extends Fragment implements SensorEventListener {
     // ===== Navigacija =====
 
     private boolean canNavigate() {
-        return isResumed() && getView() != null && recipe != null
+        return !closing && isResumed() && getView() != null && recipe != null
                 && (exitDialog == null || !exitDialog.isShowing());
     }
 
-    private void swipeNext() {
-        nextPage();
+    private void sensorNext() {
+        if (!canNavigate()) return;
+
+        RecipeStep step = currentTimedStep();
+
+        if (step != null && timers.getBundle(timerKey(step)) == null) {
+            startCurrentTimer();
+            return;
+        }
+
+        if (page == steps.size()) confirmFinish();
+        else nextPage();
     }
 
     private void previousPage() {
         if (!canNavigate() || page == 0) return;
+        proximityStart = -1;
         page--;
         renderPage();
         scrollToTop();
@@ -220,6 +273,7 @@ public class CookingFragment extends Fragment implements SensorEventListener {
 
     private void nextPage() {
         if (!canNavigate() || page >= steps.size()) return;
+        proximityStart = -1;
         page++;
         renderPage();
         scrollToTop();
@@ -239,7 +293,7 @@ public class CookingFragment extends Fragment implements SensorEventListener {
         }
         exitDialog = new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.cooking_exit_title)
-                .setMessage(R.string.cooking_exit_message)
+                .setMessage(hasActiveTimers() ? R.string.cooking_timer_exit_message : R.string.cooking_exit_message)
                 .setNegativeButton(R.string.cooking_exit_cancel, null)
                 .setPositiveButton(R.string.cooking_exit_confirm, (dialog, which) -> closeCooking())
                 .create();
@@ -247,7 +301,29 @@ public class CookingFragment extends Fragment implements SensorEventListener {
         exitDialog.show();
     }
 
+    private void confirmFinish() {
+        if (!canNavigate() || page != steps.size()) return;
+        proximityStart = -1;
+        finishConfirmation = true;
+        exitDialog = new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.cooking_timer_finish_title)
+                .setMessage(R.string.cooking_timer_finish_message)
+                .setNegativeButton(R.string.cooking_timer_finish_cancel, null)
+                .setPositiveButton(R.string.cooking_timer_finish_confirm, (dialog, which) -> closeCooking())
+                .create();
+        exitDialog.setOnDismissListener(dialog -> {
+            finishConfirmation = false;
+            proximityStart = -1;
+            exitDialog = null;
+        });
+        exitDialog.show();
+    }
+
     private void closeCooking() {
+        if (closing) return;
+        closing = true;
+        proximityStart = -1;
+        cancelAllTimers();
         getParentFragmentManager().popBackStack();
     }
 
@@ -256,14 +332,11 @@ public class CookingFragment extends Fragment implements SensorEventListener {
 
     @Override
     public void onSensorChanged(SensorEvent event) {
-        if (!isResumed() || navigationSensor == null
-                || event.values.length == 0) return;
-
+        if (!isResumed() || navigationSensor == null || event.values.length == 0) return;
         if (event.sensor.getType() != navigationSensor.getType()) return;
 
         boolean near;
         boolean light = event.sensor.getType() == Sensor.TYPE_LIGHT;
-
         if (light) {
             Boolean covered = detectLightCover(event.values[0]);
             if (covered == null) return;
@@ -272,13 +345,202 @@ public class CookingFragment extends Fragment implements SensorEventListener {
             float threshold = Math.min(5f, event.sensor.getMaximumRange());
             near = event.values[0] < threshold;
         }
-
         handleSensorGesture(near, event.timestamp, light);
+    }
+
+    private Boolean detectLightCover(float lux) {
+        if (lightBaseline < 0) {
+            if (lux < MIN_LIGHT_BASELINE) return null;
+            lightBaseline = lux;
+            return false;
+        }
+        if (lightCovered) {
+            if (lux >= lightBaseline * LIGHT_FAR_RATIO) {
+                lightCovered = false;
+                lightBaseline = lux;
+            }
+        } else {
+            if (lux <= lightBaseline * LIGHT_NEAR_RATIO) {
+                lightCovered = true;
+            } else {
+                lightBaseline = lightBaseline * 0.9f + lux * 0.1f;
+            }
+        }
+        return lightCovered;
+    }
+
+    private boolean canHandleSensorGesture() {
+        if (canNavigate()) return true;
+        return !closing && isResumed() && getView() != null && recipe != null
+                && finishConfirmation && exitDialog != null && exitDialog.isShowing();
+    }
+
+    private void handleSensorGesture(boolean near, long timestamp, boolean light) {
+        if (near) {
+            if (proximityFarSeen && proximityStart < 0 && canHandleSensorGesture()) {
+                proximityStart = timestamp;
+                proximityPage = page;
+            }
+            proximityFarSeen = false;
+            return;
+        }
+        long start = proximityStart;
+        proximityStart = -1;
+        proximityFarSeen = true;
+        if (start < 0 || !canHandleSensorGesture() || proximityPage != page) return;
+        long duration = timestamp - start;
+        if (duration < 0 || (light && duration < MIN_LIGHT_GESTURE_NS)) return;
+        boolean longGesture = duration > LONG_PROXIMITY_NS;
+        if (finishConfirmation && exitDialog != null && exitDialog.isShowing()) {
+            int button = longGesture ? AlertDialog.BUTTON_NEGATIVE : AlertDialog.BUTTON_POSITIVE;
+            exitDialog.getButton(button).performClick();
+            return;
+        }
+        if (longGesture) previousPage();
+        else sensorNext();
     }
 
     @Override
     public void onAccuracyChanged(Sensor sensor, int accuracy) {
         // Promena preciznosti ne utice na navigaciju.
+    }
+
+
+    // ===== Tajmeri =====
+
+    private RecipeStep currentTimedStep() {
+        if (recipe == null || page <= 0 || page > steps.size()) return null;
+        RecipeStep step = steps.get(page - 1);
+        Integer minutes = step.getDurationMinutes();
+        return minutes != null && minutes > 0 ? step : null;
+    }
+
+    private String timerKey(RecipeStep step) {
+        return String.valueOf(step.getPosition());
+    }
+
+    private boolean startCurrentTimer() {
+        RecipeStep step = currentTimedStep();
+        if (!canNavigate() || step == null) return false;
+        String key = timerKey(step);
+        Bundle previous = timers.getBundle(key);
+        if (previous != null && timerService.remainingMillis(previous.getLong("deadline")) > 0) return true;
+
+        if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS);
+            return false;
+        }
+        if (!timerService.canSchedule()) {
+            proximityStart = -1;
+            exitDialog = new MaterialAlertDialogBuilder(requireContext())
+                    .setMessage(R.string.cooking_timer_exact_permission)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.cooking_timer_settings, (dialog, which) -> {
+                        try {
+                            startActivity(timerService.permissionIntent());
+                        } catch (RuntimeException exception) {
+                            Toast.makeText(requireContext(), R.string.cooking_timer_start_failed,
+                                    Toast.LENGTH_SHORT).show();
+                        }
+                    }).create();
+            exitDialog.setOnDismissListener(dialog -> exitDialog = null);
+            exitDialog.show();
+            return false;
+        }
+
+        String id = UUID.randomUUID().toString();
+        try {
+            long deadline = timerService.start(id, recipe.getId(), recipe.getTitle(),
+                    step.getTitle(), step.getDurationMinutes());
+            Bundle timer = new Bundle();
+            timer.putString("id", id);
+            timer.putString("title", step.getTitle());
+            timer.putInt("page", page);
+            timer.putLong("deadline", deadline);
+            timers.putBundle(key, timer);
+            renderTimers();
+            Toast.makeText(requireContext(), getString(R.string.cooking_timer_started, page),
+                    Toast.LENGTH_SHORT).show();
+            return true;
+        } catch (RuntimeException exception) {
+            Toast.makeText(requireContext(), R.string.cooking_timer_start_failed, Toast.LENGTH_SHORT).show();
+            return false;
+        }
+    }
+
+    private void cancelAllTimers() {
+        timerHandler.removeCallbacks(timerTick);
+        for (String key : timers.keySet()) {
+            Bundle timer = timers.getBundle(key);
+            if (timer == null) continue;
+            String id = timer.getString("id");
+            if (id != null) timerService.cancel(id);
+        }
+        timers.clear();
+    }
+
+    private void cancelCurrentTimer() {
+        RecipeStep step = currentTimedStep();
+        if (!canNavigate() || step == null) return;
+        Bundle timer = timers.getBundle(timerKey(step));
+        if (timer == null || timerService.remainingMillis(timer.getLong("deadline")) == 0) return;
+        timerService.cancel(timer.getString("id"));
+        timer.putLong("deadline", -1L);
+        renderTimers();
+    }
+
+    private void renderTimers() {
+        View root = getView();
+        if (root == null || timerService == null) return;
+
+        RecipeStep step = currentTimedStep();
+        View panel = root.findViewById(R.id.ll_cooking_timer);
+        panel.setVisibility(step == null ? View.GONE : View.VISIBLE);
+        if (step != null) {
+            Bundle timer = timers.getBundle(timerKey(step));
+            long deadline = timer == null ? -1L : timer.getLong("deadline");
+            long remaining = timerService.remainingMillis(deadline);
+            boolean running = remaining > 0;
+            boolean finished = timer != null && deadline > 0 && !running;
+            long display = running ? remaining : finished ? 0 : step.getDurationMinutes() * 60_000L;
+            text(root, R.id.tv_cooking_timer_remaining).setText(formatTimer(display));
+            text(root, R.id.tv_cooking_timer_status).setText(running ? R.string.cooking_timer_running
+                    : finished ? R.string.cooking_timer_done : R.string.cooking_timer_ready);
+            Button start = root.findViewById(R.id.btn_cooking_timer_start);
+            start.setVisibility(running ? View.GONE : View.VISIBLE);
+            start.setText(finished ? R.string.cooking_timer_restart : R.string.cooking_timer_start);
+            root.findViewById(R.id.btn_cooking_timer_cancel).setVisibility(running ? View.VISIBLE : View.GONE);
+        }
+
+        StringBuilder active = new StringBuilder();
+        List<String> keys = new ArrayList<>(timers.keySet());
+        keys.sort((first, second) -> Integer.compare(Integer.parseInt(first), Integer.parseInt(second)));
+        for (String key : keys) {
+            Bundle timer = timers.getBundle(key);
+            if (timer == null) continue;
+            long remaining = timerService.remainingMillis(timer.getLong("deadline"));
+            if (remaining == 0) continue;
+            if (active.length() > 0) active.append('\n');
+            active.append(getString(R.string.cooking_timer_active_item, timer.getInt("page"),
+                    timer.getString("title"), formatTimer(remaining)));
+        }
+        root.findViewById(R.id.ll_cooking_active_timers).setVisibility(
+                active.length() == 0 ? View.GONE : View.VISIBLE);
+        text(root, R.id.tv_cooking_active_timers).setText(active);
+    }
+
+    private boolean hasActiveTimers() {
+        for (String key : timers.keySet()) {
+            Bundle timer = timers.getBundle(key);
+            if (timer != null && timerService.remainingMillis(timer.getLong("deadline")) > 0) return true;
+        }
+        return false;
+    }
+
+    private String formatTimer(long millis) {
+        long seconds = (millis + 999L) / 1000L;
+        return String.format(Locale.ROOT, "%02d:%02d", seconds / 60, seconds % 60);
     }
 
 
@@ -290,6 +552,7 @@ public class CookingFragment extends Fragment implements SensorEventListener {
         root.findViewById(R.id.tv_cooking_notice).setVisibility(View.VISIBLE);
         root.findViewById(R.id.ll_cooking_content).setVisibility(View.GONE);
         root.findViewById(R.id.ll_cooking_navigation).setVisibility(View.GONE);
+        renderTimers();
     }
 
     private void renderPage() {
@@ -316,6 +579,7 @@ public class CookingFragment extends Fragment implements SensorEventListener {
         Button next = root.findViewById(R.id.btn_cooking_next);
         next.setText(ingredients ? R.string.cooking_start_steps
                 : page == steps.size() ? R.string.cooking_finish : R.string.cooking_next);
+        renderTimers();
     }
 
     private void bindIngredients(View root) {
@@ -417,70 +681,5 @@ public class CookingFragment extends Fragment implements SensorEventListener {
 
     private int dp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
-    }
-
-    private boolean registerNavigationSensor(Sensor sensor) {
-        if (sensor == null) return false;
-
-        boolean registered = sensorManager.registerListener(
-                this, sensor, SensorManager.SENSOR_DELAY_NORMAL);
-
-        if (registered) navigationSensor = sensor;
-
-
-        return registered;
-    }
-
-    private Boolean detectLightCover(float lux) {
-
-        if (lightBaseline < 0) {
-            if (lux < MIN_LIGHT_BASELINE) return null;
-
-            lightBaseline = lux;
-            return false;
-        }
-
-        if (lightCovered) {
-            if (lux >= lightBaseline * LIGHT_FAR_RATIO) {
-                lightCovered = false;
-                lightBaseline = lux;
-            }
-        } else {
-            if (lux <= lightBaseline * LIGHT_NEAR_RATIO) {
-                lightCovered = true;
-            } else {
-                lightBaseline = lightBaseline * 0.9f + lux * 0.1f;
-            }
-        }
-
-        return lightCovered;
-    }
-
-    private void handleSensorGesture(boolean near, long timestamp,
-                                     boolean light) {
-
-        if (near) {
-            if (proximityFarSeen && proximityStart < 0 && canNavigate()) {
-                proximityStart = timestamp;
-                proximityPage = page;
-            }
-
-            proximityFarSeen = false;
-            return;
-        }
-
-        long start = proximityStart;
-        proximityStart = -1;
-        proximityFarSeen = true;
-
-        if (start < 0 || !canNavigate() || proximityPage != page) return;
-
-        long duration = timestamp - start;
-
-        if (duration < 0) return;
-        if (light && duration < MIN_LIGHT_GESTURE_NS) return;
-
-        if (duration > LONG_PROXIMITY_NS) previousPage();
-        else nextPage();
     }
 }

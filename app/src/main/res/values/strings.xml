@@ -160,7 +160,6 @@
     <string name="cooking_title">Cooking Mode</string>
     <string name="cooking_photo_description">Current preparation step photo</string>
     <string name="cooking_timer_title">Step Timer</string>
-    <string name="cooking_timer_start">Start</string>
     <string name="cooking_timer_pause">Pause</string>
     <string name="cooking_timer_reset">Reset</string>
     <string name="cooking_navigation_hint">Swipe or wave to move between steps. Hold your hand near the sensor for more than 3 seconds to go back.</string>
