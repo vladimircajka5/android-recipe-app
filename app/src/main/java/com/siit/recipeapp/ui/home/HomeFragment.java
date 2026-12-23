@@ -204,21 +204,8 @@ public class HomeFragment extends Fragment {
                 });
 
         root.findViewById(R.id.btn_home_can_make)
-                .setOnClickListener(v -> {
-                    closeMenu(root);
-                    selectFeedTab(tabs, HomePreviewData.CAN_MAKE);
-                });
-    }
-
-    private void selectFeedTab(TabLayout tabs, int mode) {
-        for (int i = 0; i < tabs.getTabCount(); i++) {
-            TabLayout.Tab tab = tabs.getTabAt(i);
-
-            if (tab != null && Integer.valueOf(mode).equals(tab.getTag())) {
-                tab.select();
-                return;
-            }
-        }
+                .setOnClickListener(v ->
+                        openProtected(RecipeSearchFragment.newPantrySearch()));
     }
 
     private void scrollFeedToTop(View root) {
@@ -439,7 +426,7 @@ public class HomeFragment extends Fragment {
         if (recipeList.getAdapter() == null) {
             recipeList.setAdapter(recipeAdapter);
         }
-        recipeAdapter.submitList(state.recipes);
+        recipeAdapter.submitRecipes(state.recipes);
 
         if (state.status == HomeViewModel.Status.NO_CACHE) {
             empty.setText(popular ? R.string.home_dashboard_popular_offline

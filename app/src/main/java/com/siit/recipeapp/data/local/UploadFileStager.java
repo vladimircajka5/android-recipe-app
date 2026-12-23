@@ -9,10 +9,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 
-public final class LocalMediaStore {
+public final class UploadFileStager {
     private final Context context;
 
-    public LocalMediaStore(Context context) {
+    public UploadFileStager(Context context) {
         this.context = context.getApplicationContext();
     }
 

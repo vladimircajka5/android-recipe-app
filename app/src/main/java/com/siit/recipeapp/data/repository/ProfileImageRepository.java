@@ -22,4 +22,7 @@ public interface ProfileImageRepository {
     // Cuvanje URL-a profilne slike
     void saveImageUrl(String imageUrl, SaveCallback callback);
 
+    // Zamena URL-a uz vracanje prethodne vrednosti nakon potvrde servera.
+    String replaceImageUrl(String ownerId, String imageUrl) throws Exception;
+
 }

@@ -1,5 +1,8 @@
 package com.siit.recipeapp.data.repository.room;
 
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.Transformations;
+
 import com.siit.recipeapp.data.local.EntityMapper;
 import com.siit.recipeapp.data.local.LocalDataSeeder;
 import com.siit.recipeapp.data.local.RecipeDatabase;
@@ -21,8 +24,16 @@ public final class RoomIngredientRepository implements IngredientRepository {
     public List<Ingredient> getIngredients() {
         LocalDataSeeder.seedIngredients(database);
 
-        List<Ingredient> result = new ArrayList<>();
-        for (IngredientEntity ingredient : database.catalogDao().getIngredients()) {
+        return mapIngredients(database.catalogDao().getIngredients());
+    }
+
+    public LiveData<List<Ingredient>> observeIngredients() {
+        return Transformations.map(database.catalogDao().observeIngredients(), RoomIngredientRepository::mapIngredients);
+    }
+
+    private static List<Ingredient> mapIngredients(List<IngredientEntity> entities) {
+        List<Ingredient> result = new ArrayList<>(entities.size());
+        for (IngredientEntity ingredient : entities) {
             result.add(EntityMapper.ingredient(ingredient));
         }
         return result;
