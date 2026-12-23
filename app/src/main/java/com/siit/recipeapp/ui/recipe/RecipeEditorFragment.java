@@ -29,6 +29,7 @@ import com.siit.recipeapp.data.model.catalog.DietType;
 import com.siit.recipeapp.data.model.catalog.DishType;
 import com.siit.recipeapp.data.model.catalog.MealType;
 import com.siit.recipeapp.data.model.ingredient.Ingredient;
+import com.siit.recipeapp.data.model.ingredient.IngredientKind;
 import com.siit.recipeapp.data.model.ingredient.MeasurementUnit;
 import com.siit.recipeapp.data.model.location.Location;
 import com.siit.recipeapp.data.model.media.MediaAsset;
@@ -476,8 +477,25 @@ public class RecipeEditorFragment extends Fragment {
             ingredientNames.add(ingredient.getName());
         }
 
-        ArrayAdapter<String> ingredientAdapter = new ArrayAdapter<>(requireContext(),
-                android.R.layout.simple_spinner_item, ingredientNames);
+        ArrayAdapter<String> ingredientAdapter = new ArrayAdapter<String>(requireContext(),
+                android.R.layout.simple_spinner_item, ingredientNames) {
+            @NonNull
+            @Override
+            public View getView(int position, @Nullable View convertView,
+                                @NonNull ViewGroup parent) {
+                View view = super.getView(position, convertView, parent);
+                colorIngredient((TextView) view, position);
+                return view;
+            }
+
+            @Override
+            public View getDropDownView(int position, @Nullable View convertView,
+                                        @NonNull ViewGroup parent) {
+                View view = super.getDropDownView(position, convertView, parent);
+                colorIngredient((TextView) view, position);
+                return view;
+            }
+        };
         ingredientAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spIngredient.setAdapter(ingredientAdapter);
 
@@ -512,6 +530,15 @@ public class RecipeEditorFragment extends Fragment {
         llIngredients.addView(row);
         updateAllergens();
         return row;
+    }
+
+
+    // Brendirane namirnice imaju drugaciju boju teksta.
+    private void colorIngredient(TextView view, int position) {
+        boolean branded = position > 0 && position <= ingredients.size()
+                && ingredients.get(position - 1).getKind() == IngredientKind.BRANDED;
+        view.setTextColor(view.getContext().getColor(
+                branded ? R.color.app_primary : R.color.app_text));
     }
 
 
@@ -817,6 +844,20 @@ public class RecipeEditorFragment extends Fragment {
         state.putString("diet", selectedId(spDietType, dietTypes, DietType::getId, null));
         state.putBundle("gallery", gallery.saveState());
 
+        ArrayList<Bundle> ingredientRows = new ArrayList<>();
+        for (int i = 0; i < llIngredients.getChildCount(); i++) {
+            View row = llIngredients.getChildAt(i);
+            Spinner ingredient = row.findViewById(R.id.sp_recipe_ingredient);
+            Spinner unit = row.findViewById(R.id.sp_recipe_ingredient_unit);
+            EditText quantity = row.findViewById(R.id.et_recipe_ingredient_quantity);
+            Bundle value = new Bundle();
+            value.putString("ingredient", selectedId(ingredient, ingredients, Ingredient::getId, null));
+            value.putString("unit", selectedId(unit, units, MeasurementUnit::getId, null));
+            value.putString("quantity", quantity.getText().toString());
+            ingredientRows.add(value);
+        }
+        state.putParcelableArrayList("ingredients", ingredientRows);
+
         ArrayList<Bundle> steps = new ArrayList<>();
         for (int i = 0; i < llSteps.getChildCount(); i++) {
             View row = llSteps.getChildAt(i);
@@ -849,6 +890,7 @@ public class RecipeEditorFragment extends Fragment {
         etOriginCity.setText(state.getString("city"));
         etStory.setText(state.getString("story"));
         gallery.restoreState(state.getBundle("gallery"));
+        restoreIngredientRows(state);
         llSteps.removeAllViews();
         ArrayList<Bundle> steps = state.getParcelableArrayList("steps", Bundle.class);
         if (steps == null) return;
@@ -865,6 +907,26 @@ public class RecipeEditorFragment extends Fragment {
             photos.setText(step.getString("photos"));
             type.setSelection(step.getInt("type"));
         }
+    }
+
+
+    private void restoreIngredientRows(Bundle state) {
+        ArrayList<Bundle> rows = state.getParcelableArrayList("ingredients", Bundle.class);
+        if (rows == null) return;
+
+        llIngredients.removeAllViews();
+        for (Bundle value : rows) {
+            View row = addIngredient();
+            Spinner ingredient = row.findViewById(R.id.sp_recipe_ingredient);
+            Spinner unit = row.findViewById(R.id.sp_recipe_ingredient_unit);
+            EditText quantity = row.findViewById(R.id.et_recipe_ingredient_quantity);
+            ingredient.setSelection(findPosition(ingredients,
+                    value.getString("ingredient"), Ingredient::getId));
+            unit.setSelection(findPosition(units,
+                    value.getString("unit"), MeasurementUnit::getId));
+            quantity.setText(value.getString("quantity"));
+        }
+        updateAllergens();
     }
 
 
