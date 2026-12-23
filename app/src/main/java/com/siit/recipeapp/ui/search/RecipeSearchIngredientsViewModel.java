@@ -77,7 +77,6 @@ public final class RecipeSearchIngredientsViewModel extends AndroidViewModel {
     private final FirebaseAuth auth;
     private final FirebaseAuth.AuthStateListener authListener = firebase -> onSessionChanged();
     private final MediatorLiveData<State> state = new MediatorLiveData<>();
-    private final boolean hadFilter;
     private final Set<String> manualIds;
     private final Set<String> pantryIds;
 
@@ -97,7 +96,6 @@ public final class RecipeSearchIngredientsViewModel extends AndroidViewModel {
         this.savedState = savedState;
         Bundle values = savedState.get(FILTER);
         RecipeSearchIngredientFilter initialFilter = new RecipeSearchIngredientFilter(values == null ? new Bundle() : values);
-        hadFilter = initialFilter.enabled;
         if (!savedState.contains(PANTRY_MODE)) {
             boolean startInPantry = Boolean.TRUE.equals(savedState.get(START_IN_PANTRY));
             savedState.set(PANTRY_MODE, initialFilter.usesPantry() || startInPantry);
@@ -124,10 +122,6 @@ public final class RecipeSearchIngredientsViewModel extends AndroidViewModel {
 
     State currentState() {
         return state.getValue();
-    }
-
-    boolean hadFilter() {
-        return hadFilter;
     }
 
     String maximumMissingText() {

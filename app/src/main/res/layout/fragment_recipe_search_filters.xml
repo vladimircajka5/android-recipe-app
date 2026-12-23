@@ -9,6 +9,7 @@
         android:id="@+id/recipe_filters_toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
+        app:menu="@menu/recipe_search_reset_actions"
         app:title="@string/search_filters_title"
         app:navigationIcon="@drawable/ic_report_back"
         app:navigationContentDescription="@string/report_back" />
@@ -163,20 +164,15 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical" />
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/recipe_filters_apply"
-                style="@style/PrimaryButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="@string/search_apply" />
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/recipe_filters_clear"
-                style="@style/SecondaryButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="@string/search_clear" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/recipe_filters_apply"
+        style="@style/PrimaryButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="20dp"
+        android:layout_marginBottom="8dp"
+        android:text="@string/search_apply" />
 </LinearLayout>

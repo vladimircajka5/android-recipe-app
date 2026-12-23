@@ -55,6 +55,7 @@ public final class RecipeSearchIngredientsFragment extends Fragment {
         viewModel = new ViewModelProvider(this).get(RecipeSearchIngredientsViewModel.class);
         setupToolbar(root);
         setupFields(root);
+        root.findViewById(R.id.search_ingredients_apply).setOnClickListener(view -> apply(root));
         root.findViewById(R.id.search_ingredients_edit_pantry).setOnClickListener(view ->
                 ((MainActivity) requireActivity()).openProtectedFragment(new PantryFragment()));
         root.findViewById(R.id.search_ingredients_sign_in).setOnClickListener(view ->
@@ -67,17 +68,9 @@ public final class RecipeSearchIngredientsFragment extends Fragment {
     private void setupToolbar(View root) {
         MaterialToolbar toolbar = root.findViewById(R.id.search_ingredients_toolbar);
         toolbar.setNavigationOnClickListener(view -> getParentFragmentManager().popBackStack());
-        toolbar.getMenu().findItem(R.id.search_ingredients_clear).setVisible(viewModel.hadFilter());
-        toolbar.setOnMenuItemClickListener(item -> {
-            if (item.getItemId() == R.id.search_ingredients_apply) {
-                apply(root);
-                return true;
-            }
-            if (item.getItemId() == R.id.search_ingredients_clear) {
-                publish(new Bundle());
-                return true;
-            }
-            return false;
+        toolbar.getMenu().findItem(R.id.recipe_search_reset).setOnMenuItemClickListener(item -> {
+            publish(new Bundle());
+            return true;
         });
     }
 
@@ -130,8 +123,7 @@ public final class RecipeSearchIngredientsFragment extends Fragment {
         root.findViewById(R.id.search_ingredients_retry).setVisibility(picker.catalogFailed ? View.VISIBLE : View.GONE);
         root.findViewById(R.id.search_ingredients_select_all).setEnabled(signedInPantry && picker.canApply);
 
-        MaterialToolbar toolbar = root.findViewById(R.id.search_ingredients_toolbar);
-        toolbar.getMenu().findItem(R.id.search_ingredients_apply).setEnabled(picker.canApply);
+        root.findViewById(R.id.search_ingredients_apply).setEnabled(picker.canApply);
         root.findViewById(R.id.search_ingredients_selected).setVisibility(signInNeeded ? View.GONE : View.VISIBLE);
         updateSelectedCount(root);
 
