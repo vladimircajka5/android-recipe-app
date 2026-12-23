@@ -5,6 +5,8 @@ import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
 import android.view.View;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -12,11 +14,13 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
+import com.bumptech.glide.Glide;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.siit.recipeapp.MainActivity;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.catalog.Allergen;
 import com.siit.recipeapp.data.model.ingredient.IngredientKind;
+import com.siit.recipeapp.data.model.media.MediaAsset;
 import com.siit.recipeapp.data.model.recipe.Recipe;
 import com.siit.recipeapp.data.model.recipe.RecipeIngredient;
 import com.siit.recipeapp.data.model.recipe.RecipeStep;
@@ -29,6 +33,7 @@ import com.siit.recipeapp.ui.shopping.RecipeIngredientsToListFragment;
 import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public class RecipeDetailFragment extends Fragment {
     private static final String ARG_PREVIEW_ID = "preview_recipe_id";
@@ -109,6 +114,8 @@ public class RecipeDetailFragment extends Fragment {
         text(root, R.id.tv_recipe_detail_ingredients_preview).setText(String.join("\n", ingredientRows));
         setupAddToShoppingList(root, recipe, ingredientRows);
         text(root, R.id.tv_recipe_detail_allergens).setText(formatAllergens(recipe));
+        clearPreparationSteps(root);
+        text(root, R.id.tv_recipe_detail_steps_preview).setVisibility(View.VISIBLE);
         text(root, R.id.tv_recipe_detail_steps_preview).setText(recipe.directions);
     }
 
@@ -203,12 +210,63 @@ public class RecipeDetailFragment extends Fragment {
     }
 
     private void bindPreparationSteps(View root, Recipe recipe) {
-        List<String> steps = new ArrayList<>();
+        clearPreparationSteps(root);
+        text(root, R.id.tv_recipe_detail_steps_preview).setVisibility(View.GONE);
+        LinearLayout steps = root.findViewById(R.id.ll_recipe_detail_saved_steps);
+
         for (RecipeStep step : recipe.getSteps()) {
-            steps.add(getString(R.string.recipe_detail_saved_step,
-                    step.getPosition(), step.getTitle(), step.getDescription()));
+            View row = getLayoutInflater().inflate(R.layout.item_recipe_detail_step, steps, false);
+            text(row, R.id.tv_recipe_detail_step_title).setText(getString(
+                    R.string.recipe_detail_step_title, step.getPosition(), step.getTitle()));
+            text(row, R.id.tv_recipe_detail_step_description).setText(step.getDescription());
+
+            TextView type = text(row, R.id.tv_recipe_detail_step_type);
+            if (step.getPreparationType() != null) {
+                String name = step.getPreparationType().name().replace('_', ' ')
+                        .toLowerCase(Locale.ROOT);
+                name = name.substring(0, 1).toUpperCase(Locale.ROOT) + name.substring(1);
+                type.setText(getString(R.string.recipe_detail_step_type, name));
+            } else {
+                type.setVisibility(View.GONE);
+            }
+
+            TextView duration = text(row, R.id.tv_recipe_detail_step_duration);
+            if (step.getDurationMinutes() != null) {
+                duration.setText(getString(R.string.recipe_detail_step_duration,
+                        step.getDurationMinutes()));
+            } else {
+                duration.setVisibility(View.GONE);
+            }
+
+            LinearLayout photos = row.findViewById(R.id.ll_recipe_detail_step_photos);
+            for (MediaAsset photo : step.getPhotos()) {
+                if (photo == null || photo.getUri() == null || photo.getUri().isBlank()) continue;
+
+                ImageView image = new ImageView(requireContext());
+                int size = Math.round(160 * getResources().getDisplayMetrics().density);
+                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(size, size);
+                params.setMarginEnd(Math.round(8 * getResources().getDisplayMetrics().density));
+                image.setLayoutParams(params);
+                image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                image.setContentDescription(getString(R.string.recipe_detail_photo_description));
+                photos.addView(image);
+                Glide.with(this).load(photo.getUri()).into(image);
+            }
+            row.findViewById(R.id.scroll_recipe_detail_step_photos).setVisibility(
+                    photos.getChildCount() == 0 ? View.GONE : View.VISIBLE);
+            steps.addView(row);
         }
-        text(root, R.id.tv_recipe_detail_steps_preview).setText(String.join("\n\n", steps));
+    }
+
+    private void clearPreparationSteps(View root) {
+        LinearLayout steps = root.findViewById(R.id.ll_recipe_detail_saved_steps);
+        for (int i = 0; i < steps.getChildCount(); i++) {
+            LinearLayout photos = steps.getChildAt(i).findViewById(R.id.ll_recipe_detail_step_photos);
+            for (int j = 0; j < photos.getChildCount(); j++) {
+                Glide.with(this).clear(photos.getChildAt(j));
+            }
+        }
+        steps.removeAllViews();
     }
 
     private void setupFeedback(View root, String recipeId) {
@@ -286,6 +344,7 @@ public class RecipeDetailFragment extends Fragment {
     @Override
     public void onDestroyView() {
         stopFeedback();
+        if (getView() != null) clearPreparationSteps(getView());
         photoGallery.stop();
         photoGallery = null;
         super.onDestroyView();

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recipe_detail_step_title">%1$d. %2$s</string>
+    <string name="recipe_detail_step_type">Preparation type: %1$s</string>
+    <string name="recipe_detail_step_duration">Duration: %1$d min</string>
+</resources>

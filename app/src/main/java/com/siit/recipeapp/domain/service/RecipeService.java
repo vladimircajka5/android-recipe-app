@@ -1,11 +1,17 @@
 package com.siit.recipeapp.domain.service;
 
+import android.net.Uri;
+import android.util.Log;
+
 import androidx.lifecycle.LiveData;
 
 import com.siit.recipeapp.data.model.catalog.Allergen;
+import com.siit.recipeapp.data.model.media.MediaAsset;
 import com.siit.recipeapp.data.model.recipe.Recipe;
 import com.siit.recipeapp.data.model.recipe.RecipeIngredient;
+import com.siit.recipeapp.data.model.recipe.RecipeStep;
 import com.siit.recipeapp.data.repository.RecipeRepository;
+import com.siit.recipeapp.data.repository.supabase.SupabaseRecipePhotos;
 import com.siit.recipeapp.domain.validation.RecipeValidator;
 
 import java.util.ArrayList;
@@ -16,12 +22,14 @@ public class RecipeService {
     // Veze
 
     private final RecipeRepository repository;
+    private final SupabaseRecipePhotos photos;
 
 
     // Constructor
 
-    public RecipeService(RecipeRepository repository) {
+    public RecipeService(RecipeRepository repository, SupabaseRecipePhotos photos) {
         this.repository = repository;
+        this.photos = photos;
     }
 
 
@@ -93,19 +101,71 @@ public class RecipeService {
     }
 
 
+    // ===== Fotografije =====
+
+    // Postavljanje fotografije u udaljeno skladiste
+    public String uploadPhoto(Uri source, String ownerId, String recipeId,
+                              boolean stepPhoto) throws Exception {
+        return photos.upload(source, ownerId, recipeId, stepPhoto);
+    }
+
+    // Brisanje fotografije iz udaljenog skladista
+    public void deletePhoto(String photoUrl, String ownerId, String recipeId) throws Exception {
+        photos.delete(photoUrl, ownerId, recipeId);
+    }
+
+
     // ===== Cuvanje =====
 
-    // Validacija i cuvanje recepta
-    public void saveRecipe(Recipe recipe, List<Allergen> catalog) {
+    // Validacija, postavljanje novih fotografija i cuvanje recepta
+    public void saveRecipe(Recipe recipe, List<Allergen> catalog) throws Exception {
 
-        String error = RecipeValidator.getValidationError(recipe);
-
+        String error = RecipeValidator.getDraftValidationError(recipe);
         if (error != null) {
             throw new IllegalArgumentException(error);
         }
 
         recipe.setAllergens(detectAllergens(recipe.getIngredients(), catalog));
-        repository.saveRecipe(recipe);
+        List<String> uploaded = new ArrayList<>();
+
+        try {
+            uploadRecipePhoto(recipe.getMainPhoto(), recipe, false, uploaded);
+            for (MediaAsset photo : recipe.getAdditionalPhotos()) {
+                uploadRecipePhoto(photo, recipe, false, uploaded);
+            }
+            for (RecipeStep step : recipe.getSteps()) {
+                for (MediaAsset photo : step.getPhotos()) {
+                    uploadRecipePhoto(photo, recipe, true, uploaded);
+                }
+            }
+
+            error = RecipeValidator.getValidationError(recipe);
+            if (error != null) {
+                throw new IllegalArgumentException(error);
+            }
+
+            repository.saveRecipe(recipe);
+        } catch (Exception failure) {
+            // Ako cuvanje ne uspe, uklanjamo samo novopostavljene fotografije.
+            for (String url : uploaded) {
+                try {
+                    deletePhoto(url, recipe.getAuthorId(), recipe.getId());
+                } catch (Exception cleanupError) {
+                    Log.w("RecipePhotos", "Could not remove uploaded photo", cleanupError);
+                }
+            }
+            throw failure;
+        }
+    }
+
+    private void uploadRecipePhoto(MediaAsset photo, Recipe recipe, boolean stepPhoto,
+                                   List<String> uploaded) throws Exception {
+        Uri uri = Uri.parse(photo.getUri());
+        if (!"content".equals(uri.getScheme())) return;
+
+        String url = uploadPhoto(uri, recipe.getAuthorId(), recipe.getId(), stepPhoto);
+        uploaded.add(url);
+        photo.setUri(url);
     }
 
 

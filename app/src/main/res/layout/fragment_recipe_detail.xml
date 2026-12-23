@@ -236,6 +236,12 @@
                     android:layout_height="wrap_content"
                     tools:text="1. Prepare the ingredients&#10;&#10;2. Cook the pasta&#10;&#10;3. Add the sauce and serve" />
 
+                <LinearLayout
+                    android:id="@+id/ll_recipe_detail_saved_steps"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+
             </LinearLayout>
 
             <include layout="@layout/recipe_discussion_section" />

@@ -85,23 +85,32 @@
 
     <!-- Photos -->
 
-    <com.google.android.material.textfield.TextInputLayout
-        style="@style/AppInput"
+    <TextView
+        style="@style/AppText"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
-        android:hint="@string/recipe_editor_step_photos">
+        android:text="@string/recipe_editor_step_photos" />
 
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/et_recipe_step_photos"
-            style="@style/AppEditText"
-            android:layout_width="match_parent"
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fillViewport="false">
+
+        <LinearLayout
+            android:id="@+id/ll_recipe_step_photos"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:inputType="textMultiLine"
-            android:gravity="top|start"
-            android:minLines="2" />
+            android:orientation="horizontal" />
 
-    </com.google.android.material.textfield.TextInputLayout>
+    </HorizontalScrollView>
+
+    <Button
+        android:id="@+id/btn_recipe_step_add_photos"
+        style="@style/SecondaryButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/recipe_editor_step_add_photos" />
 
     <!-- Step Order -->
 

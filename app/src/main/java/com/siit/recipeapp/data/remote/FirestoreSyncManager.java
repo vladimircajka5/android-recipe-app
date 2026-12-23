@@ -25,6 +25,7 @@ import com.siit.recipeapp.data.local.entity.ShoppingListEntity;
 import com.siit.recipeapp.data.local.entity.ShoppingListItemEntity;
 import com.siit.recipeapp.data.local.entity.SyncTombstoneEntity;
 import com.siit.recipeapp.data.local.entity.UserProfileEntity;
+import com.siit.recipeapp.data.repository.supabase.RecipePhotoCleanup;
 
 import java.util.HashMap;
 import java.util.List;
@@ -104,7 +105,8 @@ public final class FirestoreSyncManager {
 
         for (SyncTombstoneEntity tombstone : tombstones) {
 
-            if ("recipes".equals(tombstone.collection)) {
+            if ("recipes".equals(tombstone.collection)
+                    || RecipePhotoCleanup.COLLECTION.equals(tombstone.collection)) {
                 continue;
             }
 
@@ -722,7 +724,7 @@ public final class FirestoreSyncManager {
                 .collection("recipes")
                 .document(recipe.id);
 
-        return firestore.runTransaction(transaction -> {
+        return firestore.<RecipeEntity>runTransaction(transaction -> {
 
             requireRecipeSession(userId);
 
@@ -746,7 +748,11 @@ public final class FirestoreSyncManager {
                     FirestoreRecipeMapper.toMap(recipe)
             );
 
-            return null;
+            return remote.exists()
+                    ? FirestoreRecipeMapper.fromDocument(remote, userId) : null;
+        }).onSuccessTask(executor, previous -> {
+            RecipePhotoCleanup.enqueueRemoved(database, previous, recipe);
+            return Tasks.forResult(null);
         });
     }
 
@@ -758,7 +764,7 @@ public final class FirestoreSyncManager {
                 .collection("recipes")
                 .document(tombstone.documentId);
 
-        return firestore.runTransaction(transaction -> {
+        return firestore.<RecipeEntity>runTransaction(transaction -> {
 
             requireRecipeSession(userId);
 
@@ -786,7 +792,11 @@ public final class FirestoreSyncManager {
 
             transaction.set(reference, values);
 
-            return null;
+            return remote.exists()
+                    ? FirestoreRecipeMapper.fromDocument(remote, userId) : null;
+        }).onSuccessTask(executor, previous -> {
+            RecipePhotoCleanup.enqueueRemoved(database, previous, null);
+            return Tasks.forResult(null);
         });
     }
 
@@ -810,6 +820,8 @@ public final class FirestoreSyncManager {
 
                                 mergeRecipes(userId, snapshot);
                             });
+
+                            RecipePhotoCleanup.process(context, database, userId, snapshot);
 
                         } catch (Exception error) {
 
@@ -845,6 +857,7 @@ public final class FirestoreSyncManager {
 
                 if (local != null) {
 
+                    RecipePhotoCleanup.enqueueRemoved(database, local, null);
                     database.recipeDao().deleteLocalRecipe(
                             userId, document.getId());
                 }
@@ -875,6 +888,7 @@ public final class FirestoreSyncManager {
                     FirestoreRecipeMapper.fromDocument(
                             document, userId);
 
+            RecipePhotoCleanup.enqueueRemoved(database, local, remote);
             database.recipeDao().upsertRecipe(remote);
         }
     }

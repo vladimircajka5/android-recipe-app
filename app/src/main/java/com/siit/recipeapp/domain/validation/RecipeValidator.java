@@ -28,6 +28,15 @@ public final class RecipeValidator {
 
     // Pronalazenje prve greske u podacima recepta
     public static String getValidationError(Recipe recipe) {
+        return getValidationError(recipe, false);
+    }
+
+    // Lokalni URI je dozvoljen samo dok se fotografija jos nije poslala.
+    public static String getDraftValidationError(Recipe recipe) {
+        return getValidationError(recipe, true);
+    }
+
+    private static String getValidationError(Recipe recipe, boolean draft) {
 
         if (recipe == null) {
             return "Recipe does not exist.";
@@ -70,16 +79,12 @@ public final class RecipeValidator {
             return "Invalid author location.";
         }
 
-        if (!isMediaValid(
-                recipe.getMainPhoto(),
-                MediaType.IMAGE,
-                MediaPurpose.RECIPE_MAIN_PHOTO)) {
-            return "Enter a valid main photo URL.";
+        if (!isPhotoValid(recipe.getMainPhoto(), MediaPurpose.RECIPE_MAIN_PHOTO, draft)) {
+            return "Select a valid main photo.";
         }
 
-        if (!arePhotosValid(
-                recipe.getAdditionalPhotos(),
-                MediaPurpose.RECIPE_ADDITIONAL_PHOTO)) {
+        if (!arePhotosValid(recipe.getAdditionalPhotos(),
+                MediaPurpose.RECIPE_ADDITIONAL_PHOTO, draft)) {
             return "Invalid additional photos.";
         }
 
@@ -95,7 +100,7 @@ public final class RecipeValidator {
             return "Invalid recipe ingredients.";
         }
 
-        if (!areStepsValid(recipe.getSteps())) {
+        if (!areStepsValid(recipe.getSteps(), draft)) {
             return "Invalid preparation steps.";
         }
 
@@ -158,6 +163,10 @@ public final class RecipeValidator {
     // ===== Validacija koraka =====
 
     public static boolean areStepsValid(List<RecipeStep> steps) {
+        return areStepsValid(steps, false);
+    }
+
+    private static boolean areStepsValid(List<RecipeStep> steps, boolean draft) {
 
         if (steps == null || steps.isEmpty()) {
             return false;
@@ -167,7 +176,7 @@ public final class RecipeValidator {
 
             RecipeStep step = steps.get(i);
 
-            if (!isStepValid(step)) {
+            if (!isStepValid(step, draft)) {
                 return false;
             }
 
@@ -181,6 +190,10 @@ public final class RecipeValidator {
     }
 
     public static boolean isStepValid(RecipeStep step) {
+        return isStepValid(step, false);
+    }
+
+    private static boolean isStepValid(RecipeStep step, boolean draft) {
 
         if (step == null || step.getPreparationType() == null) {
             return false;
@@ -192,7 +205,7 @@ public final class RecipeValidator {
 
         if (!arePhotosValid(
                 step.getPhotos(),
-                MediaPurpose.RECIPE_STEP_PHOTO)) {
+                MediaPurpose.RECIPE_STEP_PHOTO, draft)) {
             return false;
         }
 
@@ -211,6 +224,11 @@ public final class RecipeValidator {
 
     private static boolean arePhotosValid(
             List<MediaAsset> photos, MediaPurpose purpose) {
+        return arePhotosValid(photos, purpose, false);
+    }
+
+    private static boolean arePhotosValid(
+            List<MediaAsset> photos, MediaPurpose purpose, boolean draft) {
 
         if (photos == null) {
             return false;
@@ -218,12 +236,30 @@ public final class RecipeValidator {
 
         for (MediaAsset photo : photos) {
 
-            if (!isMediaValid(photo, MediaType.IMAGE, purpose)) {
+            if (!isPhotoValid(photo, purpose, draft)) {
                 return false;
             }
         }
 
         return true;
+    }
+
+    private static boolean isPhotoValid(MediaAsset photo, MediaPurpose purpose, boolean draft) {
+        if (isMediaValid(photo, MediaType.IMAGE, purpose)) {
+            return true;
+        }
+        return draft && photo != null && photo.getMediaType() == MediaType.IMAGE
+                && photo.getPurpose() == purpose && isLocalPhoto(photo.getUri());
+    }
+
+    private static boolean isLocalPhoto(String value) {
+        if (isBlank(value)) return false;
+        try {
+            URI uri = URI.create(value);
+            return "content".equals(uri.getScheme()) && uri.getAuthority() != null;
+        } catch (IllegalArgumentException error) {
+            return false;
+        }
     }
 
     private static boolean isMediaValid(

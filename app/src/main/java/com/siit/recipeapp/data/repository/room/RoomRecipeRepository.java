@@ -16,6 +16,7 @@ import com.siit.recipeapp.data.local.entity.SyncTombstoneEntity;
 import com.siit.recipeapp.data.model.recipe.Recipe;
 import com.siit.recipeapp.data.remote.UserDataSession;
 import com.siit.recipeapp.data.repository.RecipeRepository;
+import com.siit.recipeapp.data.repository.supabase.RecipePhotoCleanup;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -142,6 +143,7 @@ public final class RoomRecipeRepository implements RecipeRepository {
             RecipeEntity entity = EntityMapper.recipe(
                     recipe, ownerId, SyncState.PENDING);
 
+            RecipePhotoCleanup.enqueueRemoved(database, existing, entity);
             recipeDao.upsertRecipe(entity);
         });
 
@@ -181,6 +183,7 @@ public final class RoomRecipeRepository implements RecipeRepository {
 
             database.syncDao().upsertTombstone(tombstone);
 
+            RecipePhotoCleanup.enqueueRemoved(database, entity, null);
             recipeDao.deleteLocalRecipe(ownerId, id);
         });
 
