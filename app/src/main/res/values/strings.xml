@@ -240,6 +240,9 @@
 
     <string name="home_dashboard_unavailable">Recipes are currently unavailable.</string>
     <string name="home_dashboard_newest_empty">No recipes have been published yet.</string>
+    <string name="home_dashboard_popular_empty">No recipes have been rated in the past month.</string>
+    <string name="home_dashboard_popular_sign_in">Sign in to see the highest-rated recipes from the past month.</string>
+    <string name="home_dashboard_popular_offline">Connect to the internet to load popular recipes.</string>
 
     <string-array name="home_dashboard_modes">
         <item>Popular</item>
@@ -250,7 +253,7 @@
     </string-array>
 
     <string-array name="home_dashboard_descriptions">
-        <item>Top rated this month.</item>
+        <item>Ranked by ratings from the past month. Cards show overall ratings.</item>
         <item>Latest recipes first.</item>
         <item>Recipes viewed in the last 7 days.</item>
         <item>Recently cooked recipes, newest first.</item>
@@ -395,7 +398,6 @@
         <item>vegetables</item>
         <item>spices</item>
     </string-array>
-    <!-- TODO: Remove or change this placeholder text -->
     <string name="hello_blank_fragment">Hello blank fragment</string>
 
 

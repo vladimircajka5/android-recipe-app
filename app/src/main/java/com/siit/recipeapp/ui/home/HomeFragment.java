@@ -57,7 +57,7 @@ public class HomeFragment extends Fragment {
 
     private final AuthRepository auth = new FirebaseAuthRepository();
 
-    private int selectedMode = HomePreviewData.POPULAR;
+    private int selectedMode;
     private int roleRequestVersion;
 
     public HomeFragment() {
@@ -68,13 +68,15 @@ public class HomeFragment extends Fragment {
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        selectedMode = auth.hasVerifiedSession()
+                ? HomePreviewData.POPULAR : HomePreviewData.NEWEST;
         if (savedInstanceState != null) {
             selectedMode = Math.max(
                     0,
                     Math.min(
                             HomePreviewData.MODE_COUNT - 1,
                             savedInstanceState.getInt(
-                                    STATE_MODE, HomePreviewData.POPULAR)));
+                                    STATE_MODE, selectedMode)));
         }
     }
 
@@ -136,6 +138,7 @@ public class HomeFragment extends Fragment {
                     if (!auth.hasVerifiedSession()) {
                         open(new LoginFragment());
                     } else {
+                        viewModel.start(selectedMode);
                         renderFeed(root);
                     }
                 });
@@ -168,7 +171,7 @@ public class HomeFragment extends Fragment {
                         }
 
                         if (isResumed()) {
-                            viewModel.start(selectedMode == HomePreviewData.NEWEST);
+                            viewModel.start(selectedMode);
                         }
 
                         renderFeed(root);
@@ -183,7 +186,7 @@ public class HomeFragment extends Fragment {
                 .setOnClickListener(v -> {
                     selectedMode = HomePreviewData.CAN_MAKE;
                     feed.setSelection(selectedMode);
-                    viewModel.start(false);
+                    viewModel.start(selectedMode);
                     renderFeed(root);
                     closeMenu(root);
                     root.findViewById(R.id.scroll_home).scrollTo(0, 0);
@@ -263,7 +266,7 @@ public class HomeFragment extends Fragment {
         View root = getView();
 
         if (root != null) {
-            viewModel.start(selectedMode == HomePreviewData.NEWEST);
+            viewModel.start(selectedMode);
             renderFeed(root);
             refreshAccess(root);
         }
@@ -299,8 +302,8 @@ public class HomeFragment extends Fragment {
         View signIn =
                 root.findViewById(R.id.btn_home_feed_sign_in);
 
-        boolean newest =
-                selectedMode == HomePreviewData.NEWEST;
+        boolean usesCatalog = HomeViewModel.usesCatalog(selectedMode);
+        boolean popular = selectedMode == HomePreviewData.POPULAR;
 
         recipes.removeAllViews();
 
@@ -323,17 +326,19 @@ public class HomeFragment extends Fragment {
                 .setText(getResources().getStringArray(
                         R.array.home_dashboard_descriptions)[selectedMode]);
 
-        if (!newest && recipeList.getAdapter() != null) {
+        if (!usesCatalog && recipeList.getAdapter() != null) {
             recipeList.setAdapter(null);
         }
 
         boolean requiresSignIn =
-                HomePreviewData.isPersonalMode(selectedMode)
+                (popular || HomePreviewData.isPersonalMode(selectedMode))
                         && !auth.hasVerifiedSession();
 
         if (requiresSignIn) {
+            recipeList.setAdapter(null);
             signIn.setVisibility(View.VISIBLE);
-            empty.setText(R.string.home_dashboard_personal_access);
+            empty.setText(popular ? R.string.home_dashboard_popular_sign_in
+                    : R.string.home_dashboard_personal_access);
             empty.setVisibility(View.VISIBLE);
             return;
         }
@@ -356,8 +361,8 @@ public class HomeFragment extends Fragment {
             retry.setVisibility(View.VISIBLE);
             return;
         }
-        if (newest) {
-            renderNewestRecipes(root, state);
+        if (usesCatalog) {
+            renderPublicRecipes(root, state);
             return;
         }
 
@@ -386,7 +391,8 @@ public class HomeFragment extends Fragment {
         }
     }
 
-    private void renderNewestRecipes(View root, HomeViewModel.State state) {
+    private void renderPublicRecipes(View root, HomeViewModel.State state) {
+        boolean popular = selectedMode == HomePreviewData.POPULAR;
         TextView count = root.findViewById(R.id.tv_home_feed_count);
         TextView empty = root.findViewById(R.id.tv_home_feed_empty);
         View retry = root.findViewById(R.id.btn_home_retry);
@@ -398,7 +404,8 @@ public class HomeFragment extends Fragment {
         recipeAdapter.submitList(state.recipes);
 
         if (state.status == HomeViewModel.Status.NO_CACHE) {
-            empty.setText(R.string.search_no_cached_recipes);
+            empty.setText(popular ? R.string.home_dashboard_popular_offline
+                    : R.string.search_no_cached_recipes);
             empty.setVisibility(View.VISIBLE);
             retry.setVisibility(View.VISIBLE);
             return;
@@ -410,7 +417,8 @@ public class HomeFragment extends Fragment {
                 size));
 
         if (size == 0) {
-            empty.setText(R.string.home_dashboard_newest_empty);
+            empty.setText(popular ? R.string.home_dashboard_popular_empty
+                    : R.string.home_dashboard_newest_empty);
             empty.setVisibility(View.VISIBLE);
             return;
         }

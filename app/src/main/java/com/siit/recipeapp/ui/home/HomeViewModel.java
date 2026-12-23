@@ -10,6 +10,8 @@ import androidx.lifecycle.MutableLiveData;
 
 import com.google.firebase.firestore.ListenerRegistration;
 import com.siit.recipeapp.data.model.recipe.Recipe;
+import com.siit.recipeapp.data.remote.UserDataSession;
+import com.siit.recipeapp.data.repository.firebase.FirebaseHomePopularityRepository;
 import com.siit.recipeapp.data.repository.firebase.FirebaseRecipeCatalogRepository;
 import com.siit.recipeapp.domain.service.ReportService;
 import com.siit.recipeapp.ui.report.ReportUi;
@@ -17,11 +19,15 @@ import com.siit.recipeapp.ui.report.ReportUi;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 public final class HomeViewModel extends AndroidViewModel {
 
     private static final String TAG = "HomeViewModel";
+    private static final Comparator<Recipe> NEWEST_FIRST =
+            Comparator.comparing(Recipe::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder()))
+                    .thenComparing(Recipe::getId);
 
     enum Status {
         LOADING,
@@ -46,6 +52,7 @@ public final class HomeViewModel extends AndroidViewModel {
     private final MutableLiveData<State> state = new MutableLiveData<>();
 
     private final FirebaseRecipeCatalogRepository repository;
+    private final FirebaseHomePopularityRepository popularity;
     private final ReportService reportService;
 
     private ListenerRegistration catalogListener;
@@ -55,13 +62,15 @@ public final class HomeViewModel extends AndroidViewModel {
     private Set<String> removedIds;
     private boolean fromCache;
     private boolean active;
-    private boolean loadCatalog;
+    private int currentMode = -1;
     private int requestVersion;
+    private int rankingVersion;
 
     public HomeViewModel(@NonNull Application application) {
         super(application);
 
         repository = FirebaseRecipeCatalogRepository.createIfConfigured(application);
+        popularity = repository == null ? null : new FirebaseHomePopularityRepository();
         reportService = ReportUi.serviceIfConfigured(application);
     }
 
@@ -69,15 +78,24 @@ public final class HomeViewModel extends AndroidViewModel {
         return state;
     }
 
-    void start(boolean includeCatalog) {
-        if (active && loadCatalog == includeCatalog) {
+    static boolean usesCatalog(int mode) {
+        return mode == HomePreviewData.NEWEST || mode == HomePreviewData.POPULAR;
+    }
+
+    void start(int mode) {
+        if (active && currentMode == mode) {
             return;
         }
 
         stop();
 
+        currentMode = mode;
+        if (mode == HomePreviewData.POPULAR && UserDataSession.currentOwnerId(getApplication()) == null) {
+            state.setValue(new State(Status.READY, List.of(), Set.of()));
+            return;
+        }
         active = true;
-        loadCatalog = includeCatalog;
+        boolean includeCatalog = usesCatalog(mode);
 
         int request = requestVersion;
 
@@ -94,7 +112,7 @@ public final class HomeViewModel extends AndroidViewModel {
         stopModerationListener =
                 reportService.observeRemovedRecipeIds(
                         ids -> {
-                            if (!isCurrent(request)) {
+                            if (!isCurrent(request) || ids.equals(removedIds)) {
                                 return;
                             }
                             removedIds = Set.copyOf(ids);
@@ -129,7 +147,7 @@ public final class HomeViewModel extends AndroidViewModel {
         if (removedIds == null) {
             return;
         }
-        if (!loadCatalog) {
+        if (!usesCatalog(currentMode)) {
             state.setValue(new State(
                     Status.READY,
                     List.of(),
@@ -147,12 +165,12 @@ public final class HomeViewModel extends AndroidViewModel {
             }
         }
 
-        visibleRecipes.sort(
-                Comparator.comparing(
-                                Recipe::getCreatedAt,
-                                Comparator.nullsLast(
-                                        Comparator.reverseOrder())).thenComparing(Recipe::getId)
-        );
+        if (currentMode == HomePreviewData.POPULAR) {
+            loadPopularRecipes(visibleRecipes);
+            return;
+        }
+
+        visibleRecipes.sort(NEWEST_FIRST);
         Status status;
 
         if (fromCache) {
@@ -164,11 +182,48 @@ public final class HomeViewModel extends AndroidViewModel {
         state.setValue(new State(status, List.copyOf(visibleRecipes), removedIds));
     }
 
-    void retry() {
-        boolean includeCatalog = loadCatalog;
+    private void loadPopularRecipes(List<Recipe> recipes) {
+        int request = requestVersion;
+        int ranking = ++rankingVersion;
+        if (fromCache) {
+            state.setValue(new State(Status.NO_CACHE, List.of(), removedIds));
+            return;
+        }
+        if (recipes.isEmpty()) {
+            state.setValue(new State(Status.READY, List.of(), removedIds));
+            return;
+        }
 
+        state.setValue(new State(Status.LOADING, List.of(), removedIds));
+        popularity.loadMonthlyAverages(recipes)
+                .addOnSuccessListener(averages -> {
+                    if (isCurrent(request) && ranking == rankingVersion) {
+                        state.setValue(new State(Status.READY, rankPopular(recipes, averages), removedIds));
+                    }
+                })
+                .addOnFailureListener(error -> {
+                    if (ranking == rankingVersion) {
+                        handleError(request, error);
+                    }
+                });
+    }
+
+    static List<Recipe> rankPopular(List<Recipe> recipes, Map<String, Double> averages) {
+        List<Recipe> ranked = new ArrayList<>();
+        for (Recipe recipe : recipes) {
+            if (averages.containsKey(recipe.getId())) {
+                ranked.add(recipe);
+            }
+        }
+        ranked.sort(Comparator.comparingDouble((Recipe recipe) -> averages.get(recipe.getId()))
+                .reversed()
+                .thenComparing(NEWEST_FIRST));
+        return List.copyOf(ranked);
+    }
+
+    void retry() {
         stop();
-        start(includeCatalog);
+        start(currentMode);
     }
 
     private boolean isCurrent(int request) {
