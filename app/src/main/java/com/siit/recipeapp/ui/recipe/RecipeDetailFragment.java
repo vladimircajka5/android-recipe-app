@@ -1,21 +1,18 @@
 package com.siit.recipeapp.ui.recipe;
 
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
-import android.util.Log;
 import android.view.View;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 
 import com.google.android.material.appbar.MaterialToolbar;
-import com.google.firebase.firestore.ListenerRegistration;
 import com.siit.recipeapp.MainActivity;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.catalog.Allergen;
@@ -23,14 +20,10 @@ import com.siit.recipeapp.data.model.ingredient.IngredientKind;
 import com.siit.recipeapp.data.model.recipe.Recipe;
 import com.siit.recipeapp.data.model.recipe.RecipeIngredient;
 import com.siit.recipeapp.data.model.recipe.RecipeStep;
-import com.siit.recipeapp.data.repository.AppRepositories;
-import com.siit.recipeapp.data.repository.firebase.FirebaseRecipeCatalogRepository;
 import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData;
 import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData.Amount;
 import com.siit.recipeapp.ui.report.ReportFormFragment;
 import com.siit.recipeapp.domain.service.RecipeService;
-import com.siit.recipeapp.domain.service.ReportService;
-import com.siit.recipeapp.ui.report.ReportUi;
 import com.siit.recipeapp.ui.shopping.RecipeIngredientsToListFragment;
 
 import java.text.NumberFormat;
@@ -41,11 +34,6 @@ public class RecipeDetailFragment extends Fragment {
     private static final String ARG_PREVIEW_ID = "preview_recipe_id";
     private static final String ARG_SAVED_ID = "saved_recipe_id";
     private static final String ARG_PUBLIC_ID = "public_recipe_id";
-    private ListenerRegistration publicRecipeListener;
-    private Recipe publicRecipe;
-    private int publicRecipeNotice;
-    private int publicModerationNotice;
-    private Runnable stopModerationListener;
     private RecipePhotoGallery photoGallery;
     private RecipeRatings ratings;
     private RecipeDiscussion discussion;
@@ -85,31 +73,15 @@ public class RecipeDetailFragment extends Fragment {
         toolbar.setNavigationOnClickListener(view -> getParentFragmentManager().popBackStack());
         hidePlaceholderControls(root);
 
+        root.findViewById(R.id.recipe_detail_scroll).setVisibility(View.GONE);
+        RecipeDetailViewModel viewModel = new ViewModelProvider(this).get(RecipeDetailViewModel.class);
         Bundle arguments = getArguments();
         if (arguments == null) {
-            showRecipeUnavailable(root);
-            return;
+            arguments = Bundle.EMPTY;
         }
-
-        String savedId = arguments.getString(ARG_SAVED_ID);
-        if (savedId != null) {
-            loadSavedRecipe(root, savedId);
-            return;
-        }
-
-        String publicId = arguments.getString(ARG_PUBLIC_ID);
-        if (publicId != null) {
-            loadPublicRecipe(root, publicId);
-            return;
-        }
-
-        RecipeSearchPreviewData.Recipe recipe =
-                RecipeSearchPreviewData.findRecipe(arguments.getString(ARG_PREVIEW_ID));
-        if (recipe == null) {
-            showRecipeUnavailable(root);
-            return;
-        }
-        showPreviewRecipe(root, toolbar, recipe);
+        viewModel.load(arguments.getString(ARG_SAVED_ID), arguments.getString(ARG_PUBLIC_ID),
+                arguments.getString(ARG_PREVIEW_ID));
+        viewModel.state().observe(getViewLifecycleOwner(), detail -> renderDetail(root, toolbar, detail));
     }
 
     private void hidePlaceholderControls(View root) {
@@ -138,142 +110,33 @@ public class RecipeDetailFragment extends Fragment {
         setupAddToShoppingList(root, recipe, ingredientRows);
         text(root, R.id.tv_recipe_detail_allergens).setText(formatAllergens(recipe));
         text(root, R.id.tv_recipe_detail_steps_preview).setText(recipe.directions);
-        ReportService reportService = ReportUi.serviceIfConfigured(requireContext());
-        if (reportService != null) {
-            stopModerationListener = reportService.observeRemovedRecipeIds(ids -> {
-                if (getView() != root) {
-                    return;
-                }
-
-                boolean removed = ids.contains(recipe.id);
-                root.findViewById(R.id.recipe_detail_scroll).setVisibility(removed ? View.GONE : View.VISIBLE);
-                root.findViewById(R.id.recipe_removed_notice).setVisibility(removed ? View.VISIBLE : View.GONE);
-                toolbar.getMenu().findItem(R.id.recipe_detail_report).setVisible(!removed);
-            });
-        }
     }
 
-    private void loadSavedRecipe(View root, String recipeId) {
-        View content = root.findViewById(R.id.recipe_detail_scroll);
-        content.setVisibility(View.GONE);
-        RecipeService service = AppRepositories.createRecipeService(
-                AppRepositories.createRecipeRepository(requireContext()));
-        Handler mainHandler = new Handler(Looper.getMainLooper());
-
-        new Thread(() -> {
-            Recipe recipe;
-            try {
-                recipe = service.findRecipe(recipeId);
-            } catch (RuntimeException error) {
-                Log.w("RecipeDetail", "Could not load saved recipe", error);
-                mainHandler.post(() -> {
-                    if (getView() == root) {
-                        showRecipeUnavailable(root);
-                    }
-                });
-                return;
+    private void renderDetail(View root, MaterialToolbar toolbar, RecipeDetailViewModel.State detail) {
+        if (detail.preview != null) {
+            if (discussion == null) {
+                showPreviewRecipe(root, toolbar, detail.preview);
             }
+            toolbar.getMenu().findItem(R.id.recipe_detail_report).setVisible(detail.notice == 0);
+        } else if (detail.recipe != null) {
+            bindRecipe(root, detail.recipe);
+            if (discussion == null) {
+                setupFeedback(root, detail.recipe.getId());
+            }
+        } else if (discussion != null) {
+            stopFeedback();
+            photoGallery.stop();
+        }
 
-            mainHandler.post(() -> {
-                if (getView() != root) {
-                    return;
-                }
-                if (recipe == null) {
-                    showRecipeUnavailable(root);
-                    return;
-                }
-
-                bindRecipe(root, recipe);
-                setupFeedback(root, recipe.getId());
-                content.setVisibility(View.VISIBLE);
-            });
-        }).start();
-    }
-
-    private void showRecipeUnavailable(View root) {
-        showRecipeNotice(root, R.string.recipe_editor_unavailable);
-    }
-
-    private void showRecipeNotice(View root, int message) {
-        root.findViewById(R.id.recipe_detail_scroll).setVisibility(View.GONE);
+        boolean showContent = detail.notice == 0 && (detail.recipe != null || detail.preview != null);
+        root.findViewById(R.id.recipe_detail_scroll).setVisibility(showContent ? View.VISIBLE : View.GONE);
         TextView notice = text(root, R.id.recipe_removed_notice);
-        notice.setText(message);
-        notice.setVisibility(View.VISIBLE);
-    }
-
-    private void loadPublicRecipe(View root, String recipeId) {
-        FirebaseRecipeCatalogRepository repository =
-                FirebaseRecipeCatalogRepository.createIfConfigured(requireContext());
-        ReportService reports = ReportUi.serviceIfConfigured(requireContext());
-        if (repository == null || reports == null) {
-            showRecipeNotice(root, R.string.recipe_public_load_failed);
-            return;
+        if (detail.notice == 0) {
+            notice.setVisibility(View.GONE);
+        } else {
+            notice.setText(detail.notice);
+            notice.setVisibility(View.VISIBLE);
         }
-
-        publicRecipeNotice = R.string.recipe_public_loading;
-        publicModerationNotice = R.string.recipe_public_loading;
-        showRecipeNotice(root, publicRecipeNotice);
-        stopModerationListener = reports.observeRemovedRecipeIds(
-                ids -> updatePublicModeration(root, ids.contains(recipeId) ? R.string.report_recipe_removed : 0),
-                error -> {
-                    Log.w("RecipeDetail", "Could not load recipe moderation", error);
-                    if (publicModerationNotice != R.string.report_recipe_removed) {
-                        updatePublicModeration(root, R.string.recipe_public_load_failed);
-                    }
-                });
-        publicRecipeListener = repository.observeRecipe(recipeId, new FirebaseRecipeCatalogRepository.Observer<Recipe>() {
-            @Override
-            public void onData(@Nullable Recipe recipe, boolean fromCache) {
-                int missingNotice = fromCache ? R.string.recipe_public_not_cached : R.string.recipe_public_unavailable;
-                updatePublicRecipe(root, recipe, missingNotice);
-            }
-
-            @Override
-            public void onError(Exception error) {
-                Log.w("RecipeDetail", "Could not load public recipe", error);
-                updatePublicRecipe(root, null, R.string.recipe_public_load_failed);
-            }
-        });
-    }
-
-    private void updatePublicRecipe(View root, @Nullable Recipe recipe, int missingNotice) {
-        if (getView() != root) {
-            return;
-        }
-        boolean recipeChanged = publicRecipe != recipe;
-        publicRecipe = recipe;
-        publicRecipeNotice = missingNotice;
-        renderPublicRecipe(root, recipeChanged);
-    }
-
-    private void updatePublicModeration(View root, int notice) {
-        if (getView() != root) {
-            return;
-        }
-        publicModerationNotice = notice;
-        renderPublicRecipe(root, false);
-    }
-
-    private void renderPublicRecipe(View root, boolean recipeChanged) {
-        int notice = publicRecipe == null && publicModerationNotice != R.string.report_recipe_removed
-                ? publicRecipeNotice : publicModerationNotice;
-        if (notice != 0) {
-            if (discussion != null) {
-                stopFeedback();
-                photoGallery.stop();
-            }
-            showRecipeNotice(root, notice);
-            return;
-        }
-
-        if (recipeChanged || discussion == null) {
-            bindRecipe(root, publicRecipe);
-        }
-        if (discussion == null) {
-            setupFeedback(root, publicRecipe.getId());
-        }
-        root.findViewById(R.id.recipe_removed_notice).setVisibility(View.GONE);
-        root.findViewById(R.id.recipe_detail_scroll).setVisibility(View.VISIBLE);
     }
 
     private void bindRecipe(View root, Recipe recipe) {
@@ -422,16 +285,7 @@ public class RecipeDetailFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
-        if (publicRecipeListener != null) {
-            publicRecipeListener.remove();
-            publicRecipeListener = null;
-        }
-        publicRecipe = null;
         stopFeedback();
-        if (stopModerationListener != null) {
-            stopModerationListener.run();
-            stopModerationListener = null;
-        }
         photoGallery.stop();
         photoGallery = null;
         super.onDestroyView();
