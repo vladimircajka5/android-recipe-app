@@ -1,5 +1,8 @@
 package com.siit.recipeapp.ui.recipe;
 
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
@@ -8,6 +11,7 @@ import android.view.View;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -21,6 +25,7 @@ import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.catalog.Allergen;
 import com.siit.recipeapp.data.model.ingredient.IngredientKind;
 import com.siit.recipeapp.data.model.media.MediaAsset;
+import com.siit.recipeapp.data.model.location.Location;
 import com.siit.recipeapp.data.model.recipe.Recipe;
 import com.siit.recipeapp.data.model.recipe.RecipeIngredient;
 import com.siit.recipeapp.data.model.recipe.RecipeStep;
@@ -149,6 +154,7 @@ public class RecipeDetailFragment extends Fragment {
     private void bindRecipe(View root, Recipe recipe) {
         photoGallery.bind(recipe);
         bindSummary(root, recipe);
+        bindRecipeInformation(root, recipe);
         bindIngredients(root, recipe);
         bindAllergens(root, recipe);
         bindPreparationSteps(root, recipe);
@@ -168,6 +174,71 @@ public class RecipeDetailFragment extends Fragment {
         int servings = recipe.getServings();
         text(root, R.id.tv_recipe_detail_servings).setText(getResources().getQuantityString(
                 R.plurals.search_detail_servings, servings, servings));
+    }
+
+    private void bindRecipeInformation(View root, Recipe recipe) {
+        setOptionalText(root, R.id.tv_recipe_detail_meal_type,
+                recipe.getMealType() == null ? null : getString(
+                        R.string.recipe_detail_meal_type_value, recipe.getMealType().getName()));
+        setOptionalText(root, R.id.tv_recipe_detail_dish_type,
+                recipe.getDishType() == null ? null : getString(
+                        R.string.recipe_detail_dish_type_value, recipe.getDishType().getName()));
+        setOptionalText(root, R.id.tv_recipe_detail_diet_type,
+                recipe.getDietType() == null ? null : getString(
+                        R.string.recipe_detail_diet_type_value, recipe.getDietType().getName()));
+
+        String origin = formatLocation(recipe.getOrigin());
+        setOptionalText(root, R.id.tv_recipe_detail_origin,
+                origin.isEmpty() ? null : getString(R.string.recipe_detail_origin_value, origin));
+
+        String authorLocation = formatLocation(recipe.getAuthorLocation());
+        setOptionalText(root, R.id.tv_recipe_detail_region,
+                authorLocation.isEmpty() ? null : getString(
+                        R.string.recipe_detail_author_location_value, authorLocation));
+
+        String story = recipe.getStory();
+        setOptionalText(root, R.id.tv_recipe_detail_story, story);
+        root.findViewById(R.id.tv_recipe_detail_story_title).setVisibility(
+                story == null || story.isBlank() ? View.GONE : View.VISIBLE);
+
+        bindVideo(root, recipe.getVideo());
+    }
+
+    private String formatLocation(Location location) {
+        if (location == null) return "";
+
+        List<String> parts = new ArrayList<>();
+        for (String part : new String[]{location.getCity(), location.getRegion(), location.getCountry()}) {
+            if (part != null && !part.isBlank()) parts.add(part);
+        }
+        return String.join(", ", parts);
+    }
+
+    private void setOptionalText(View root, int id, String value) {
+        TextView view = text(root, id);
+        view.setText(value);
+        view.setVisibility(value == null || value.isBlank() ? View.GONE : View.VISIBLE);
+    }
+
+    private void bindVideo(View root, MediaAsset video) {
+        View button = root.findViewById(R.id.btn_recipe_detail_video);
+        button.setVisibility(View.GONE);
+        button.setOnClickListener(null);
+        if (video == null || video.getUri() == null) return;
+
+        Uri uri = Uri.parse(video.getUri());
+        if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null
+                || uri.getHost().isBlank()) return;
+
+        button.setVisibility(View.VISIBLE);
+        button.setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, uri));
+            } catch (ActivityNotFoundException error) {
+                Toast.makeText(requireContext(), R.string.recipe_detail_video_unavailable,
+                        Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
     private void bindIngredients(View root, Recipe recipe) {

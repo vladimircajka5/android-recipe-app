@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recipe_detail_meal_type_value">Meal type: %1$s</string>
+    <string name="recipe_detail_dish_type_value">Dish type: %1$s</string>
+    <string name="recipe_detail_diet_type_value">Diet type: %1$s</string>
+    <string name="recipe_detail_origin_value">Recipe origin: %1$s</string>
+    <string name="recipe_detail_author_location_value">Author location at publication: %1$s</string>
+    <string name="recipe_detail_story_title">Recipe Story</string>
+    <string name="recipe_detail_watch_video">Watch Video</string>
+    <string name="recipe_detail_video_unavailable">No app available to open this video.</string>
+</resources>
