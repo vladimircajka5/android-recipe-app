@@ -1,5 +1,7 @@
 package com.siit.recipeapp.ui.recipe;
 
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -15,6 +17,9 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.PickVisualMediaRequest;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
@@ -82,6 +87,7 @@ public class RecipeEditorFragment extends Fragment {
     private boolean ready;
     private boolean saving;
     private Bundle pendingState;
+    private final ArrayList<Uri> pendingGalleryPhotos = new ArrayList<>();
 
 
     // Veze
@@ -91,6 +97,9 @@ public class RecipeEditorFragment extends Fragment {
     private ProfileService profileService;
     private RecipeService recipeService;
     private RecipeMediaGallery gallery;
+    private final ActivityResultLauncher<PickVisualMediaRequest> pickGalleryPhotos =
+            registerForActivityResult(new ActivityResultContracts.PickMultipleVisualMedia(),
+                    this::onGalleryPhotosPicked);
 
     private EditText etName;
     private EditText etDescription;
@@ -164,7 +173,16 @@ public class RecipeEditorFragment extends Fragment {
         ingredientService = AppRepositories.createIngredientService(requireContext());
         profileService = AppRepositories.createProfileService(requireContext());
         recipeService = AppRepositories.createRecipeService(requireContext());
-        gallery = new RecipeMediaGallery(view.findViewById(R.id.recipe_editor_gallery), true);
+        gallery = new RecipeMediaGallery(view.findViewById(R.id.recipe_editor_gallery),
+                true, this::openGalleryPhotoPicker);
+        if (savedInstanceState != null) {
+            ArrayList<Uri> restoredPhotos = savedInstanceState.getParcelableArrayList(
+                    "pendingGalleryPhotos", Uri.class);
+            if (restoredPhotos != null) {
+                pendingGalleryPhotos.clear();
+                pendingGalleryPhotos.addAll(restoredPhotos);
+            }
+        }
 
         // ===== Navigacija =====
 
@@ -211,6 +229,7 @@ public class RecipeEditorFragment extends Fragment {
             pendingState = captureState();
         }
         outState.putBundle("form", pendingState);
+        outState.putParcelableArrayList("pendingGalleryPhotos", pendingGalleryPhotos);
     }
 
     @Override
@@ -226,6 +245,46 @@ public class RecipeEditorFragment extends Fragment {
         gallery = null;
         ready = false;
         super.onDestroyView();
+    }
+
+
+    // ===== Fotografije recepta =====
+
+    private void openGalleryPhotoPicker() {
+        if (!ready || saving) return;
+
+        pickGalleryPhotos.launch(new PickVisualMediaRequest.Builder()
+                .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
+                .build());
+    }
+
+    private void onGalleryPhotosPicked(List<Uri> uris) {
+        if (uris.isEmpty() || !isAdded()) return;
+
+        boolean accessFailed = false;
+        for (Uri uri : uris) {
+            try {
+                requireContext().getContentResolver().takePersistableUriPermission(
+                        uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                pendingGalleryPhotos.add(uri);
+            } catch (SecurityException error) {
+                accessFailed = true;
+            }
+        }
+
+        applyPendingGalleryPhotos();
+        if (accessFailed) {
+            showMessage(getString(R.string.recipe_media_photo_access_error));
+        }
+    }
+
+    private void applyPendingGalleryPhotos() {
+        if (!ready || gallery == null) return;
+
+        for (Uri uri : pendingGalleryPhotos) {
+            gallery.addPhoto(uri);
+        }
+        pendingGalleryPhotos.clear();
     }
 
 
@@ -270,6 +329,7 @@ public class RecipeEditorFragment extends Fragment {
                     if (state != null) restoreForm(state);
                     loadCatalogs(view, state);
                     ready = true;
+                    applyPendingGalleryPhotos();
                     content.setVisibility(View.VISIBLE);
                     btnSave.setEnabled(true);
                 });
@@ -821,6 +881,8 @@ public class RecipeEditorFragment extends Fragment {
         saving = value;
         btnSave.setEnabled(!value);
         btnCancel.setEnabled(!value);
+        btnSave.setText(value ? R.string.recipe_editor_saving
+                : original == null ? R.string.recipe_editor_save : R.string.recipe_editor_update);
     }
 
 

@@ -1,10 +1,12 @@
 package com.siit.recipeapp.domain.service;
 
 import android.net.Uri;
+import android.util.Log;
 
 import androidx.lifecycle.LiveData;
 
 import com.siit.recipeapp.data.model.catalog.Allergen;
+import com.siit.recipeapp.data.model.media.MediaAsset;
 import com.siit.recipeapp.data.model.recipe.Recipe;
 import com.siit.recipeapp.data.model.recipe.RecipeIngredient;
 import com.siit.recipeapp.data.repository.RecipeRepository;
@@ -114,17 +116,50 @@ public class RecipeService {
 
     // ===== Cuvanje =====
 
-    // Validacija i cuvanje recepta
-    public void saveRecipe(Recipe recipe, List<Allergen> catalog) {
+    // Validacija, postavljanje novih fotografija i cuvanje recepta
+    public void saveRecipe(Recipe recipe, List<Allergen> catalog) throws Exception {
 
-        String error = RecipeValidator.getValidationError(recipe);
-
+        String error = RecipeValidator.getDraftValidationError(recipe);
         if (error != null) {
             throw new IllegalArgumentException(error);
         }
 
         recipe.setAllergens(detectAllergens(recipe.getIngredients(), catalog));
-        repository.saveRecipe(recipe);
+        List<String> uploaded = new ArrayList<>();
+
+        try {
+            uploadGalleryPhoto(recipe.getMainPhoto(), recipe, uploaded);
+            for (MediaAsset photo : recipe.getAdditionalPhotos()) {
+                uploadGalleryPhoto(photo, recipe, uploaded);
+            }
+
+            error = RecipeValidator.getValidationError(recipe);
+            if (error != null) {
+                throw new IllegalArgumentException(error);
+            }
+
+            repository.saveRecipe(recipe);
+        } catch (Exception failure) {
+            // Ako cuvanje ne uspe, uklanjamo samo novopostavljene fotografije.
+            for (String url : uploaded) {
+                try {
+                    deletePhoto(url, recipe.getAuthorId(), recipe.getId());
+                } catch (Exception cleanupError) {
+                    Log.w("RecipePhotos", "Could not remove uploaded photo", cleanupError);
+                }
+            }
+            throw failure;
+        }
+    }
+
+    private void uploadGalleryPhoto(MediaAsset photo, Recipe recipe,
+                                    List<String> uploaded) throws Exception {
+        Uri uri = Uri.parse(photo.getUri());
+        if (!"content".equals(uri.getScheme())) return;
+
+        String url = uploadPhoto(uri, recipe.getAuthorId(), recipe.getId(), false);
+        uploaded.add(url);
+        photo.setUri(url);
     }
 
 

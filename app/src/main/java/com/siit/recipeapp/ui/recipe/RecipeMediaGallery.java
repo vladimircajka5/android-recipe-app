@@ -48,15 +48,17 @@ public final class RecipeMediaGallery {
     private final Button play;
     private final Button remove;
     private final boolean editable;
+    private final Runnable pickPhoto;
     private final MediaController controller;
 
 
     // Constructor
 
-    public RecipeMediaGallery(View root, boolean editable) {
+    public RecipeMediaGallery(View root, boolean editable, Runnable pickPhoto) {
 
         this.root = root;
         this.editable = editable;
+        this.pickPhoto = pickPhoto;
         preview = root.findViewById(R.id.iv_recipe_media_preview);
         videoView = root.findViewById(R.id.vv_recipe_media_preview);
         empty = root.findViewById(R.id.tv_recipe_media_empty);
@@ -135,11 +137,14 @@ public final class RecipeMediaGallery {
 
         new MaterialAlertDialogBuilder(root.getContext())
                 .setTitle(R.string.recipe_media_add)
-                .setItems(types, (dialog, which) -> showUrlDialog(which == 1))
+                .setItems(types, (dialog, which) -> {
+                    if (which == 0) pickPhoto.run();
+                    else showVideoUrlDialog();
+                })
                 .show();
     }
 
-    private void showUrlDialog(boolean isVideo) {
+    private void showVideoUrlDialog() {
 
         EditText input = new EditText(root.getContext());
         input.setSingleLine(true);
@@ -148,7 +153,7 @@ public final class RecipeMediaGallery {
         input.setHint(R.string.recipe_media_url);
 
         androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(root.getContext())
-                .setTitle(isVideo ? R.string.recipe_media_video : R.string.recipe_media_image)
+                .setTitle(R.string.recipe_media_video)
                 .setView(input)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.recipe_media_add, null)
@@ -162,32 +167,42 @@ public final class RecipeMediaGallery {
                         return;
                     }
                     dialog.dismiss();
-                    if (isVideo && video != null) {
+                    if (video != null) {
                         new MaterialAlertDialogBuilder(root.getContext())
                                 .setMessage(R.string.recipe_media_replace_video)
                                 .setNegativeButton(android.R.string.cancel, null)
                                 .setPositiveButton(R.string.recipe_media_replace,
-                                        (d, w) -> addMedia(url, true))
+                                        (d, w) -> addVideo(url))
                                 .show();
                     } else {
-                        addMedia(url, isVideo);
+                        addVideo(url);
                     }
                 }));
         dialog.show();
     }
 
-    private void addMedia(String url, boolean isVideo) {
+    // Fotografija ostaje lokalna dok se recept ne sacuva.
+    public void addPhoto(Uri uri) {
+        if (!editable || uri == null || !"content".equals(uri.getScheme())) return;
 
-        if (isVideo) {
-            video = new MediaAsset(url, null, LocalDateTime.now(), MediaType.VIDEO,
-                    MediaPurpose.RECIPE_VIDEO);
-            selected = photos.size();
-        } else {
-            photos.add(new MediaAsset(url, null, LocalDateTime.now(), MediaType.IMAGE,
-                    photos.isEmpty() ? MediaPurpose.RECIPE_MAIN_PHOTO
-                            : MediaPurpose.RECIPE_ADDITIONAL_PHOTO));
-            selected = photos.size() - 1;
+        photos.add(new MediaAsset(uri.toString(), null, LocalDateTime.now(), MediaType.IMAGE,
+                photos.isEmpty() ? MediaPurpose.RECIPE_MAIN_PHOTO
+                        : MediaPurpose.RECIPE_ADDITIONAL_PHOTO));
+        selected = photos.size() - 1;
+        render();
+    }
+
+    public boolean hasPendingPhotos() {
+        for (MediaAsset photo : photos) {
+            if ("content".equals(Uri.parse(photo.getUri()).getScheme())) return true;
         }
+        return false;
+    }
+
+    private void addVideo(String url) {
+        video = new MediaAsset(url, null, LocalDateTime.now(), MediaType.VIDEO,
+                MediaPurpose.RECIPE_VIDEO);
+        selected = photos.size();
         render();
     }
 

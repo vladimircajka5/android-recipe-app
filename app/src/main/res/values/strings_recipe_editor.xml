@@ -34,6 +34,8 @@
     <string name="recipe_media_empty">No media added</string>
     <string name="recipe_media_unavailable">Cannot open video.</string>
     <string name="recipe_media_replace">Replace</string>
+    <string name="recipe_media_photo_access_error">Unable to retain access to the selected photo. Please select another photo.</string>
+    <string name="recipe_editor_saving">Saving...</string>
 
     <!-- Recipe management -->
     <string name="recipe_editor_not_implemented">Not implemented yet.</string>
