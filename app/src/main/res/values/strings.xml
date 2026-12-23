@@ -230,8 +230,7 @@
     <string name="home_dashboard_sign_in">Sign in</string>
     <string name="home_dashboard_personal_access">Sign in to explore this view.</string>
     <string name="home_dashboard_empty">No recipes to show.</string>
-    <string name="home_dashboard_pantry_empty">No recipes match the ingredients in this pantry.</string>
-
+    <string name="home_dashboard_pantry_empty">No recipes match your available ingredients. Add more ingredients to your pantry to discover new recipes.</string>
     <string name="home_dashboard_monthly_rating">%1$.1f/5 · %2$d ratings this month</string>
     <string name="home_dashboard_published">Published %1$s</string>
     <string name="home_dashboard_viewed">Viewed %1$s</string>
@@ -258,7 +257,7 @@
         <item>Latest recipes first.</item>
         <item>Recipes viewed in the last 7 days.</item>
         <item>Recently cooked recipes, newest first.</item>
-        <item>Matches ingredient names. Quantities and expiration dates are not checked.</item>
+        <item>Recipes with all ingredients in your pantry. Expired items are excluded. Quantities are not checked.</item>
     </string-array>
 
     <plurals name="home_dashboard_count">
