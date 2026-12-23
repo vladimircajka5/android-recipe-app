@@ -230,7 +230,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="@string/recipe_detail_decrease"
+                    android:text="@string/recipe_detail_scaling_minus"
                     android:contentDescription="@string/recipe_detail_decrease_description" />
 
                 <TextView
@@ -252,6 +252,15 @@
                     android:contentDescription="@string/recipe_detail_increase_description" />
 
             </LinearLayout>
+
+            <Button
+                android:id="@+id/btn_recipe_detail_reset_servings"
+                style="@style/SecondaryButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/recipe_detail_reset_servings"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/tv_recipe_detail_ingredients_title"
