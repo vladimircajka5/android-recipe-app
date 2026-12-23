@@ -1,52 +1,65 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical">
+    android:background="@color/app_background">
 
-    <com.google.android.material.appbar.MaterialToolbar
-        android:id="@+id/reports_toolbar"
-        android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        app:title="@string/reports_my_title"
-        app:navigationIcon="@drawable/ic_report_back"
-        app:navigationContentDescription="@string/report_back" />
+    <include layout="@layout/bg_circles_soft" />
 
-    <TextView
-        android:id="@+id/reports_notice"
-        style="@style/AppTextSecondary"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingHorizontal="24dp"
-        android:text="@string/report_loading" />
-
-    <Spinner
-        android:id="@+id/reports_filter"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="16dp"
-        android:layout_marginVertical="8dp"
-        android:minHeight="48dp"
-        android:contentDescription="@string/reports_filter_description" />
-
-    <TextView
-        android:id="@+id/reports_empty"
-        style="@style/AppText"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:padding="24dp"
-        android:gravity="center"
-        android:accessibilityLiveRegion="polite"
-        android:visibility="gone"
-        android:text="@string/reports_empty" />
-
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/reports_list"
-        android:layout_width="match_parent"
+    <LinearLayout
+        android:layout_width="0dp"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:clipToPadding="false"
-        android:paddingHorizontal="16dp"
-        android:paddingBottom="16dp" />
-</LinearLayout>
+        android:orientation="vertical"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/reports_toolbar"
+            android:layout_width="match_parent"
+            android:layout_height="?attr/actionBarSize"
+            app:title="@string/reports_my_title"
+            app:navigationIcon="@drawable/ic_report_back"
+            app:navigationContentDescription="@string/report_back" />
+
+        <TextView
+            android:id="@+id/reports_notice"
+            style="@style/AppTextSecondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="24dp"
+            android:text="@string/report_loading" />
+
+        <Spinner
+            android:id="@+id/reports_filter"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginVertical="8dp"
+            android:minHeight="48dp"
+            android:contentDescription="@string/reports_filter_description" />
+
+        <TextView
+            android:id="@+id/reports_empty"
+            style="@style/AppText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="24dp"
+            android:gravity="center"
+            android:accessibilityLiveRegion="polite"
+            android:visibility="gone"
+            android:text="@string/reports_empty" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/reports_list"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:paddingHorizontal="16dp"
+            android:paddingBottom="16dp" />
+    </LinearLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>
