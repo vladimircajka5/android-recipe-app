@@ -29,6 +29,8 @@ import com.siit.recipeapp.ui.shopping.ShoppingDetailFragment;
 import com.siit.recipeapp.ui.shopping.ShoppingListEditorFragment;
 import com.siit.recipeapp.ui.shopping.ShoppingItemEditorFragment;
 import com.siit.recipeapp.ui.pantry.PantryFragment;
+import com.siit.recipeapp.ui.search.RecipeSearchFragment;
+import com.siit.recipeapp.ui.search.RecipeSearchIngredientsFragment;
 import com.siit.recipeapp.ui.pantry.PantryEditorFragment;
 import com.siit.recipeapp.ui.pantry.BarcodeScannerFragment;
 import com.siit.recipeapp.ui.pantry.PantryProductReviewFragment;
@@ -140,7 +142,8 @@ public class MainActivity extends AppCompatActivity {
 
                         ViewCompat.requestApplyInsets(findViewById(R.id.main));
 
-                        if (fragment instanceof HomeFragment || fragment instanceof RecipeIngredientsToListFragment) {
+                        if (fragment instanceof HomeFragment || fragment instanceof RecipeIngredientsToListFragment
+                                || fragment instanceof RecipeSearchFragment || fragment instanceof RecipeSearchIngredientsFragment) {
                             bottomNavigation.getMenu()
                                     .findItem(R.id.nav_home)
                                     .setChecked(true);
