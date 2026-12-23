@@ -4,11 +4,8 @@ import android.animation.ValueAnimator;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.Spinner;
 import android.widget.TextView;
 
 import androidx.activity.OnBackPressedCallback;
@@ -40,6 +37,7 @@ import com.siit.recipeapp.ui.report.ReportsFragment;
 import com.siit.recipeapp.ui.search.RecipeSearchFragment;
 import com.siit.recipeapp.ui.map.RecipeMapFragment;
 import com.siit.recipeapp.ui.search.RecipeSearchAdapter;
+import com.google.android.material.tabs.TabLayout;
 
 import java.text.DateFormat;
 import java.util.ArrayList;
@@ -54,6 +52,14 @@ public class HomeFragment extends Fragment {
     private RecyclerView recipeList;
 
     private static final String STATE_MODE = "home_feed_mode";
+
+    private static final int[] TAB_MODES = {
+            HomePreviewData.POPULAR,
+            HomePreviewData.NEWEST,
+            HomePreviewData.CAN_MAKE,
+            HomePreviewData.VIEWED,
+            HomePreviewData.COOKED
+    };
 
     private final AuthRepository auth = new FirebaseAuthRepository();
 
@@ -109,11 +115,18 @@ public class HomeFragment extends Fragment {
         root.findViewById(R.id.btn_home_retry)
                 .setOnClickListener(v -> viewModel.retry());
 
-        root.findViewById(R.id.btn_home_search_recipes)
-                .setOnClickListener(v -> open(new RecipeSearchFragment()));
+        View.OnClickListener openSearch =
+                v -> open(new RecipeSearchFragment());
 
-        root.findViewById(R.id.btn_home_recipe_map)
-                .setOnClickListener(v -> open(new RecipeMapFragment()));
+        View.OnClickListener openMap = v -> open(new RecipeMapFragment());
+
+        root.findViewById(R.id.btn_home_search_recipes).setOnClickListener(openSearch);
+
+        root.findViewById(R.id.card_home_search).setOnClickListener(openSearch);
+
+        root.findViewById(R.id.btn_home_recipe_map).setOnClickListener(openMap);
+
+        root.findViewById(R.id.card_home_map).setOnClickListener(openMap);
 
         root.findViewById(R.id.btn_home_notifications)
                 .setOnClickListener(v ->
@@ -142,58 +155,79 @@ public class HomeFragment extends Fragment {
                         renderFeed(root);
                     }
                 });
+        setupFeedTabs(root);
+        renderFeed(root);
+    }
 
-        Spinner feed = root.findViewById(R.id.spinner_home_feed);
+    private void setupFeedTabs(View root) {
 
-        ArrayAdapter<CharSequence> choices =
-                ArrayAdapter.createFromResource(
-                        requireContext(),
-                        R.array.home_dashboard_modes,
-                        android.R.layout.simple_spinner_item);
+        TabLayout tabs = root.findViewById(R.id.tabs_home_feed);
 
-        choices.setDropDownViewResource(
-                android.R.layout.simple_spinner_dropdown_item);
+        String[] labels = getResources().getStringArray(R.array.home_dashboard_modes);
 
-        feed.setAdapter(choices);
-        feed.setSelection(selectedMode);
+        for (int mode : TAB_MODES) {
+            TabLayout.Tab tab = tabs.newTab().setText(labels[mode]).setTag(mode);
+            tabs.addTab(tab, mode == selectedMode);
+        }
 
-        feed.setOnItemSelectedListener(
-                new AdapterView.OnItemSelectedListener() {
+        tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
                     @Override
-                    public void onItemSelected(AdapterView<?> parent, View selected, int position, long id) {
-                        boolean changed = selectedMode != position;
+                    public void onTabSelected(TabLayout.Tab tab) {
 
-                        selectedMode = position;
+                        Object tag = tab.getTag();
 
-                        if (changed) {
-                            recipeList.scrollToPosition(0);
-                            root.findViewById(R.id.scroll_home).scrollTo(0, 0);
+                        if (!(tag instanceof Integer)) {
+                            return;
                         }
 
+                        int mode = (Integer) tag;
+
+                        boolean changed = selectedMode != mode;
+
+                        selectedMode = mode;
+                        if (changed) {
+                            scrollFeedToTop(root);
+                        }
                         if (isResumed()) {
                             viewModel.start(selectedMode);
                         }
 
                         renderFeed(root);
                     }
-
                     @Override
-                    public void onNothingSelected(AdapterView<?> parent) {
+                    public void onTabUnselected(TabLayout.Tab tab) {
+                    }
+                    @Override
+                    public void onTabReselected(TabLayout.Tab tab) {
+                        scrollFeedToTop(root);
                     }
                 });
 
         root.findViewById(R.id.btn_home_can_make)
                 .setOnClickListener(v -> {
-                    selectedMode = HomePreviewData.CAN_MAKE;
-                    feed.setSelection(selectedMode);
-                    viewModel.start(selectedMode);
-                    renderFeed(root);
                     closeMenu(root);
-                    root.findViewById(R.id.scroll_home).scrollTo(0, 0);
+                    selectFeedTab(tabs, HomePreviewData.CAN_MAKE);
                 });
-
-        renderFeed(root);
     }
+
+    private void selectFeedTab(TabLayout tabs, int mode) {
+        for (int i = 0; i < tabs.getTabCount(); i++) {
+            TabLayout.Tab tab = tabs.getTabAt(i);
+
+            if (tab != null && Integer.valueOf(mode).equals(tab.getTag())) {
+                tab.select();
+                return;
+            }
+        }
+    }
+
+    private void scrollFeedToTop(View root) {
+        if (recipeList != null) {
+            recipeList.scrollToPosition(0);
+        }
+        root.findViewById(R.id.scroll_home).scrollTo(0, 0);
+    }
+
     private void loadHeaderAnimation(View root) {
         ImageView icon = root.findViewById(R.id.iv_home_brand_icon);
         if (ValueAnimator.areAnimatorsEnabled()) {
@@ -212,11 +246,15 @@ public class HomeFragment extends Fragment {
                 GravityCompat.END, getString(R.string.home_menu_title));
 
         toolbar.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == R.id.action_home_notifications) {
+                openProtected(new NotificationsFragment());
+                return true;
+            }
+
             if (item.getItemId() == R.id.action_home_menu) {
                 drawer.openDrawer(GravityCompat.END);
                 return true;
             }
-
             return false;
         });
 
