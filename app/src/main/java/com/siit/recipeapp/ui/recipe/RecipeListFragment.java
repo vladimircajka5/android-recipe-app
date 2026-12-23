@@ -88,9 +88,7 @@ public class RecipeListFragment extends Fragment {
         RecyclerView rvRecipes =
                 view.findViewById(R.id.rv_recipe_list);
 
-        recipeService = AppRepositories.createRecipeService(
-                AppRepositories.createRecipeRepository(requireContext())
-        );
+        recipeService = AppRepositories.createRecipeService(requireContext());
 
         adapter = new RecipeCardAdapter(this::showRecipeActions,
                 ReportUi.serviceIfConfigured(requireContext()));

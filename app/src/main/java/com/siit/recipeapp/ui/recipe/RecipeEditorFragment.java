@@ -163,8 +163,7 @@ public class RecipeEditorFragment extends Fragment {
                 AppRepositories.createCatalogRepository());
         ingredientService = AppRepositories.createIngredientService(requireContext());
         profileService = AppRepositories.createProfileService(requireContext());
-        recipeService = AppRepositories.createRecipeService(
-                AppRepositories.createRecipeRepository(requireContext()));
+        recipeService = AppRepositories.createRecipeService(requireContext());
         gallery = new RecipeMediaGallery(view.findViewById(R.id.recipe_editor_gallery), true);
 
         // ===== Navigacija =====

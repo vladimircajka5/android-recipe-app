@@ -1,11 +1,14 @@
 package com.siit.recipeapp.domain.service;
 
+import android.net.Uri;
+
 import androidx.lifecycle.LiveData;
 
 import com.siit.recipeapp.data.model.catalog.Allergen;
 import com.siit.recipeapp.data.model.recipe.Recipe;
 import com.siit.recipeapp.data.model.recipe.RecipeIngredient;
 import com.siit.recipeapp.data.repository.RecipeRepository;
+import com.siit.recipeapp.data.repository.supabase.SupabaseRecipePhotos;
 import com.siit.recipeapp.domain.validation.RecipeValidator;
 
 import java.util.ArrayList;
@@ -16,12 +19,14 @@ public class RecipeService {
     // Veze
 
     private final RecipeRepository repository;
+    private final SupabaseRecipePhotos photos;
 
 
     // Constructor
 
-    public RecipeService(RecipeRepository repository) {
+    public RecipeService(RecipeRepository repository, SupabaseRecipePhotos photos) {
         this.repository = repository;
+        this.photos = photos;
     }
 
 
@@ -90,6 +95,20 @@ public class RecipeService {
             }
         }
         throw new IllegalArgumentException("Allergen not found: " + id);
+    }
+
+
+    // ===== Fotografije =====
+
+    // Postavljanje fotografije u udaljeno skladiste
+    public String uploadPhoto(Uri source, String ownerId, String recipeId,
+                              boolean stepPhoto) throws Exception {
+        return photos.upload(source, ownerId, recipeId, stepPhoto);
+    }
+
+    // Brisanje fotografije iz udaljenog skladista
+    public void deletePhoto(String photoUrl, String ownerId, String recipeId) throws Exception {
+        photos.delete(photoUrl, ownerId, recipeId);
     }
 
 

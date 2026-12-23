@@ -114,8 +114,7 @@ public final class RecipeDetailViewModel extends AndroidViewModel {
     @Nullable
     private Recipe findSavedRecipe(String recipeId) {
         try {
-            RecipeService service = AppRepositories.createRecipeService(
-                    AppRepositories.createRecipeRepository(getApplication()));
+            RecipeService service = AppRepositories.createRecipeService(getApplication());
             return service.findRecipe(recipeId);
         } catch (RuntimeException error) {
             Log.w(TAG, "Could not load saved recipe", error);
