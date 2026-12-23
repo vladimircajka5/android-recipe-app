@@ -14,10 +14,14 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
 import com.siit.recipeapp.R;
+import com.siit.recipeapp.data.remote.UserDataSession;
 import com.siit.recipeapp.ui.recipe.RecipeDetailFragment;
+import com.siit.recipeapp.ui.report.ReportUi;
 
 public final class RecipeSearchFragment extends Fragment {
     public RecipeSearchFragment() {
@@ -30,7 +34,9 @@ public final class RecipeSearchFragment extends Fragment {
         toolbar.setNavigationOnClickListener(view -> getParentFragmentManager().popBackStack());
 
         RecipeSearchViewModel viewModel = new ViewModelProvider(this).get(RecipeSearchViewModel.class);
-        RecipeSearchAdapter adapter = new RecipeSearchAdapter(recipe -> openRecipe(recipe.getId()));
+        RecipeSearchAdapter adapter = new RecipeSearchAdapter(recipe -> open(
+                RecipeDetailFragment.newPublicRecipe(recipe.getId())), Glide.with(this),
+                ReportUi.serviceIfConfigured(requireContext()), UserDataSession.currentOwnerId(requireContext()));
         RecyclerView results = root.findViewById(R.id.recipe_search_results);
         results.setLayoutManager(new LinearLayoutManager(requireContext()));
         results.setAdapter(adapter);
@@ -51,8 +57,20 @@ public final class RecipeSearchFragment extends Fragment {
             }
         });
 
+        MaterialButton filters = root.findViewById(R.id.recipe_search_filters);
+        updateFiltersLabel(filters, viewModel);
+        filters.setOnClickListener(view -> open(RecipeSearchFiltersFragment.newInstance(viewModel.filterValues())));
+        getParentFragmentManager().setFragmentResultListener(RecipeSearchFiltersFragment.RESULT,
+                getViewLifecycleOwner(), (key, values) -> {
+                    viewModel.applyFilters(values);
+                    updateFiltersLabel(filters, viewModel);
+                });
         root.findViewById(R.id.recipe_search_retry).setOnClickListener(view -> viewModel.reload());
         viewModel.state().observe(getViewLifecycleOwner(), search -> render(root, adapter, search));
+    }
+
+    private static void updateFiltersLabel(MaterialButton button, RecipeSearchViewModel viewModel) {
+        button.setText(viewModel.hasFilters() ? R.string.search_filters_active : R.string.search_filters);
     }
 
     private void render(View root, RecipeSearchAdapter adapter, RecipeSearchViewModel.State search) {
@@ -87,11 +105,18 @@ public final class RecipeSearchFragment extends Fragment {
         throw new IllegalStateException("Unknown recipe search status");
     }
 
-    private void openRecipe(String recipeId) {
+    private void open(Fragment fragment) {
         getParentFragmentManager().beginTransaction()
                 .setReorderingAllowed(true)
-                .replace(R.id.fragment_container, RecipeDetailFragment.newPublicRecipe(recipeId))
+                .replace(R.id.fragment_container, fragment)
                 .addToBackStack(null)
                 .commit();
+    }
+
+    @Override
+    public void onDestroyView() {
+        RecyclerView results = requireView().findViewById(R.id.recipe_search_results);
+        results.setAdapter(null);
+        super.onDestroyView();
     }
 }
