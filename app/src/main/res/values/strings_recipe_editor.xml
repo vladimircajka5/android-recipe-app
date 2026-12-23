@@ -50,4 +50,17 @@
     <string name="recipe_editor_select_types_error">Select all recipe types.</string>
     <string name="recipe_editor_update_confirm">Save changes to this recipe?</string>
     <string name="recipe_editor_operation_failed">Recipe operation failed.</string>
+    <!-- Ingredients -->
+    <string name="recipe_editor_select_ingredient">Select an ingredient</string>
+    <string name="recipe_editor_select_unit">Select a unit</string>
+    <string name="recipe_editor_ingredient_quantity">Quantity (optional)</string>
+    <string name="recipe_editor_add_ingredient">Add Ingredient</string>
+    <string name="recipe_editor_remove_ingredient">Remove Ingredient</string>
+
+    <!-- Automatic allergens -->
+    <string name="recipe_editor_allergens_loading">Loading allergens...</string>
+    <string name="recipe_editor_allergens_error">Unable to load allergens. Reopen the editor to try again.</string>
+    <string name="recipe_editor_allergens_no_ingredients">No ingredients selected.</string>
+    <string name="recipe_editor_allergens_unknown">Some ingredients have unknown allergen information.</string>
+    <string name="recipe_editor_allergens_none">No allergens recorded.</string>
 </resources>

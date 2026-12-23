@@ -2,10 +2,13 @@ package com.siit.recipeapp.domain.service;
 
 import androidx.lifecycle.LiveData;
 
+import com.siit.recipeapp.data.model.catalog.Allergen;
 import com.siit.recipeapp.data.model.recipe.Recipe;
+import com.siit.recipeapp.data.model.recipe.RecipeIngredient;
 import com.siit.recipeapp.data.repository.RecipeRepository;
 import com.siit.recipeapp.domain.validation.RecipeValidator;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class RecipeService {
@@ -48,10 +51,52 @@ public class RecipeService {
     }
 
 
+    // ===== Alergeni =====
+
+    // Odredjivanje alergena na osnovu sastojaka
+    public List<Allergen> detectAllergens(List<RecipeIngredient> ingredients,
+                                          List<Allergen> catalog) {
+
+        List<Allergen> allergens = new ArrayList<>();
+
+        for (RecipeIngredient ingredient : ingredients) {
+            List<String> ids = ingredient.getIngredient().getAllergenIds();
+            if (ids == null) {
+                continue;
+            }
+            for (String id : ids) {
+                Allergen allergen = findAllergen(id, catalog);
+                if (!allergens.contains(allergen)) {
+                    allergens.add(allergen);
+                }
+            }
+        }
+        return allergens;
+    }
+
+    public static boolean hasUnknownAllergens(List<RecipeIngredient> ingredients) {
+        for (RecipeIngredient ingredient : ingredients) {
+            if (ingredient.getIngredient().getAllergenIds() == null) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private Allergen findAllergen(String id, List<Allergen> catalog) {
+        for (Allergen allergen : catalog) {
+            if (allergen.getId().equals(id)) {
+                return allergen;
+            }
+        }
+        throw new IllegalArgumentException("Allergen not found: " + id);
+    }
+
+
     // ===== Cuvanje =====
 
     // Validacija i cuvanje recepta
-    public void saveRecipe(Recipe recipe) {
+    public void saveRecipe(Recipe recipe, List<Allergen> catalog) {
 
         String error = RecipeValidator.getValidationError(recipe);
 
@@ -59,6 +104,7 @@ public class RecipeService {
             throw new IllegalArgumentException(error);
         }
 
+        recipe.setAllergens(detectAllergens(recipe.getIngredients(), catalog));
         repository.saveRecipe(recipe);
     }
 

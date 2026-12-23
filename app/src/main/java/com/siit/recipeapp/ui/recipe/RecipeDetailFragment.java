@@ -224,10 +224,14 @@ public class RecipeDetailFragment extends Fragment {
         NumberFormat quantityFormat = NumberFormat.getNumberInstance();
         quantityFormat.setMaximumFractionDigits(6);
         for (RecipeIngredient ingredient : recipe.getIngredients()) {
-            ingredients.add(getString(R.string.recipe_detail_saved_ingredient,
-                    ingredient.getIngredient().getName(),
-                    quantityFormat.format(ingredient.getQuantity()),
-                    ingredient.getUnit().getAbbreviation()));
+            if (ingredient.getQuantity() == null) {
+                ingredients.add(ingredient.getIngredient().getName());
+            } else {
+                ingredients.add(getString(R.string.recipe_detail_saved_ingredient,
+                        ingredient.getIngredient().getName(),
+                        quantityFormat.format(ingredient.getQuantity()),
+                        ingredient.getUnit().getAbbreviation()));
+            }
         }
         text(root, R.id.tv_recipe_detail_ingredients_preview).setText(String.join("\n", ingredients));
 
@@ -235,7 +239,12 @@ public class RecipeDetailFragment extends Fragment {
         for (Allergen allergen : recipe.getAllergens()) {
             allergens.add(allergen.getName());
         }
-        text(root, R.id.tv_recipe_detail_allergens).setText(formatAllergenNames(allergens));
+        String allergenText = formatAllergenNames(allergens);
+        if (RecipeService.hasUnknownAllergens(recipe.getIngredients())) {
+            String warning = getString(R.string.recipe_editor_allergens_unknown);
+            allergenText = allergens.isEmpty() ? warning : allergenText + "\n" + warning;
+        }
+        text(root, R.id.tv_recipe_detail_allergens).setText(allergenText);
 
         List<String> steps = new ArrayList<>();
         for (RecipeStep step : recipe.getSteps()) {

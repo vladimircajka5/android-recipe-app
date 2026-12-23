@@ -24,20 +24,27 @@ import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputLayout;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.account.CurrentProfile;
+import com.siit.recipeapp.data.model.catalog.Allergen;
 import com.siit.recipeapp.data.model.catalog.DietType;
 import com.siit.recipeapp.data.model.catalog.DishType;
 import com.siit.recipeapp.data.model.catalog.MealType;
+import com.siit.recipeapp.data.model.ingredient.Ingredient;
+import com.siit.recipeapp.data.model.ingredient.MeasurementUnit;
 import com.siit.recipeapp.data.model.location.Location;
 import com.siit.recipeapp.data.model.media.MediaAsset;
 import com.siit.recipeapp.data.model.media.MediaPurpose;
 import com.siit.recipeapp.data.model.media.MediaType;
 import com.siit.recipeapp.data.model.recipe.PreparationType;
 import com.siit.recipeapp.data.model.recipe.Recipe;
+import com.siit.recipeapp.data.model.recipe.RecipeIngredient;
 import com.siit.recipeapp.data.model.recipe.RecipeStep;
 import com.siit.recipeapp.data.repository.AppRepositories;
 import com.siit.recipeapp.domain.service.CatalogService;
+import com.siit.recipeapp.domain.service.IngredientService;
 import com.siit.recipeapp.domain.service.ProfileService;
 import com.siit.recipeapp.domain.service.RecipeService;
+import com.siit.recipeapp.domain.validation.RecipeValidator;
+import com.siit.recipeapp.ui.preview.IngredientPreviewCatalog;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -60,12 +67,17 @@ public class RecipeEditorFragment extends Fragment {
     private final List<DishType> dishTypes = new ArrayList<>();
     private final List<MealType> mealTypes = new ArrayList<>();
     private final List<DietType> dietTypes = new ArrayList<>();
+    private final List<Allergen> allergens = new ArrayList<>();
+    private final List<Ingredient> ingredients = new ArrayList<>();
+    private final List<MeasurementUnit> units = new ArrayList<>();
     private final List<String> countries = new ArrayList<>();
 
     private Recipe original;
     private CurrentProfile author;
     private String draftId;
     private LocalDateTime createdAt;
+    private boolean allergensLoaded;
+    private boolean allergensFailed;
     private boolean ready;
     private boolean saving;
     private Bundle pendingState;
@@ -74,6 +86,7 @@ public class RecipeEditorFragment extends Fragment {
     // Veze
 
     private CatalogService catalogService;
+    private IngredientService ingredientService;
     private ProfileService profileService;
     private RecipeService recipeService;
     private RecipeMediaGallery gallery;
@@ -89,6 +102,8 @@ public class RecipeEditorFragment extends Fragment {
     private EditText etOriginRegion;
     private EditText etOriginCity;
     private EditText etStory;
+    private TextView tvAllergens;
+    private LinearLayout llIngredients;
     private LinearLayout llSteps;
     private Button btnSave;
     private Button btnCancel;
@@ -135,13 +150,17 @@ public class RecipeEditorFragment extends Fragment {
         etOriginRegion = view.findViewById(R.id.et_recipe_editor_origin_region);
         etOriginCity = view.findViewById(R.id.et_recipe_editor_origin_city);
         etStory = view.findViewById(R.id.et_recipe_editor_story);
+        tvAllergens = view.findViewById(R.id.tv_recipe_editor_allergens);
+        llIngredients = view.findViewById(R.id.ll_recipe_editor_ingredients);
         llSteps = view.findViewById(R.id.ll_recipe_editor_steps);
         btnSave = view.findViewById(R.id.btn_recipe_editor_save);
         btnCancel = view.findViewById(R.id.btn_recipe_editor_cancel);
+        Button btnAddIngredient = view.findViewById(R.id.btn_recipe_editor_add_ingredient);
         Button btnAddStep = view.findViewById(R.id.btn_recipe_editor_add_step);
 
         catalogService = AppRepositories.createCatalogService(
                 AppRepositories.createCatalogRepository());
+        ingredientService = AppRepositories.createIngredientService(requireContext());
         profileService = AppRepositories.createProfileService(requireContext());
         recipeService = AppRepositories.createRecipeService(
                 AppRepositories.createRecipeRepository(requireContext()));
@@ -155,7 +174,14 @@ public class RecipeEditorFragment extends Fragment {
 
         ready = false;
         saving = false;
+        allergens.clear();
+        allergensLoaded = false;
+        allergensFailed = false;
+        tvAllergens.setText(R.string.recipe_editor_allergens_loading);
         btnSave.setEnabled(false);
+        btnAddIngredient.setOnClickListener(v -> {
+            if (ready && !saving) addIngredient();
+        });
         btnAddStep.setOnClickListener(v -> addStep());
         btnSave.setOnClickListener(v -> {
             if (!ready || saving) return;
@@ -215,6 +241,7 @@ public class RecipeEditorFragment extends Fragment {
         content.setVisibility(View.INVISIBLE);
         RecipeService recipes = recipeService;
         ProfileService profiles = profileService;
+        IngredientService ingredientCatalog = ingredientService;
         Handler handler = new Handler(Looper.getMainLooper());
 
         new Thread(() -> {
@@ -227,8 +254,14 @@ public class RecipeEditorFragment extends Fragment {
                     throw new IllegalStateException();
                 }
 
+                List<Ingredient> loadedIngredients = ingredientCatalog.getIngredients();
+
                 handler.post(() -> {
                     if (!isAdded() || getView() != view) return;
+                    ingredients.clear();
+                    ingredients.addAll(loadedIngredients);
+                    units.clear();
+                    units.addAll(IngredientPreviewCatalog.UNITS);
                     original = loaded;
                     author = current;
                     draftId = original != null ? original.getId() : UUID.randomUUID().toString();
@@ -269,6 +302,7 @@ public class RecipeEditorFragment extends Fragment {
         }
 
         gallery.setRecipe(recipe);
+        fillIngredients(recipe.getIngredients());
         for (RecipeStep step : recipe.getSteps()) {
             View row = addStep();
             EditText titleInput = row.findViewById(R.id.et_recipe_step_title);
@@ -331,6 +365,18 @@ public class RecipeEditorFragment extends Fragment {
                     selectedId(spDietType, dietTypes, DietType::getId, dietId),
                     DietType::getId, DietType::getName);
         }, error -> showCatalogError(view));
+
+        catalogService.getAllergens(values -> {
+            if (getView() != view) return;
+            allergens.clear();
+            allergens.addAll(values);
+            allergensLoaded = true;
+            updateAllergens();
+        }, error -> {
+            if (getView() != view) return;
+            allergensFailed = true;
+            updateAllergens();
+        });
     }
 
     // Izbor se cuva po ID-u, ne po nazivu ili poziciji u udaljenoj listi.
@@ -410,6 +456,173 @@ public class RecipeEditorFragment extends Fragment {
                 && city.equals(orEmpty(previous.getCity()))) return previous;
 
         return new Location(country, region, city, null, null);
+    }
+
+
+    // ===== Sastojci =====
+
+    private View addIngredient() {
+
+        View row = getLayoutInflater().inflate(R.layout.item_recipe_editor_ingredient,
+                llIngredients, false);
+        row.setSaveFromParentEnabled(false);
+        Spinner spIngredient = row.findViewById(R.id.sp_recipe_ingredient);
+        Spinner spUnit = row.findViewById(R.id.sp_recipe_ingredient_unit);
+        Button btnRemove = row.findViewById(R.id.btn_recipe_ingredient_remove);
+
+        List<String> ingredientNames = new ArrayList<>();
+        ingredientNames.add(getString(R.string.recipe_editor_select_ingredient));
+        for (Ingredient ingredient : ingredients) {
+            ingredientNames.add(ingredient.getName());
+        }
+
+        ArrayAdapter<String> ingredientAdapter = new ArrayAdapter<>(requireContext(),
+                android.R.layout.simple_spinner_item, ingredientNames);
+        ingredientAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spIngredient.setAdapter(ingredientAdapter);
+
+        List<String> unitNames = new ArrayList<>();
+        unitNames.add(getString(R.string.recipe_editor_select_unit));
+        for (MeasurementUnit unit : units) {
+            unitNames.add(unit.toString());
+        }
+
+        ArrayAdapter<String> unitAdapter = new ArrayAdapter<>(requireContext(),
+                android.R.layout.simple_spinner_item, unitNames);
+        unitAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spUnit.setAdapter(unitAdapter);
+
+        spIngredient.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                updateAllergens();
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+                updateAllergens();
+            }
+        });
+
+        btnRemove.setOnClickListener(v -> {
+            if (saving) return;
+            llIngredients.removeView(row);
+            updateAllergens();
+        });
+        llIngredients.addView(row);
+        updateAllergens();
+        return row;
+    }
+
+
+    // Za prikaz alergena dovoljan je izbor namirnice.
+    private void updateAllergens() {
+        if (getView() == null) return;
+        if (!allergensLoaded) {
+            tvAllergens.setText(allergensFailed ? R.string.recipe_editor_allergens_error
+                    : R.string.recipe_editor_allergens_loading);
+            return;
+        }
+
+        List<RecipeIngredient> selected = new ArrayList<>();
+        for (int i = 0; i < llIngredients.getChildCount(); i++) {
+            View row = llIngredients.getChildAt(i);
+            Spinner spinner = row.findViewById(R.id.sp_recipe_ingredient);
+            Ingredient ingredient = selectedValue(spinner, ingredients);
+            if (ingredient != null) {
+                selected.add(new RecipeIngredient(null, ingredient, null));
+            }
+        }
+
+        if (selected.isEmpty()) {
+            tvAllergens.setText(R.string.recipe_editor_allergens_no_ingredients);
+            return;
+        }
+
+        try {
+            List<Allergen> detected = recipeService.detectAllergens(selected, allergens);
+            boolean unknown = RecipeService.hasUnknownAllergens(selected);
+            StringBuilder result = new StringBuilder();
+            for (Allergen allergen : detected) {
+                if (result.length() > 0) result.append(", ");
+                result.append(allergen.getName());
+            }
+            if (unknown) {
+                if (result.length() > 0) result.append('\n');
+                result.append(getString(R.string.recipe_editor_allergens_unknown));
+            } else if (detected.isEmpty()) {
+                result.append(getString(R.string.recipe_editor_allergens_none));
+            }
+            tvAllergens.setText(result.toString());
+        } catch (IllegalArgumentException error) {
+            tvAllergens.setText(error.getMessage());
+        }
+    }
+
+    private List<RecipeIngredient> readIngredients() {
+
+        List<RecipeIngredient> result = new ArrayList<>();
+
+        for (int i = 0; i < llIngredients.getChildCount(); i++) {
+            View row = llIngredients.getChildAt(i);
+            Spinner spIngredient = row.findViewById(R.id.sp_recipe_ingredient);
+            Spinner spUnit = row.findViewById(R.id.sp_recipe_ingredient_unit);
+            String quantityText = text(row.findViewById(R.id.et_recipe_ingredient_quantity));
+
+            Ingredient ingredient = selectedValue(spIngredient, ingredients);
+            MeasurementUnit unit = selectedValue(spUnit, units);
+            Double quantity = quantityText.isEmpty() ? null
+                    : Double.valueOf(quantityText.replace(',', '.'));
+
+            RecipeIngredient value = new RecipeIngredient(quantity, ingredient, unit);
+            if (!RecipeValidator.isIngredientValid(value)) {
+                throw new IllegalArgumentException("Invalid ingredient in row " + (i + 1) + ".");
+            }
+            result.add(value);
+        }
+
+        return result;
+    }
+
+    private void fillIngredients(List<RecipeIngredient> savedIngredients) {
+
+        // Zadrzi sacuvane namirnice i jedinice koje vise nisu u katalogu.
+        for (RecipeIngredient value : savedIngredients) {
+            Ingredient ingredient = value.getIngredient();
+            MeasurementUnit unit = value.getUnit();
+
+            if (findPosition(ingredients, ingredient.getId(), Ingredient::getId) == 0) {
+                ingredients.add(ingredient);
+            }
+            if (unit != null && findPosition(units, unit.getId(), MeasurementUnit::getId) == 0) {
+                units.add(unit);
+            }
+        }
+
+        llIngredients.removeAllViews();
+        for (RecipeIngredient value : savedIngredients) {
+            View row = addIngredient();
+            Spinner spIngredient = row.findViewById(R.id.sp_recipe_ingredient);
+            Spinner spUnit = row.findViewById(R.id.sp_recipe_ingredient_unit);
+            EditText quantity = row.findViewById(R.id.et_recipe_ingredient_quantity);
+
+            spIngredient.setSelection(findPosition(ingredients,
+                    value.getIngredient().getId(), Ingredient::getId));
+            if (value.getUnit() != null) {
+                spUnit.setSelection(findPosition(units,
+                        value.getUnit().getId(), MeasurementUnit::getId));
+            }
+            quantity.setText(value.getQuantity() == null ? "" : String.valueOf(value.getQuantity()));
+        }
+    }
+
+    private <T> int findPosition(List<T> values, String selectedId, Function<T, String> id) {
+        for (int i = 0; i < values.size(); i++) {
+            if (Objects.equals(id.apply(values.get(i)), selectedId)) {
+                return i + 1;
+            }
+        }
+        return 0;
     }
 
 
@@ -506,6 +719,11 @@ public class RecipeEditorFragment extends Fragment {
     private void saveRecipe(View view) {
 
         if (!ready || saving) return;
+        if (!allergensLoaded) {
+            showMessage(getString(allergensFailed ? R.string.recipe_editor_allergens_error
+                    : R.string.recipe_editor_allergens_loading));
+            return;
+        }
         try {
             DishType dish = selectedValue(spDishType, dishTypes);
             MealType meal = selectedValue(spMealType, mealTypes);
@@ -528,14 +746,12 @@ public class RecipeEditorFragment extends Fragment {
             recipe.setDishType(dish);
             recipe.setMealType(meal);
             recipe.setDietType(diet);
+            recipe.setIngredients(readIngredients());
             recipe.setSteps(readSteps());
             gallery.applyTo(recipe);
 
-            // Sastojci i alergeni novih recepata ostaju prazne liste dok katalog nije spreman.
-            // Izmena nikada ne brise vec sacuvane podatke drugih funkcionalnosti.
+            // Izmena zadrzava vezu sa originalnim receptom.
             if (original != null) {
-                recipe.setIngredients(new ArrayList<>(original.getIngredients()));
-                recipe.setAllergens(new ArrayList<>(original.getAllergens()));
                 recipe.setOriginalRecipeId(original.getOriginalRecipeId());
                 recipe.setModificationDescription(original.getModificationDescription());
             }
@@ -552,10 +768,11 @@ public class RecipeEditorFragment extends Fragment {
     private void saveInBackground(View view, Recipe recipe) {
         setSaving(true);
         RecipeService service = recipeService;
+        List<Allergen> catalog = new ArrayList<>(allergens);
         Handler handler = new Handler(Looper.getMainLooper());
         new Thread(() -> {
             try {
-                service.saveRecipe(recipe);
+                service.saveRecipe(recipe, catalog);
                 handler.post(() -> {
                     if (!isAdded() || getView() != view) return;
                     setSaving(false);

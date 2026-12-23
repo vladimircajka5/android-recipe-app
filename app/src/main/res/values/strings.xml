@@ -144,7 +144,6 @@
     <string name="recipe_editor_add_photo">Add Photo</string>
     <string name="recipe_editor_add_video">Add Video</string>
     <string name="recipe_editor_ingredients_title">Ingredients</string>
-    <string name="recipe_editor_add_ingredient">Add Ingredient</string>
     <string name="recipe_editor_steps_title">Preparation Steps</string>
     <string name="recipe_editor_add_step">Add Step</string>
     <string name="recipe_editor_save">Save Recipe</string>
