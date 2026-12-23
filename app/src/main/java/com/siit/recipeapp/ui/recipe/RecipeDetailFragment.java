@@ -20,6 +20,8 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.core.content.ContextCompat;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
 import com.google.android.material.appbar.MaterialToolbar;
@@ -39,12 +41,16 @@ import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData;
 import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData.Amount;
 import com.siit.recipeapp.ui.report.ReportFormFragment;
 import com.siit.recipeapp.domain.service.RecipeService;
+import com.siit.recipeapp.domain.service.ReportService;
+import com.siit.recipeapp.ui.report.ReportUi;
 import com.siit.recipeapp.ui.shopping.RecipeIngredientsToListFragment;
 
 import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
+import java.util.Set;
 
 public class RecipeDetailFragment extends Fragment {
     private static final String ARG_PREVIEW_ID = "preview_recipe_id";
@@ -60,6 +66,21 @@ public class RecipeDetailFragment extends Fragment {
     private boolean favoriteReady;
     private Object favoriteBinding;
     private Runnable stopFavorites;
+
+    // Modifikacije recepta
+    private String modificationRecipeId;
+    private String originalRecipeId;
+    private Object modificationBinding;
+    private Recipe originalRecipe;
+    private List<Recipe> modifications;
+    private Set<String> removedRecipeIds;
+    private boolean originalLoaded;
+    private boolean modificationsFailed;
+    private boolean moderationFailed;
+    private RecipeCardAdapter modificationsAdapter;
+    private Runnable stopOriginal;
+    private Runnable stopModifications;
+    private Runnable stopModificationModeration;
 
     // Nula oznacava originalni broj porcija
     private int selectedServings;
@@ -164,6 +185,8 @@ public class RecipeDetailFragment extends Fragment {
         root.findViewById(R.id.recipe_detail_scroll).setVisibility(showContent ? View.VISIBLE : View.GONE);
         bindFavorite(root, showContent && detail.recipe != null ? detail.recipe.getId() : null);
         bindCooking(root, showContent ? detail.recipe : null);
+        bindModify(root, showContent ? detail.recipe : null);
+        bindModifications(root, showContent ? detail.recipe : null);
         TextView notice = text(root, R.id.recipe_removed_notice);
         if (detail.notice == 0) {
             notice.setVisibility(View.GONE);
@@ -343,6 +366,185 @@ public class RecipeDetailFragment extends Fragment {
             }
         });
     }
+
+    // ===== Modifikacije =====
+
+    private void bindModify(View root, Recipe recipe) {
+        View button = root.findViewById(R.id.btn_recipe_detail_modify);
+        boolean available = recipe != null
+                && UserDataSession.currentOwnerId(requireContext()) != null;
+        button.setVisibility(available ? View.VISIBLE : View.GONE);
+        button.setOnClickListener(null);
+        if (!available) return;
+
+        button.setOnClickListener(v -> {
+            boolean saved = getArguments() != null && getArguments().containsKey(ARG_SAVED_ID);
+            getParentFragmentManager().beginTransaction()
+                    .setReorderingAllowed(true)
+                    .replace(R.id.fragment_container,
+                            RecipeEditorFragment.newModification(recipe.getId(), saved))
+                    .addToBackStack(null)
+                    .commit();
+        });
+    }
+
+
+    private void bindModifications(View root, Recipe recipe) {
+        String recipeId = recipe == null ? null : recipe.getId();
+        String originalId = recipe == null ? null : recipe.getOriginalRecipeId();
+        if (originalId != null && originalId.isBlank()) originalId = null;
+
+        setOptionalText(root, R.id.tv_recipe_detail_modification_description,
+                originalId == null ? null : recipe.getModificationDescription());
+        root.findViewById(R.id.tv_recipe_detail_modification_description_title).setVisibility(
+                root.findViewById(R.id.tv_recipe_detail_modification_description).getVisibility());
+
+        if (recipeId != null && recipeId.equals(modificationRecipeId)
+                && Objects.equals(originalId, originalRecipeId)) return;
+        stopObservingModifications();
+        RecyclerView list = root.findViewById(R.id.rv_recipe_detail_modifications);
+        list.setAdapter(null);
+        root.findViewById(R.id.ll_recipe_detail_modifications).setVisibility(View.GONE);
+        TextView originalLink = text(root, R.id.tv_recipe_detail_original);
+        originalLink.setVisibility(View.GONE);
+        originalLink.setOnClickListener(null);
+        originalLink.setClickable(false);
+        if (recipeId == null || recipeId.isBlank()) return;
+
+        modificationRecipeId = recipeId;
+        originalRecipeId = originalId;
+        Object binding = new Object();
+        modificationBinding = binding;
+
+        RecipeService service = AppRepositories.createRecipeService(requireContext());
+        ReportService reports = ReportUi.serviceIfConfigured(requireContext());
+        int cardWidth = Math.round(176 * getResources().getDisplayMetrics().density);
+        modificationsAdapter = new RecipeCardAdapter(modification -> openRelatedRecipe(modification.getId()),
+                reports, service, cardWidth);
+        list.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
+        list.setAdapter(modificationsAdapter);
+        list.setNestedScrollingEnabled(false);
+        renderModifications(root);
+
+        if (reports == null) {
+            moderationFailed = true;
+            renderModifications(root);
+            return;
+        }
+
+        stopModificationModeration = reports.observeRemovedRecipeIds(ids -> {
+            if (modificationBinding != binding || getView() != root) return;
+            removedRecipeIds = ids;
+            moderationFailed = false;
+            renderModifications(root);
+        }, error -> {
+            if (modificationBinding != binding || getView() != root) return;
+            moderationFailed = true;
+            renderModifications(root);
+        });
+
+        stopModifications = service.observeModifications(recipeId, (values, cached) -> {
+            if (modificationBinding != binding || getView() != root) return;
+            modifications = values;
+            modificationsFailed = false;
+            renderModifications(root);
+        }, error -> {
+            if (modificationBinding != binding || getView() != root) return;
+            modificationsFailed = true;
+            renderModifications(root);
+        });
+
+        if (originalRecipeId != null) {
+            stopOriginal = service.observePublicRecipe(originalRecipeId, (value, cached) -> {
+                if (modificationBinding != binding || getView() != root) return;
+                originalRecipe = value;
+                originalLoaded = true;
+                renderModifications(root);
+            }, error -> {
+                if (modificationBinding != binding || getView() != root) return;
+                originalRecipe = null;
+                originalLoaded = true;
+                renderModifications(root);
+            });
+        }
+    }
+
+    private void renderModifications(View root) {
+        bindOriginalLink(root);
+        View section = root.findViewById(R.id.ll_recipe_detail_modifications);
+        RecyclerView list = root.findViewById(R.id.rv_recipe_detail_modifications);
+        TextView notice = text(root, R.id.tv_recipe_detail_modifications_notice);
+        if (modificationsFailed || moderationFailed) {
+            modificationsAdapter.setRecipes(new ArrayList<>());
+            section.setVisibility(View.VISIBLE);
+            list.setVisibility(View.GONE);
+            notice.setText(R.string.recipe_modifications_load_failed);
+            notice.setVisibility(View.VISIBLE);
+            return;
+        }
+        if (modifications == null || removedRecipeIds == null) {
+            section.setVisibility(View.GONE);
+            return;
+        }
+
+        List<Recipe> visible = new ArrayList<>();
+        for (Recipe modification : modifications) {
+            if (!removedRecipeIds.contains(modification.getId())) visible.add(modification);
+        }
+        modificationsAdapter.setRecipes(visible);
+        section.setVisibility(visible.isEmpty() ? View.GONE : View.VISIBLE);
+        list.setVisibility(visible.isEmpty() ? View.GONE : View.VISIBLE);
+        notice.setVisibility(View.GONE);
+    }
+
+    private void bindOriginalLink(View root) {
+        TextView link = text(root, R.id.tv_recipe_detail_original);
+        link.setVisibility(originalRecipeId == null ? View.GONE : View.VISIBLE);
+        link.setOnClickListener(null);
+        link.setClickable(false);
+        link.setPaintFlags(link.getPaintFlags() & ~Paint.UNDERLINE_TEXT_FLAG);
+        if (originalRecipeId == null) return;
+
+        if (moderationFailed || (removedRecipeIds != null && removedRecipeIds.contains(originalRecipeId))
+                || (originalLoaded && originalRecipe == null)) {
+            link.setText(R.string.recipe_original_unavailable);
+        } else if (!originalLoaded || removedRecipeIds == null) {
+            link.setText(R.string.recipe_original_loading);
+        } else {
+            link.setText(getString(R.string.recipe_original_link, originalRecipe.getTitle()));
+            link.setPaintFlags(link.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
+            String id = originalRecipeId;
+            link.setOnClickListener(v -> openRelatedRecipe(id));
+        }
+    }
+
+    private void openRelatedRecipe(String recipeId) {
+        getParentFragmentManager().beginTransaction()
+                .setReorderingAllowed(true)
+                .replace(R.id.fragment_container, newPublicRecipe(recipeId))
+                .addToBackStack(null)
+                .commit();
+    }
+
+    private void stopObservingModifications() {
+        modificationBinding = null;
+        if (stopOriginal != null) stopOriginal.run();
+        if (stopModifications != null) stopModifications.run();
+        if (stopModificationModeration != null) stopModificationModeration.run();
+        stopOriginal = null;
+        stopModifications = null;
+        stopModificationModeration = null;
+        modificationRecipeId = null;
+        originalRecipeId = null;
+        originalRecipe = null;
+        modifications = null;
+        removedRecipeIds = null;
+        originalLoaded = false;
+        modificationsFailed = false;
+        moderationFailed = false;
+        modificationsAdapter = null;
+    }
+
 
     // ===== Rezim kuvanja =====
 
@@ -603,6 +805,9 @@ public class RecipeDetailFragment extends Fragment {
     @Override
     public void onDestroyView() {
         stopObservingFavorites();
+        stopObservingModifications();
+        RecyclerView list = requireView().findViewById(R.id.rv_recipe_detail_modifications);
+        list.setAdapter(null);
         stopFeedback();
         if (getView() != null) clearPreparationSteps(getView());
         photoGallery.stop();

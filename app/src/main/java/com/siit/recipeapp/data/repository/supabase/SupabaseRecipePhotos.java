@@ -15,6 +15,7 @@ import org.json.JSONObject;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -78,6 +79,56 @@ public final class SupabaseRecipePhotos {
             }
             return publicUrl(path);
         } finally {
+            file.delete();
+        }
+    }
+
+
+    // ===== Kopiranje =====
+
+    // Prepoznaje samo URL-ove iz naseg skladista fotografija recepata.
+    public static boolean isRecipePhoto(String url) {
+        return url != null && url.startsWith(publicUrl(""));
+    }
+
+    // Preuzima javnu fotografiju i postavlja nezavisnu kopiju pod novim vlasnikom.
+    public String copyPhoto(String source, String ownerId, String recipeId,
+                            boolean stepPhoto) throws Exception {
+        checkConfiguration();
+        if (!isRecipePhoto(source)) {
+            throw new IOException("Invalid source recipe photo.");
+        }
+        String path = source.substring(publicUrl("").length());
+        if (!path.matches("[A-Za-z0-9_-]+/[A-Za-z0-9_-]+/(gallery|steps)/"
+                + "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")) {
+            throw new IOException("Invalid source recipe photo path.");
+        }
+
+        File file = File.createTempFile("recipe-photo-copy-", ".img", context.getCacheDir());
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) new URL(source).openConnection();
+            connection.setInstanceFollowRedirects(false);
+            connection.setConnectTimeout(15_000);
+            connection.setReadTimeout(30_000);
+            connection.setRequestMethod("GET");
+            checkResponse(connection);
+            try (InputStream input = connection.getInputStream();
+                 OutputStream output = Files.newOutputStream(file.toPath())) {
+                byte[] buffer = new byte[8192];
+                long written = 0;
+                int count;
+                while ((count = input.read(buffer)) != -1) {
+                    written += count;
+                    if (written > MAX_BYTES) {
+                        throw new IOException("Source photo exceeds its size limit.");
+                    }
+                    output.write(buffer, 0, count);
+                }
+            }
+            return upload(Uri.fromFile(file), ownerId, recipeId, stepPhoto);
+        } finally {
+            if (connection != null) connection.disconnect();
             file.delete();
         }
     }

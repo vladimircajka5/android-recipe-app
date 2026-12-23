@@ -68,6 +68,8 @@ public class RecipeEditorFragment extends Fragment {
     // Argumenti
 
     private static final String ARG_RECIPE_ID = "recipeId";
+    private static final String ARG_MODIFICATION = "modification";
+    private static final String ARG_SAVED_SOURCE = "savedSource";
 
 
     // Svojstva
@@ -119,6 +121,8 @@ public class RecipeEditorFragment extends Fragment {
     private EditText etOriginRegion;
     private EditText etOriginCity;
     private EditText etStory;
+    private EditText etModificationDescription;
+    private TextInputLayout modificationInput;
     private TextView tvAllergens;
     private LinearLayout llIngredients;
     private LinearLayout llSteps;
@@ -138,6 +142,22 @@ public class RecipeEditorFragment extends Fragment {
         arguments.putString(ARG_RECIPE_ID, recipeId);
         fragment.setArguments(arguments);
         return fragment;
+    }
+
+
+    public static RecipeEditorFragment newModification(String recipeId, boolean saved) {
+        RecipeEditorFragment fragment = newInstance(recipeId);
+        fragment.requireArguments().putBoolean(ARG_MODIFICATION, true);
+        fragment.requireArguments().putBoolean(ARG_SAVED_SOURCE, saved);
+        return fragment;
+    }
+
+    private boolean isModification() {
+        return getArguments() != null && getArguments().getBoolean(ARG_MODIFICATION);
+    }
+
+    private boolean isEditing() {
+        return original != null && !isModification();
     }
 
 
@@ -167,6 +187,8 @@ public class RecipeEditorFragment extends Fragment {
         etOriginRegion = view.findViewById(R.id.et_recipe_editor_origin_region);
         etOriginCity = view.findViewById(R.id.et_recipe_editor_origin_city);
         etStory = view.findViewById(R.id.et_recipe_editor_story);
+        etModificationDescription = view.findViewById(R.id.et_recipe_editor_modification_description);
+        modificationInput = view.findViewById(R.id.til_recipe_editor_modification_description);
         tvAllergens = view.findViewById(R.id.tv_recipe_editor_allergens);
         llIngredients = view.findViewById(R.id.ll_recipe_editor_ingredients);
         llSteps = view.findViewById(R.id.ll_recipe_editor_steps);
@@ -219,7 +241,7 @@ public class RecipeEditorFragment extends Fragment {
         });
         btnSave.setOnClickListener(v -> {
             if (!ready || saving) return;
-            if (original == null) {
+            if (!isEditing()) {
                 saveRecipe(view);
             } else {
                 new MaterialAlertDialogBuilder(requireContext())
@@ -313,6 +335,10 @@ public class RecipeEditorFragment extends Fragment {
         String recipeId = getArguments() == null ? null
                 : getArguments().getString(ARG_RECIPE_ID);
 
+        boolean modification = isModification();
+        boolean savedSource = getArguments() != null
+                && getArguments().getBoolean(ARG_SAVED_SOURCE);
+
         // Ne dozvoli unos dok se ne ucitaju postojeci podaci.
         View content = view.findViewById(R.id.sv_recipe_editor);
         content.setVisibility(View.INVISIBLE);
@@ -323,26 +349,31 @@ public class RecipeEditorFragment extends Fragment {
 
         new Thread(() -> {
             try {
-                Recipe loaded = recipeId == null ? null : recipes.findRecipe(recipeId);
+                Recipe loaded = null;
+                if (recipeId != null) {
+                    loaded = modification && !savedSource
+                            ? recipes.findPublicRecipe(recipeId) : recipes.findRecipe(recipeId);
+                }
                 CurrentProfile current = profiles.getCurrentProfile();
 
                 if (current == null || (recipeId != null && (loaded == null
-                        || !current.getUserId().equals(loaded.getAuthorId())))) {
+                        || (!modification && !current.getUserId().equals(loaded.getAuthorId()))))) {
                     throw new IllegalStateException();
                 }
 
                 List<Ingredient> loadedIngredients = ingredientCatalog.getIngredients();
 
+                Recipe source = loaded;
                 handler.post(() -> {
                     if (!isAdded() || getView() != view) return;
                     ingredients.clear();
                     ingredients.addAll(loadedIngredients);
                     units.clear();
                     units.addAll(IngredientPreviewCatalog.UNITS);
-                    original = loaded;
+                    original = source;
                     author = current;
-                    draftId = original != null ? original.getId() : UUID.randomUUID().toString();
-                    createdAt = original != null ? original.getCreatedAt() : LocalDateTime.now();
+                    draftId = isEditing() ? original.getId() : UUID.randomUUID().toString();
+                    createdAt = isEditing() ? original.getCreatedAt() : LocalDateTime.now();
                     if (original != null) fillRecipe(original);
                     if (state != null) restoreForm(state);
                     loadCatalogs(view, state);
@@ -365,8 +396,13 @@ public class RecipeEditorFragment extends Fragment {
     private void fillRecipe(Recipe recipe) {
 
         TextView title = requireView().findViewById(R.id.tv_recipe_editor_title);
-        title.setText(R.string.recipe_editor_edit_title);
-        btnSave.setText(R.string.recipe_editor_update);
+        title.setText(isModification() ? R.string.recipe_editor_modify_title
+                : R.string.recipe_editor_edit_title);
+        btnSave.setText(isModification() ? R.string.recipe_editor_save_modification
+                : R.string.recipe_editor_update);
+        boolean showModification = isModification() || recipe.getOriginalRecipeId() != null;
+        modificationInput.setVisibility(showModification ? View.VISIBLE : View.GONE);
+        etModificationDescription.setText(isModification() ? "" : recipe.getModificationDescription());
         etName.setText(recipe.getTitle());
         etDescription.setText(recipe.getDescription());
         etServings.setText(String.valueOf(recipe.getServings()));
@@ -920,10 +956,10 @@ public class RecipeEditorFragment extends Fragment {
             // Isti konstruktor za kreiranje i izmenu. Kod izmene cuvamo identitet.
             Recipe recipe = new Recipe(draftId, text(etName), Integer.parseInt(text(etServings)),
                     Integer.parseInt(text(etPreparationTime)), createdAt,
-                    original == null ? author.getUserId() : original.getAuthorId(),
-                    original == null ? author.getUsername() : original.getAuthorUsername());
+                    isEditing() ? original.getAuthorId() : author.getUserId(),
+                    isEditing() ? original.getAuthorUsername() : author.getUsername());
 
-            recipe.setAuthorLocation(original == null ? author.getLocation() : original.getAuthorLocation());
+            recipe.setAuthorLocation(isEditing() ? original.getAuthorLocation() : author.getLocation());
             recipe.setDescription(text(etDescription));
             recipe.setStory(text(etStory));
             recipe.setOrigin(readOrigin());
@@ -934,10 +970,15 @@ public class RecipeEditorFragment extends Fragment {
             recipe.setSteps(readSteps());
             gallery.applyTo(recipe);
 
-            // Izmena zadrzava vezu sa originalnim receptom.
-            if (original != null) {
+            // Modifikacija je novi recept; obicna izmena zadrzava postojecu vezu.
+            if (isModification()) {
+                recipe.setOriginalRecipeId(original.getId());
+            } else if (isEditing()) {
                 recipe.setOriginalRecipeId(original.getOriginalRecipeId());
-                recipe.setModificationDescription(original.getModificationDescription());
+            }
+            if (recipe.getOriginalRecipeId() != null) {
+                String description = text(etModificationDescription);
+                recipe.setModificationDescription(description.isEmpty() ? null : description);
             }
 
             saveInBackground(view, recipe);
@@ -980,7 +1021,8 @@ public class RecipeEditorFragment extends Fragment {
         btnSave.setEnabled(!value);
         btnCancel.setEnabled(!value);
         btnSave.setText(value ? R.string.recipe_editor_saving
-                : original == null ? R.string.recipe_editor_save : R.string.recipe_editor_update);
+                : isModification() ? R.string.recipe_editor_save_modification
+                : isEditing() ? R.string.recipe_editor_update : R.string.recipe_editor_save);
     }
 
 
@@ -998,6 +1040,7 @@ public class RecipeEditorFragment extends Fragment {
         state.putString("region", etOriginRegion.getText().toString());
         state.putString("city", etOriginCity.getText().toString());
         state.putString("story", etStory.getText().toString());
+        state.putString("modificationDescription", etModificationDescription.getText().toString());
         state.putString("dish", selectedId(spDishType, dishTypes, DishType::getId, null));
         state.putString("meal", selectedId(spMealType, mealTypes, MealType::getId, null));
         state.putString("diet", selectedId(spDietType, dietTypes, DietType::getId, null));
@@ -1058,6 +1101,7 @@ public class RecipeEditorFragment extends Fragment {
         etOriginRegion.setText(state.getString("region"));
         etOriginCity.setText(state.getString("city"));
         etStory.setText(state.getString("story"));
+        etModificationDescription.setText(state.getString("modificationDescription", ""));
         gallery.restoreState(state.getBundle("gallery"));
         restoreIngredientRows(state);
         llSteps.removeAllViews();

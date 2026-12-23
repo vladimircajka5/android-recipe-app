@@ -36,6 +36,7 @@ public class RecipeCardAdapter
 
     private final List<Recipe> recipes = new ArrayList<>();
     private final Consumer<Recipe> onClick;
+    private final int cardWidth;
     private final ReportService reportService;
     private final Set<RecipeViewHolder> observing = new HashSet<>();
     private final Set<String> favoriteIds = new HashSet<>();
@@ -52,9 +53,15 @@ public class RecipeCardAdapter
 
     public RecipeCardAdapter(Consumer<Recipe> onClick, ReportService reportService,
                              RecipeService recipeService) {
+        this(onClick, reportService, recipeService, ViewGroup.LayoutParams.MATCH_PARENT);
+    }
+
+    public RecipeCardAdapter(Consumer<Recipe> onClick, ReportService reportService,
+                             RecipeService recipeService, int cardWidth) {
         this.onClick = onClick;
         this.reportService = reportService;
         this.recipeService = recipeService;
+        this.cardWidth = cardWidth;
     }
 
 
@@ -69,6 +76,11 @@ public class RecipeCardAdapter
         View view = LayoutInflater.from(parent.getContext())
                 .inflate(R.layout.item_recipe, parent, false);
 
+        if (cardWidth > 0) {
+            ViewGroup.LayoutParams params = view.getLayoutParams();
+            params.width = cardWidth;
+            view.setLayoutParams(params);
+        }
         return new RecipeViewHolder(view);
     }
 
