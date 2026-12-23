@@ -158,13 +158,7 @@ public class HomeFragment extends Fragment {
                 });
 
         root.findViewById(R.id.btn_home_can_make)
-                .setOnClickListener(v -> {
-                    selectedMode = HomePreviewData.CAN_MAKE;
-                    feed.setSelection(selectedMode);
-                    renderFeed(root);
-                    closeMenu(root);
-                    root.findViewById(R.id.scroll_home).scrollTo(0, 0);
-                });
+                .setOnClickListener(v -> openProtected(RecipeSearchFragment.newPantrySearch()));
 
         renderFeed(root);
     }
