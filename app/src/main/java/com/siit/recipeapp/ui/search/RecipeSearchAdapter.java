@@ -72,6 +72,10 @@ final class RecipeSearchAdapter extends ListAdapter<Recipe, RecipeSearchAdapter.
         stopObserving(holder);
         Recipe recipe = getItem(position);
         holder.recipe = recipe;
+        String url = recipe.getMainPhoto() == null ? null : recipe.getMainPhoto().getUri();
+        holder.photoUrl = reports != null && url != null && url.startsWith("https://") ? url : null;
+        holder.photoSlot.setVisibility(holder.photoUrl == null ? View.GONE : View.VISIBLE);
+        holder.rating.setVisibility(ownerId == null ? View.GONE : View.INVISIBLE);
         holder.title.setText(recipe.getTitle());
         holder.meta.setText(formatSummary(holder.itemView.getContext(), recipe));
         holder.allergens.setText(formatAllergens(holder.itemView.getContext(), recipe));
@@ -81,7 +85,7 @@ final class RecipeSearchAdapter extends ListAdapter<Recipe, RecipeSearchAdapter.
         holder.summary.setVisibility(description == null || description.isBlank() ? View.GONE : View.VISIBLE);
         holder.itemView.setOnClickListener(view -> openRecipe.accept(recipe));
         if (holder.itemView.isAttachedToWindow()) {
-            observeVisibleRow(holder);
+            observeRow(holder);
         }
     }
 
@@ -140,20 +144,15 @@ final class RecipeSearchAdapter extends ListAdapter<Recipe, RecipeSearchAdapter.
     public void onViewAttachedToWindow(@NonNull RecipeHolder holder) {
         super.onViewAttachedToWindow(holder);
         if (holder.binding == null && holder.recipe != null) {
-            observeVisibleRow(holder);
+            observeRow(holder);
         }
-    }
-
-    @Override
-    public void onViewDetachedFromWindow(@NonNull RecipeHolder holder) {
-        stopObserving(holder);
-        super.onViewDetachedFromWindow(holder);
     }
 
     @Override
     public void onViewRecycled(@NonNull RecipeHolder holder) {
         stopObserving(holder);
         holder.recipe = null;
+        holder.photoUrl = null;
         super.onViewRecycled(holder);
     }
 
@@ -165,31 +164,31 @@ final class RecipeSearchAdapter extends ListAdapter<Recipe, RecipeSearchAdapter.
         super.onDetachedFromRecyclerView(recyclerView);
     }
 
-    private void observeVisibleRow(RecipeHolder holder) {
+    private void observeRow(RecipeHolder holder) {
         Recipe recipe = holder.recipe;
         Object binding = new Object();
         holder.binding = binding;
         observing.add(holder);
-        observePhoto(holder, recipe, binding);
+        observePhoto(holder, recipe.getId(), binding);
         if (ownerId != null) {
             observeRating(holder, recipe.getId(), binding);
         }
     }
 
-    private void observePhoto(RecipeHolder holder, Recipe recipe, Object binding) {
-        String url = recipe.getMainPhoto() == null ? null : recipe.getMainPhoto().getUri();
-        if (url == null || !url.startsWith("https://") || reports == null) {
+    private void observePhoto(RecipeHolder holder, String recipeId, Object binding) {
+        String url = holder.photoUrl;
+        if (url == null || reports == null) {
             return;
         }
-        String target = ReportTarget.recipePhotoTargetId(recipe.getId(), true, url);
-        holder.stopPhoto = reports.observeRemovedRecipePhotos(recipe.getId(), (removed, available) -> {
+        String target = ReportTarget.recipePhotoTargetId(recipeId, true, url);
+        holder.stopPhoto = reports.observeRemovedRecipePhotos(recipeId, (removed, available) -> {
             if (holder.binding != binding) {
                 return;
             }
             if (!available || removed.contains(target)) {
                 images.clear(holder.photo);
-                holder.photo.setVisibility(View.GONE);
-            } else {
+                holder.photo.setVisibility(View.INVISIBLE);
+            } else if (holder.photo.getVisibility() != View.VISIBLE) {
                 images.load(url).centerCrop().into(holder.photo);
                 holder.photo.setVisibility(View.VISIBLE);
             }
@@ -213,7 +212,7 @@ final class RecipeSearchAdapter extends ListAdapter<Recipe, RecipeSearchAdapter.
                     @Override
                     public void onError() {
                         if (holder.binding == binding) {
-                            holder.rating.setVisibility(View.GONE);
+                            holder.rating.setVisibility(View.INVISIBLE);
                         }
                     }
                 });
@@ -231,8 +230,9 @@ final class RecipeSearchAdapter extends ListAdapter<Recipe, RecipeSearchAdapter.
         }
         observing.remove(holder);
         images.clear(holder.photo);
-        holder.photo.setVisibility(View.GONE);
-        holder.rating.setVisibility(View.GONE);
+        holder.photo.setVisibility(View.INVISIBLE);
+        holder.rating.setText(null);
+        holder.rating.setVisibility(View.INVISIBLE);
     }
 
     static final class RecipeHolder extends RecyclerView.ViewHolder {
@@ -241,8 +241,10 @@ final class RecipeSearchAdapter extends ListAdapter<Recipe, RecipeSearchAdapter.
         private final TextView summary;
         private final TextView allergens;
         private final TextView rating;
+        private final View photoSlot;
         private final ImageView photo;
         private Recipe recipe;
+        private String photoUrl;
         private Object binding;
         private Runnable stopPhoto;
         private ListenerRegistration ratingListener;
@@ -254,6 +256,7 @@ final class RecipeSearchAdapter extends ListAdapter<Recipe, RecipeSearchAdapter.
             summary = row.findViewById(R.id.search_result_summary);
             allergens = row.findViewById(R.id.search_result_allergens);
             rating = row.findViewById(R.id.search_result_rating);
+            photoSlot = row.findViewById(R.id.search_result_photo_slot);
             photo = row.findViewById(R.id.search_result_photo);
         }
     }
