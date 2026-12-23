@@ -49,6 +49,7 @@ public class RecipeDetailFragment extends Fragment {
     private static final String ARG_PREVIEW_ID = "preview_recipe_id";
     private static final String ARG_SAVED_ID = "saved_recipe_id";
     private static final String ARG_PUBLIC_ID = "public_recipe_id";
+    private static final String STATE_SERVINGS = "selected_servings";
     private RecipePhotoGallery photoGallery;
     private RecipeRatings ratings;
     private RecipeDiscussion discussion;
@@ -58,6 +59,9 @@ public class RecipeDetailFragment extends Fragment {
     private boolean favoriteReady;
     private Object favoriteBinding;
     private Runnable stopFavorites;
+
+    // Nula oznacava originalni broj porcija
+    private int selectedServings;
 
     public RecipeDetailFragment() {
         super(R.layout.fragment_recipe_detail);
@@ -85,6 +89,9 @@ public class RecipeDetailFragment extends Fragment {
 
     @Override
     public void onViewCreated(@NonNull View root, @Nullable Bundle state) {
+        if (state != null) {
+            selectedServings = state.getInt(STATE_SERVINGS, 0);
+        }
         photoGallery = new RecipePhotoGallery(this, root);
         root.findViewById(R.id.recipe_rating_stars).setEnabled(false);
         root.findViewById(R.id.recipe_add_comment).setEnabled(false);
@@ -111,6 +118,7 @@ public class RecipeDetailFragment extends Fragment {
         root.findViewById(R.id.recipe_detail_actions).setVisibility(View.GONE);
         root.findViewById(R.id.btn_recipe_detail_decrease).setVisibility(View.GONE);
         root.findViewById(R.id.btn_recipe_detail_increase).setVisibility(View.GONE);
+        root.findViewById(R.id.btn_recipe_detail_reset_servings).setVisibility(View.GONE);
     }
 
     private void showPreviewRecipe(
@@ -167,7 +175,7 @@ public class RecipeDetailFragment extends Fragment {
         photoGallery.bind(recipe);
         bindSummary(root, recipe);
         bindRecipeInformation(root, recipe);
-        bindIngredients(root, recipe);
+        bindScaling(root, recipe);
         bindAllergens(root, recipe);
         bindPreparationSteps(root, recipe);
     }
@@ -182,9 +190,6 @@ public class RecipeDetailFragment extends Fragment {
         description.setText(recipeDescription);
         description.setVisibility(recipeDescription != null && !recipeDescription.isBlank()
                 ? View.VISIBLE : View.GONE);
-        int servings = recipe.getServings();
-        text(root, R.id.tv_recipe_detail_servings).setText(getResources().getQuantityString(
-                R.plurals.search_detail_servings, servings, servings));
     }
 
     // ===== Omiljeni recepti =====
@@ -337,7 +342,64 @@ public class RecipeDetailFragment extends Fragment {
         });
     }
 
-    private void bindIngredients(View root, Recipe recipe) {
+    // ===== Skaliranje recepta =====
+
+    private void bindScaling(View root, Recipe recipe) {
+        View decrease = root.findViewById(R.id.btn_recipe_detail_decrease);
+        View increase = root.findViewById(R.id.btn_recipe_detail_increase);
+        View reset = root.findViewById(R.id.btn_recipe_detail_reset_servings);
+
+        boolean valid = recipe.getServings() > 0;
+        decrease.setVisibility(valid ? View.VISIBLE : View.GONE);
+        increase.setVisibility(valid ? View.VISIBLE : View.GONE);
+        reset.setVisibility(valid ? View.VISIBLE : View.GONE);
+
+        decrease.setOnClickListener(v -> {
+            int servings = displayedServings(recipe);
+            if (servings > 1) {
+                selectedServings = servings - 1;
+                renderScaling(root, recipe);
+            }
+        });
+        increase.setOnClickListener(v -> {
+            int servings = displayedServings(recipe);
+            if (servings > 0 && servings < Integer.MAX_VALUE) {
+                selectedServings = servings + 1;
+                renderScaling(root, recipe);
+            }
+        });
+        reset.setOnClickListener(v -> {
+            selectedServings = 0;
+            renderScaling(root, recipe);
+        });
+        renderScaling(root, recipe);
+    }
+
+    private int displayedServings(Recipe recipe) {
+        if (recipe.getServings() <= 0 || selectedServings <= 0) {
+            return recipe.getServings();
+        }
+        return selectedServings;
+    }
+
+    private void renderScaling(View root, Recipe recipe) {
+        int originalServings = recipe.getServings();
+        int servings = displayedServings(recipe);
+        if (servings == originalServings) selectedServings = 0;
+
+        text(root, R.id.tv_recipe_detail_servings).setText(getResources().getQuantityString(
+                R.plurals.search_detail_servings, servings, servings));
+        root.findViewById(R.id.btn_recipe_detail_decrease).setEnabled(servings > 1);
+        root.findViewById(R.id.btn_recipe_detail_increase).setEnabled(
+                servings > 0 && servings < Integer.MAX_VALUE);
+        root.findViewById(R.id.btn_recipe_detail_reset_servings).setEnabled(
+                originalServings > 0 && servings != originalServings);
+
+        double factor = originalServings > 0 ? (double) servings / originalServings : 1.0;
+        bindIngredients(root, recipe, factor);
+    }
+
+    private void bindIngredients(View root, Recipe recipe, double factor) {
         SpannableStringBuilder ingredients = new SpannableStringBuilder();
         NumberFormat quantityFormat = NumberFormat.getNumberInstance();
         quantityFormat.setMaximumFractionDigits(6);
@@ -351,7 +413,7 @@ public class RecipeDetailFragment extends Fragment {
             } else {
                 ingredients.append(getString(R.string.recipe_detail_saved_ingredient,
                         ingredient.getIngredient().getName(),
-                        quantityFormat.format(ingredient.getQuantity()),
+                        quantityFormat.format(ingredient.getQuantity() * factor),
                         ingredient.getUnit().getAbbreviation()));
             }
             if (ingredient.getIngredient().getKind() == IngredientKind.BRANDED
@@ -506,6 +568,12 @@ public class RecipeDetailFragment extends Fragment {
             ratings.stop();
             ratings = null;
         }
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(STATE_SERVINGS, selectedServings);
     }
 
     @Override
