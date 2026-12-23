@@ -278,7 +278,13 @@ public class RecipeDetailFragment extends Fragment {
 
     private void bindRecipe(View root, Recipe recipe) {
         photoGallery.bind(recipe);
+        bindSummary(root, recipe);
+        bindIngredients(root, recipe);
+        bindAllergens(root, recipe);
+        bindPreparationSteps(root, recipe);
+    }
 
+    private void bindSummary(View root, Recipe recipe) {
         text(root, R.id.tv_recipe_detail_name).setText(recipe.getTitle());
         text(root, R.id.tv_recipe_detail_author).setText(
                 getString(R.string.recipe_detail_author, recipe.getAuthorUsername()));
@@ -292,12 +298,16 @@ public class RecipeDetailFragment extends Fragment {
         int servings = recipe.getServings();
         text(root, R.id.tv_recipe_detail_servings).setText(getResources().getQuantityString(
                 R.plurals.search_detail_servings, servings, servings));
+    }
 
+    private void bindIngredients(View root, Recipe recipe) {
         SpannableStringBuilder ingredients = new SpannableStringBuilder();
         NumberFormat quantityFormat = NumberFormat.getNumberInstance();
         quantityFormat.setMaximumFractionDigits(6);
         for (RecipeIngredient ingredient : recipe.getIngredients()) {
-            if (ingredients.length() > 0) ingredients.append('\n');
+            if (ingredients.length() > 0) {
+                ingredients.append('\n');
+            }
             int start = ingredients.length();
             if (ingredient.getQuantity() == null) {
                 ingredients.append(ingredient.getIngredient().getName());
@@ -314,7 +324,9 @@ public class RecipeDetailFragment extends Fragment {
             }
         }
         text(root, R.id.tv_recipe_detail_ingredients_preview).setText(ingredients);
+    }
 
+    private void bindAllergens(View root, Recipe recipe) {
         List<String> allergens = new ArrayList<>();
         for (Allergen allergen : recipe.getAllergens()) {
             allergens.add(allergen.getName());
@@ -325,7 +337,9 @@ public class RecipeDetailFragment extends Fragment {
             allergenText = allergens.isEmpty() ? warning : allergenText + "\n" + warning;
         }
         text(root, R.id.tv_recipe_detail_allergens).setText(allergenText);
+    }
 
+    private void bindPreparationSteps(View root, Recipe recipe) {
         List<String> steps = new ArrayList<>();
         for (RecipeStep step : recipe.getSteps()) {
             steps.add(getString(R.string.recipe_detail_saved_step,
