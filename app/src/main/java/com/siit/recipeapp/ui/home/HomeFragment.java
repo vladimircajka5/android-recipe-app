@@ -313,9 +313,6 @@ public class HomeFragment extends Fragment {
         TextView empty =
                 root.findViewById(R.id.tv_home_feed_empty);
 
-        TextView count =
-                root.findViewById(R.id.tv_home_feed_count);
-
         View previewScroll =
                 root.findViewById(R.id.scroll_home);
 
@@ -334,7 +331,6 @@ public class HomeFragment extends Fragment {
         recipes.removeAllViews();
 
         empty.setVisibility(View.GONE);
-        count.setVisibility(View.GONE);
         progress.setVisibility(View.GONE);
         retry.setVisibility(View.GONE);
         signIn.setVisibility(View.GONE);
@@ -347,10 +343,20 @@ public class HomeFragment extends Fragment {
                         ? R.string.home_dashboard_member
                         : R.string.home_dashboard_guest);
 
-        ((TextView) root.findViewById(
-                R.id.tv_home_feed_description))
-                .setText(getResources().getStringArray(
-                        R.array.home_dashboard_descriptions)[selectedMode]);
+        TextView description =
+                root.findViewById(R.id.tv_home_feed_description);
+
+        if (selectedMode == HomePreviewData.NEWEST) {
+            description.setVisibility(View.GONE);
+        } else {
+            description.setVisibility(View.VISIBLE);
+
+            description.setText(
+                    getResources().getStringArray(
+                            R.array.home_dashboard_descriptions
+                    )[selectedMode]
+            );
+        }
 
         if (!usesCatalog && recipeList.getAdapter() != null) {
             recipeList.setAdapter(null);
@@ -398,13 +404,6 @@ public class HomeFragment extends Fragment {
 
         entries.removeIf(entry -> removedRecipes.contains(entry.recipe.id));
 
-        count.setVisibility(View.VISIBLE);
-
-        count.setText(getResources().getQuantityString(
-                R.plurals.home_dashboard_count,
-                entries.size(),
-                entries.size()));
-
         empty.setText(
                 selectedMode == HomePreviewData.CAN_MAKE
                         ? R.string.home_dashboard_pantry_empty
@@ -419,7 +418,6 @@ public class HomeFragment extends Fragment {
 
     private void renderPublicRecipes(View root, HomeViewModel.State state) {
         boolean popular = selectedMode == HomePreviewData.POPULAR;
-        TextView count = root.findViewById(R.id.tv_home_feed_count);
         TextView empty = root.findViewById(R.id.tv_home_feed_empty);
         View retry = root.findViewById(R.id.btn_home_retry);
 
@@ -436,11 +434,6 @@ public class HomeFragment extends Fragment {
             retry.setVisibility(View.VISIBLE);
             return;
         }
-        count.setVisibility(View.VISIBLE);
-        count.setText(getResources().getQuantityString(
-                R.plurals.home_dashboard_count,
-                size,
-                size));
 
         if (size == 0) {
             int emptyMessage;

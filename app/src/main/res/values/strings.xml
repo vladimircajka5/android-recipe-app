@@ -210,8 +210,6 @@
     <!-- GORE JE PERINO, TACNO ORGANIZOVANO, NE DIRAJTE GA -->
 
     <!-- Home Fragment -->
-    <!-- Home Fragment -->
-    <string name="home_title">Discover recipes</string>
     <string name="home_subtitle">Find inspiration for your next meal.</string>
 
     <string name="home_dashboard_guest">Exploring as a guest</string>
@@ -260,11 +258,6 @@
         <item>Sample cooking history.</item>
         <item>All ingredients available. Expired items excluded. Quantities not checked.</item>
     </string-array>
-
-    <plurals name="home_dashboard_count">
-        <item quantity="one">%d recipe</item>
-        <item quantity="other">%d recipes</item>
-    </plurals>
 
     <string name="guest_access_title">Login required</string>
     <string name="guest_access_message">Please log in to use this feature.</string>
