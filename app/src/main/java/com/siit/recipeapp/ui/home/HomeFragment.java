@@ -417,9 +417,22 @@ public class HomeFragment extends Fragment {
                 size));
 
         if (size == 0) {
-            empty.setText(popular ? R.string.home_dashboard_popular_empty
-                    : R.string.home_dashboard_newest_empty);
+            int emptyMessage;
+
+            switch (selectedMode) {
+                case HomePreviewData.POPULAR:
+                    emptyMessage = R.string.home_dashboard_popular_empty;
+                    break;
+                case HomePreviewData.VIEWED:
+                    emptyMessage = R.string.home_dashboard_viewed_empty;
+                    break;
+                default:
+                    emptyMessage = R.string.home_dashboard_newest_empty;
+                    break;
+            }
+            empty.setText(emptyMessage);
             empty.setVisibility(View.VISIBLE);
+
             return;
         }
 

@@ -620,6 +620,21 @@ service cloud.firestore {
         && get(reportPath(request.resource.data.removedByReportId)).data.status == "ACCEPTED";
     }
 
+    // Istorija pregledanih recepata
+
+    match /users/{userId}/recipeViews/{recipeId} {
+
+      allow read: if ownsUserData(userId)
+        && request.auth.token.email_verified == true;
+
+      allow create, update: if ownsUserData(userId)
+        && request.auth.token.email_verified == true
+        && request.resource.data.keys().hasOnly(['viewedAt'])
+        && request.resource.data.viewedAt == request.time;
+
+      allow delete: if false;
+    }
+
     // ===== Ostali korisnicki podaci =====
 
     match /users/{userId}/pantry/{itemId} {
