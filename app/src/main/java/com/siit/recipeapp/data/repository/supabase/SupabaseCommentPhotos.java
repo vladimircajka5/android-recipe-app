@@ -11,7 +11,7 @@ import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.siit.recipeapp.BuildConfig;
-import com.siit.recipeapp.data.local.LocalMediaStore;
+import com.siit.recipeapp.data.local.UploadFileStager;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -112,7 +112,7 @@ public final class SupabaseCommentPhotos {
                               String recipeId, String commentId, String photoId) throws IOException {
         File file = File.createTempFile("comment-photo-", ".img", context.getCacheDir());
         try {
-            new LocalMediaStore(context).copyToFile(source, file, MAX_BYTES);
+            new UploadFileStager(context).copyToFile(source, file, MAX_BYTES);
             BitmapFactory.Options image = new BitmapFactory.Options();
             image.inJustDecodeBounds = true;
             BitmapFactory.decodeFile(file.getPath(), image);
