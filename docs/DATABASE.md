@@ -299,8 +299,7 @@ the report flow. Seed legacy recipe targets through the Firestore console.
   fields `type` (`RECIPE`, `COMMENT`, or `PHOTO`), `title`, `content`, `imageKey`,
   and `removedByReportId`. Leave `removedByReportId` empty when adding a target.
   For reports started on a recipe screen, use that recipe's ID as the Firestore
-  document ID. Use an empty `imageKey` for no image, or the preview recipe ID
-  to display its bundled cover in the report snapshot.
+  document ID. Use an empty `imageKey` for these seeded targets.
 - `contentReports/{reportId}` stores the reporter, reason, server timestamp,
   status, and a snapshot of the original content for review.
 - Feedback reports read their target directly from
