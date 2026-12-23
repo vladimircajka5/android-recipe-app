@@ -19,7 +19,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
-    <ScrollView
+    <com.siit.recipeapp.ui.cooking.CookingSwipeScrollView
         android:id="@+id/scroll_cooking_content"
         android:layout_width="0dp"
         android:layout_height="0dp"
@@ -165,7 +165,7 @@
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>
-    </ScrollView>
+    </com.siit.recipeapp.ui.cooking.CookingSwipeScrollView>
 
     <LinearLayout
         android:id="@+id/ll_cooking_navigation"
