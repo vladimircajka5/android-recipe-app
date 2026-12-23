@@ -101,7 +101,8 @@ public class HomeFragment extends Fragment {
                         RecipeDetailFragment.newPublicRecipe(recipe.getId())),
                 Glide.with(this),
                 ReportUi.serviceIfConfigured(requireContext()),
-                UserDataSession.currentOwnerId(requireContext())
+                UserDataSession.currentOwnerId(requireContext()),
+                R.layout.item_home_recipe
         );
         recipeList.setItemAnimator(null);
 
@@ -474,33 +475,61 @@ public class HomeFragment extends Fragment {
     private void addRecipe(
             LinearLayout container,
             View root,
-            HomePreviewData.Entry entry) {
-
+            HomePreviewData.Entry entry
+    ) {
         Recipe recipe = entry.recipe;
 
         View card = LayoutInflater.from(container.getContext())
                 .inflate(R.layout.item_home_recipe, container, false);
 
-        ((TextView) card.findViewById(R.id.tv_home_recipe_title))
-                .setText(recipe.title);
+        TextView title = card.findViewById(R.id.search_result_title);
+        TextView meta = card.findViewById(R.id.search_result_meta);
+        TextView time = card.findViewById(R.id.tv_home_recipe_time);
+        TextView servings = card.findViewById(R.id.tv_home_recipe_servings);
+        TextView allergens = card.findViewById(R.id.search_result_allergens);
 
-        ((TextView) card.findViewById(R.id.tv_home_recipe_description))
-                .setText(recipe.description);
+        ImageView photo = card.findViewById(R.id.search_result_photo);
 
-        ((TextView) card.findViewById(R.id.tv_home_recipe_meta))
-                .setText(getString(
-                        R.string.search_result_meta,
-                        getString(recipe.dish),
-                        getString(recipe.meal),
-                        recipe.minutes));
+        title.setText(recipe.title);
 
-        ((TextView) card.findViewById(R.id.tv_home_recipe_context))
-                .setText(contextText(entry));
+        String categories = String.join(
+                " · ",
+                getString(recipe.dish),
+                getString(recipe.meal),
+                getString(recipe.diet)
+        );
 
-        ImageView photo = card.findViewById(R.id.iv_home_recipe_photo);
+        meta.setText(contextText(entry) + "\n" + categories);
+
+        time.setText(getString(
+                R.string.search_result_duration,
+                recipe.minutes
+        ));
+
+        servings.setText(getResources().getQuantityString(
+                R.plurals.search_detail_servings,
+                recipe.servings,
+                recipe.servings
+        ));
+
+        List<String> allergenNames = new ArrayList<>();
+
+        for (int allergen : recipe.allergens) {
+            allergenNames.add(getString(allergen));
+        }
+
+        allergens.setText(
+                allergenNames.isEmpty()
+                        ? getString(R.string.search_detail_no_allergens)
+                        : getString(
+                        R.string.search_detail_allergens,
+                        String.join(", ", allergenNames)
+                )
+        );
 
         if (recipe.photo == 0) {
-            photo.setVisibility(View.GONE);
+            card.findViewById(R.id.search_result_photo_slot)
+                    .setVisibility(View.GONE);
         } else {
             photo.setImageResource(recipe.photo);
         }
