@@ -1,9 +1,15 @@
 package com.siit.recipeapp.ui.cooking;
 
+import android.content.Context;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.os.Bundle;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
+import android.util.Log;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ImageView;
@@ -14,6 +20,7 @@ import android.widget.TextView;
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
@@ -33,18 +40,36 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-public class CookingFragment extends Fragment {
+public class CookingFragment extends Fragment implements SensorEventListener {
 
     private static final String ARG_RECIPE_ID = "recipe_id";
     private static final String ARG_SAVED = "saved_recipe";
     private static final String ARG_SERVINGS = "servings";
     private static final String STATE_PAGE = "cooking_page";
+    private static final long LONG_PROXIMITY_NS = 3_000_000_000L;
+    private static final boolean TRY_LIGHT_FALLBACK = true;
+    private static final float MIN_LIGHT_BASELINE = 10f;
+    private static final float LIGHT_NEAR_RATIO = 0.25f;
+    private static final float LIGHT_FAR_RATIO = 0.60f;
+    private static final long MIN_LIGHT_GESTURE_NS = 200_000_000L;
+
+    private Sensor navigationSensor;
+    private float lightBaseline = -1f;
+    private boolean lightCovered;
 
     // Nula je lista namirnica, od jedan pocinju koraci
     private int page;
     private int servings;
     private Recipe recipe;
     private final List<RecipeStep> steps = new ArrayList<>();
+
+    // Senzor blizine
+    private SensorManager sensorManager;
+    private Sensor proximitySensor;
+    private boolean proximityFarSeen;
+    private long proximityStart = -1;
+    private int proximityPage;
+    private AlertDialog exitDialog;
 
     public CookingFragment() {
         super(R.layout.fragment_cooking);
@@ -72,6 +97,9 @@ public class CookingFragment extends Fragment {
         servings = arguments.getInt(ARG_SERVINGS);
         String recipeId = arguments.getString(ARG_RECIPE_ID);
         boolean saved = arguments.getBoolean(ARG_SAVED);
+
+        CookingSwipeScrollView scroll = root.findViewById(R.id.scroll_cooking_content);
+        scroll.setSwipeActions(this::swipeNext, this::previousPage);
 
         MaterialToolbar toolbar = root.findViewById(R.id.cooking_toolbar);
         toolbar.setNavigationOnClickListener(v -> confirmExit());
@@ -118,6 +146,44 @@ public class CookingFragment extends Fragment {
     }
 
     @Override
+    public void onResume() {
+        super.onResume();
+
+        proximityFarSeen = false;
+        proximityStart = -1;
+        lightBaseline = -1f;
+        lightCovered = false;
+        navigationSensor = null;
+
+        sensorManager = (SensorManager) requireContext()
+                .getSystemService(Context.SENSOR_SERVICE);
+
+        if (sensorManager == null) return;
+
+        proximitySensor = sensorManager.getDefaultSensor(Sensor.TYPE_PROXIMITY);
+        Sensor lightSensor = sensorManager.getDefaultSensor(Sensor.TYPE_LIGHT);
+
+        boolean virtualProximity = proximitySensor == null
+                || proximitySensor.getName().toLowerCase(Locale.ROOT).contains("protos");
+
+        if (TRY_LIGHT_FALLBACK && virtualProximity) {
+            if (registerNavigationSensor(lightSensor)) return;
+        }
+
+        if (registerNavigationSensor(proximitySensor)) return;
+
+        if (TRY_LIGHT_FALLBACK) registerNavigationSensor(lightSensor);
+    }
+
+    @Override
+    public void onPause() {
+        if (sensorManager != null) sensorManager.unregisterListener(this);
+        proximityFarSeen = false;
+        proximityStart = -1;
+        super.onPause();
+    }
+
+    @Override
     public void onSaveInstanceState(@NonNull Bundle state) {
         super.onSaveInstanceState(state);
         state.putInt(STATE_PAGE, page);
@@ -125,6 +191,10 @@ public class CookingFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        if (exitDialog != null) {
+            exitDialog.dismiss();
+            exitDialog = null;
+        }
         clearPhotos(requireView());
         super.onDestroyView();
     }
@@ -132,15 +202,24 @@ public class CookingFragment extends Fragment {
 
     // ===== Navigacija =====
 
+    private boolean canNavigate() {
+        return isResumed() && getView() != null && recipe != null
+                && (exitDialog == null || !exitDialog.isShowing());
+    }
+
+    private void swipeNext() {
+        nextPage();
+    }
+
     private void previousPage() {
-        if (recipe == null || page == 0) return;
+        if (!canNavigate() || page == 0) return;
         page--;
         renderPage();
         scrollToTop();
     }
 
     private void nextPage() {
-        if (recipe == null || page >= steps.size()) return;
+        if (!canNavigate() || page >= steps.size()) return;
         page++;
         renderPage();
         scrollToTop();
@@ -152,20 +231,54 @@ public class CookingFragment extends Fragment {
     }
 
     private void confirmExit() {
+        if (exitDialog != null && exitDialog.isShowing()) return;
+        proximityStart = -1;
         if (recipe == null) {
             closeCooking();
             return;
         }
-        new MaterialAlertDialogBuilder(requireContext())
+        exitDialog = new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.cooking_exit_title)
                 .setMessage(R.string.cooking_exit_message)
                 .setNegativeButton(R.string.cooking_exit_cancel, null)
                 .setPositiveButton(R.string.cooking_exit_confirm, (dialog, which) -> closeCooking())
-                .show();
+                .create();
+        exitDialog.setOnDismissListener(dialog -> exitDialog = null);
+        exitDialog.show();
     }
 
     private void closeCooking() {
         getParentFragmentManager().popBackStack();
+    }
+
+
+    // ===== Proximity senzor =====
+
+    @Override
+    public void onSensorChanged(SensorEvent event) {
+        if (!isResumed() || navigationSensor == null
+                || event.values.length == 0) return;
+
+        if (event.sensor.getType() != navigationSensor.getType()) return;
+
+        boolean near;
+        boolean light = event.sensor.getType() == Sensor.TYPE_LIGHT;
+
+        if (light) {
+            Boolean covered = detectLightCover(event.values[0]);
+            if (covered == null) return;
+            near = covered;
+        } else {
+            float threshold = Math.min(5f, event.sensor.getMaximumRange());
+            near = event.values[0] < threshold;
+        }
+
+        handleSensorGesture(near, event.timestamp, light);
+    }
+
+    @Override
+    public void onAccuracyChanged(Sensor sensor, int accuracy) {
+        // Promena preciznosti ne utice na navigaciju.
     }
 
 
@@ -304,5 +417,70 @@ public class CookingFragment extends Fragment {
 
     private int dp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private boolean registerNavigationSensor(Sensor sensor) {
+        if (sensor == null) return false;
+
+        boolean registered = sensorManager.registerListener(
+                this, sensor, SensorManager.SENSOR_DELAY_NORMAL);
+
+        if (registered) navigationSensor = sensor;
+
+
+        return registered;
+    }
+
+    private Boolean detectLightCover(float lux) {
+
+        if (lightBaseline < 0) {
+            if (lux < MIN_LIGHT_BASELINE) return null;
+
+            lightBaseline = lux;
+            return false;
+        }
+
+        if (lightCovered) {
+            if (lux >= lightBaseline * LIGHT_FAR_RATIO) {
+                lightCovered = false;
+                lightBaseline = lux;
+            }
+        } else {
+            if (lux <= lightBaseline * LIGHT_NEAR_RATIO) {
+                lightCovered = true;
+            } else {
+                lightBaseline = lightBaseline * 0.9f + lux * 0.1f;
+            }
+        }
+
+        return lightCovered;
+    }
+
+    private void handleSensorGesture(boolean near, long timestamp,
+                                     boolean light) {
+
+        if (near) {
+            if (proximityFarSeen && proximityStart < 0 && canNavigate()) {
+                proximityStart = timestamp;
+                proximityPage = page;
+            }
+
+            proximityFarSeen = false;
+            return;
+        }
+
+        long start = proximityStart;
+        proximityStart = -1;
+        proximityFarSeen = true;
+
+        if (start < 0 || !canNavigate() || proximityPage != page) return;
+
+        long duration = timestamp - start;
+
+        if (duration < 0) return;
+        if (light && duration < MIN_LIGHT_GESTURE_NS) return;
+
+        if (duration > LONG_PROXIMITY_NS) previousPage();
+        else nextPage();
     }
 }
