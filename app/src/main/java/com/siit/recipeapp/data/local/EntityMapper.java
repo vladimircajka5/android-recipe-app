@@ -54,7 +54,7 @@ public final class EntityMapper {
 
     public static Ingredient ingredient(IngredientEntity value) {
         return new Ingredient(value.id, value.name, value.categoryId, value.defaultUnitId,
-                IngredientKind.valueOf(value.kind));
+                IngredientKind.valueOf(value.kind), value.allergenIds);
     }
 
     public static IngredientEntity ingredient(Ingredient value) {
@@ -64,6 +64,7 @@ public final class EntityMapper {
         result.categoryId = value.getCategoryId();
         result.defaultUnitId = value.getDefaultUnitId();
         result.kind = value.getKind().name();
+        result.allergenIds = value.getAllergenIds();
         return result;
     }
 
