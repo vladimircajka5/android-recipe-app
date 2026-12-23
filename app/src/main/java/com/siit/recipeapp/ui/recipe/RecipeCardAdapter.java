@@ -1,10 +1,13 @@
 package com.siit.recipeapp.ui.recipe;
 
+import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
@@ -13,6 +16,8 @@ import com.bumptech.glide.Glide;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.recipe.Recipe;
 import com.siit.recipeapp.data.model.report.ReportTarget;
+import com.siit.recipeapp.data.remote.UserDataSession;
+import com.siit.recipeapp.domain.service.RecipeService;
 import com.siit.recipeapp.domain.service.ReportService;
 
 import java.util.ArrayList;
@@ -24,19 +29,32 @@ import java.util.function.Consumer;
 public class RecipeCardAdapter
         extends RecyclerView.Adapter<RecipeCardAdapter.RecipeViewHolder> {
 
+    private static final String FAVORITE_STATE = "favorite_state";
+
+
     // Svojstva
 
     private final List<Recipe> recipes = new ArrayList<>();
     private final Consumer<Recipe> onClick;
     private final ReportService reportService;
     private final Set<RecipeViewHolder> observing = new HashSet<>();
+    private final Set<String> favoriteIds = new HashSet<>();
+    private boolean favoritesReady;
+    private Object favoriteBinding;
+
+    // Veze
+
+    private final RecipeService recipeService;
+    private Runnable stopFavorites;
 
 
     // Constructor
 
-    public RecipeCardAdapter(Consumer<Recipe> onClick, ReportService reportService) {
+    public RecipeCardAdapter(Consumer<Recipe> onClick, ReportService reportService,
+                             RecipeService recipeService) {
         this.onClick = onClick;
         this.reportService = reportService;
+        this.recipeService = recipeService;
     }
 
 
@@ -63,6 +81,8 @@ public class RecipeCardAdapter
 
         holder.tvTitle.setText(recipe.getTitle());
         holder.itemView.setOnClickListener(v -> onClick.accept(recipe));
+        bindFavorite(holder, recipe);
+        holder.btnFavorite.setOnClickListener(v -> toggleFavorite(recipe, v.getContext()));
 
         stopObserving(holder);
         String imageUrl = recipe.getMainPhoto() == null ? null : recipe.getMainPhoto().getUri();
@@ -83,6 +103,26 @@ public class RecipeCardAdapter
         });
     }
 
+    // Promena favorita ne zahteva ponovno ucitavanje fotografije kartice
+    @Override
+    public void onBindViewHolder(@NonNull RecipeViewHolder holder, int position,
+                                 @NonNull List<Object> payloads) {
+        if (!payloads.isEmpty()) {
+            boolean favoriteOnly = true;
+            for (Object payload : payloads) {
+                if (!FAVORITE_STATE.equals(payload)) {
+                    favoriteOnly = false;
+                    break;
+                }
+            }
+            if (favoriteOnly) {
+                bindFavorite(holder, recipes.get(position));
+                return;
+            }
+        }
+        onBindViewHolder(holder, position);
+    }
+
     private void showPhoto(RecipeViewHolder holder, String url) {
         Glide.with(holder.itemView).load(url).centerCrop().into(holder.ivImage);
     }
@@ -95,7 +135,14 @@ public class RecipeCardAdapter
     }
 
     @Override
+    public void onAttachedToRecyclerView(@NonNull RecyclerView recyclerView) {
+        super.onAttachedToRecyclerView(recyclerView);
+        observeFavorites(recyclerView.getContext());
+    }
+
+    @Override
     public void onDetachedFromRecyclerView(@NonNull RecyclerView recyclerView) {
+        stopObservingFavorites();
         for (RecipeViewHolder holder : new ArrayList<>(observing)) {
             stopObserving(holder);
         }
@@ -130,6 +177,68 @@ public class RecipeCardAdapter
     }
 
 
+    // ===== Omiljeni recepti =====
+
+    // Jedan listener za sve kartice, umesto posebnog za svaki recept
+    private void observeFavorites(Context context) {
+        if (recipeService == null || UserDataSession.currentOwnerId(context) == null) {
+            return;
+        }
+
+        Object binding = new Object();
+        favoriteBinding = binding;
+        stopFavorites = recipeService.observeFavoriteIds(ids -> {
+            if (favoriteBinding != binding) return;
+
+            favoriteIds.clear();
+            favoriteIds.addAll(ids);
+            favoritesReady = true;
+            notifyItemRangeChanged(0, recipes.size(), FAVORITE_STATE);
+        }, error -> {
+            if (favoriteBinding != binding) return;
+
+            favoriteIds.clear();
+            favoritesReady = false;
+            notifyItemRangeChanged(0, recipes.size(), FAVORITE_STATE);
+            Toast.makeText(context, R.string.recipe_favorites_load_failed, Toast.LENGTH_SHORT).show();
+        });
+    }
+
+    private void bindFavorite(RecipeViewHolder holder, Recipe recipe) {
+        boolean favorite = favoriteIds.contains(recipe.getId());
+        holder.btnFavorite.setVisibility(favoritesReady ? View.VISIBLE : View.GONE);
+        holder.btnFavorite.setEnabled(favoritesReady);
+        holder.btnFavorite.setSelected(favorite);
+        holder.btnFavorite.setImageResource(favorite ? R.drawable.ic_recipe_favorite_filled
+                : R.drawable.ic_recipe_favorite_outline);
+        holder.btnFavorite.setContentDescription(holder.itemView.getContext().getString(favorite
+                ? R.string.recipe_favorite_remove : R.string.recipe_favorite_add));
+    }
+
+    private void toggleFavorite(Recipe recipe, Context context) {
+        if (!favoritesReady) return;
+
+        Object binding = favoriteBinding;
+        recipeService.setFavorite(recipe.getId(), !favoriteIds.contains(recipe.getId()))
+                .addOnFailureListener(error -> {
+                    if (favoriteBinding == binding) {
+                        Toast.makeText(context, R.string.recipe_favorite_save_failed,
+                                Toast.LENGTH_SHORT).show();
+                    }
+                });
+    }
+
+    private void stopObservingFavorites() {
+        favoriteBinding = null;
+        if (stopFavorites != null) {
+            stopFavorites.run();
+            stopFavorites = null;
+        }
+        favoriteIds.clear();
+        favoritesReady = false;
+    }
+
+
     // ===== ViewHolder =====
 
     public static class RecipeViewHolder
@@ -138,6 +247,7 @@ public class RecipeCardAdapter
         // Veze
 
         private final ImageView ivImage;
+        private final ImageButton btnFavorite;
         private final TextView tvTitle;
         private Runnable stopPhotoListener;
         private Object photoBinding;
@@ -154,6 +264,8 @@ public class RecipeCardAdapter
 
             tvTitle = view.findViewById(
                     R.id.tv_recipe_card_title);
+
+            btnFavorite = view.findViewById(R.id.btn_recipe_card_favorite);
         }
     }
 

@@ -23,6 +23,21 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent" />
 
+        <!-- Omiljeni recept -->
+        <ImageButton
+            android:id="@+id/btn_recipe_card_favorite"
+            style="@style/RecipeCardFavoriteButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:tint="?attr/colorPrimary"
+            android:contentDescription="@string/recipe_favorite_add"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackgroundBorderless"
+            android:visibility="gone"
+            app:layout_constraintTop_toTopOf="@id/iv_recipe_card_image"
+            app:layout_constraintEnd_toEndOf="@id/iv_recipe_card_image" />
+
         <!-- Naslov recepta -->
         <LinearLayout
             style="@style/RecipeCardTextContainer"
