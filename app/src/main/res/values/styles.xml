@@ -168,6 +168,10 @@
 
     </style>
 
+    <style name="AppSearchBar" parent="AppContentCard">
+        <item name="android:layout_height">52dp</item>
+    </style>
+
     <style name="AppCardTitle" parent="AppSubtitle">
 
         <item name="android:textSize">17sp</item>

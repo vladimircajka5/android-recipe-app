@@ -87,6 +87,15 @@
                     android:textColor="@color/white"
                     tools:text="By Hornet&#10;Pasta · Lunch · Vegetarian" />
 
+                <TextView
+                    android:id="@+id/search_result_summary"
+                    style="@style/AppCardCaption"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textColor="@color/white"
+                    android:visibility="gone" />
+
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -131,6 +140,15 @@
                     android:textColor="@color/white"
                     android:textSize="12sp"
                     tools:text="Contains: Milk, Gluten" />
+
+                <TextView
+                    android:id="@+id/search_result_availability"
+                    style="@style/AppCardCaption"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="5dp"
+                    android:textColor="@color/white"
+                    android:visibility="gone" />
 
             </LinearLayout>
 
