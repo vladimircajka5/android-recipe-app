@@ -34,6 +34,7 @@ import com.siit.recipeapp.data.model.recipe.RecipeIngredient;
 import com.siit.recipeapp.data.model.recipe.RecipeStep;
 import com.siit.recipeapp.data.remote.UserDataSession;
 import com.siit.recipeapp.data.repository.AppRepositories;
+import com.siit.recipeapp.ui.cooking.CookingFragment;
 import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData;
 import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData.Amount;
 import com.siit.recipeapp.ui.report.ReportFormFragment;
@@ -109,14 +110,7 @@ public class RecipeDetailFragment extends Fragment {
         }
         viewModel.load(arguments.getString(ARG_SAVED_ID), arguments.getString(ARG_PUBLIC_ID),
                 arguments.getString(ARG_PREVIEW_ID));
-        viewModel.state().observe(getViewLifecycleOwner(), detail -> {
-                renderDetail(root, toolbar, detail);
-
-                if(detail.recipe != null && detail.notice == 0){
-                    viewModel.recordView(detail.recipe);
-            }
-
-        });
+        viewModel.state().observe(getViewLifecycleOwner(), detail -> renderDetail(root, toolbar, detail));
     }
 
     private void hidePlaceholderControls(View root) {
@@ -169,6 +163,7 @@ public class RecipeDetailFragment extends Fragment {
         boolean showContent = detail.notice == 0 && (detail.recipe != null || detail.preview != null);
         root.findViewById(R.id.recipe_detail_scroll).setVisibility(showContent ? View.VISIBLE : View.GONE);
         bindFavorite(root, showContent && detail.recipe != null ? detail.recipe.getId() : null);
+        bindCooking(root, showContent ? detail.recipe : null);
         TextView notice = text(root, R.id.recipe_removed_notice);
         if (detail.notice == 0) {
             notice.setVisibility(View.GONE);
@@ -348,6 +343,28 @@ public class RecipeDetailFragment extends Fragment {
             }
         });
     }
+
+    // ===== Rezim kuvanja =====
+
+    private void bindCooking(View root, Recipe recipe) {
+        View button = root.findViewById(R.id.btn_recipe_detail_cook);
+        boolean available = recipe != null && recipe.getSteps() != null
+                && !recipe.getSteps().isEmpty();
+        button.setVisibility(available ? View.VISIBLE : View.GONE);
+        button.setOnClickListener(null);
+        if (!available) return;
+
+        button.setOnClickListener(v -> {
+            boolean saved = getArguments() != null && getArguments().containsKey(ARG_SAVED_ID);
+            getParentFragmentManager().beginTransaction()
+                    .setReorderingAllowed(true)
+                    .replace(R.id.fragment_container, CookingFragment.newInstance(
+                            recipe.getId(), saved, displayedServings(recipe)))
+                    .addToBackStack(null)
+                    .commit();
+        });
+    }
+
 
     // ===== Skaliranje recepta =====
 

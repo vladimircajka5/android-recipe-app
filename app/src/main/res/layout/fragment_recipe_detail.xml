@@ -303,6 +303,15 @@
                 android:layout_marginTop="12dp"
                 tools:text="Allergens: gluten, milk" />
 
+            <Button
+                android:id="@+id/btn_recipe_detail_cook"
+                style="@style/PrimaryButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:visibility="gone"
+                android:text="@string/recipe_detail_cook" />
+
             <TextView
                 android:id="@+id/tv_recipe_detail_steps_title"
                 style="@style/AppSubtitle"
@@ -340,39 +349,14 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
-                <Button
-                    android:id="@+id/btn_recipe_detail_cook"
-                    style="@style/PrimaryButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="32dp"
-                    android:text="@string/recipe_detail_cook" />
 
-                <LinearLayout
+                <Button
+                    android:id="@+id/btn_recipe_detail_modify"
+                    style="@style/SecondaryButton"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:orientation="horizontal">
-
-                    <Button
-                        android:id="@+id/btn_recipe_detail_favorite"
-                        style="@style/SecondaryButton"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:layout_marginEnd="8dp"
-                        android:text="@string/recipe_detail_favorite" />
-
-                    <Button
-                        android:id="@+id/btn_recipe_detail_modify"
-                        style="@style/SecondaryButton"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:layout_marginStart="8dp"
-                        android:text="@string/recipe_detail_modify" />
-
-                </LinearLayout>
+                    android:text="@string/recipe_detail_modify" />
 
                 <TextView
                     android:id="@+id/tv_recipe_detail_manage_title"
