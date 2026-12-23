@@ -50,6 +50,10 @@ public final class RecipeSearchFiltersFragment extends Fragment {
     public void onViewCreated(@NonNull View root, @Nullable Bundle state) {
         MaterialToolbar toolbar = root.findViewById(R.id.recipe_filters_toolbar);
         toolbar.setNavigationOnClickListener(view -> getParentFragmentManager().popBackStack());
+        toolbar.getMenu().findItem(R.id.recipe_search_reset).setOnMenuItemClickListener(item -> {
+            publish(new Bundle());
+            return true;
+        });
 
         Bundle draft = state == null ? requireArguments() : state.getBundle(STATE_DRAFT);
         if (draft == null) {
@@ -59,7 +63,6 @@ public final class RecipeSearchFiltersFragment extends Fragment {
         loadCatalogs(root);
 
         root.findViewById(R.id.recipe_filters_apply).setOnClickListener(view -> applyFilters(root));
-        root.findViewById(R.id.recipe_filters_clear).setOnClickListener(view -> publish(new Bundle()));
     }
 
     private void restoreFields(View root, Bundle draft) {

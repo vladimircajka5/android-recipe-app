@@ -672,7 +672,6 @@
     <string name="search_ingredients_active">Ingredient filter active</string>
     <string name="search_ingredient_source">Choose ingredients from</string>
     <string name="search_apply_ingredients">Apply</string>
-    <string name="search_remove_ingredient_filter">Remove ingredient filter</string>
     <string name="search_edit_pantry">Edit pantry</string>
     <string name="search_select_all">Select all</string>
     <string name="search_pantry_sign_in_message">Sign in with a verified account to use your pantry.</string>
@@ -692,7 +691,7 @@
     <string name="search_max_missing">Maximum missing ingredients</string>
     <string name="search_max_missing_hint">Leave empty to require all ingredients.</string>
     <string name="search_apply">Apply filters</string>
-    <string name="search_clear">Clear filters</string>
+    <string name="search_reset">Reset</string>
     <string name="search_result_meta">%1$s · %2$s · %3$d min</string>
     <string name="search_result_author_duration">By %1$s · %2$d min</string>
     <string name="search_can_make">All ingredients available</string>
