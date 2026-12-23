@@ -151,11 +151,13 @@ public final class RecipeDetailsMapper {
                     mediaFromJson(json.optJSONObject("video")));
 
             List<RecipeIngredient> ingredients = new ArrayList<>();
-            JSONArray ingredientsJson = json.getJSONArray("ingredients");
+            JSONArray ingredientsJson = json.optJSONArray("ingredients");
 
-            for (int i = 0; i < ingredientsJson.length(); i++) {
-                ingredients.add(
-                        ingredientFromJson(ingredientsJson.getJSONObject(i)));
+            if (ingredientsJson != null) {
+                for (int i = 0; i < ingredientsJson.length(); i++) {
+                    ingredients.add(
+                            ingredientFromJson(ingredientsJson.getJSONObject(i)));
+                }
             }
 
             recipe.setIngredients(ingredients);

@@ -1,5 +1,8 @@
 package com.siit.recipeapp.data.repository.room;
 
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.Transformations;
+
 import com.siit.recipeapp.data.local.EntityMapper;
 import com.siit.recipeapp.data.local.RecipeDatabase;
 import com.siit.recipeapp.data.local.entity.ProductEntity;
@@ -18,8 +21,16 @@ public final class RoomProductRepository implements ProductRepository {
 
     @Override
     public List<Product> getProducts() {
-        List<Product> result = new ArrayList<>();
-        for (ProductEntity product : database.catalogDao().getProducts()) {
+        return mapProducts(database.catalogDao().getProducts());
+    }
+
+    public LiveData<List<Product>> observeProducts() {
+        return Transformations.map(database.catalogDao().observeProducts(), RoomProductRepository::mapProducts);
+    }
+
+    private static List<Product> mapProducts(List<ProductEntity> products) {
+        List<Product> result = new ArrayList<>(products.size());
+        for (ProductEntity product : products) {
             result.add(EntityMapper.product(product));
         }
         return result;
