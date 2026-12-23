@@ -22,6 +22,7 @@ import com.siit.recipeapp.data.model.recipe.RecipeIngredient;
 import com.siit.recipeapp.data.model.report.ReportTarget;
 import com.siit.recipeapp.data.repository.firebase.FirebaseRatingRepository;
 import com.siit.recipeapp.domain.service.ReportService;
+import com.siit.recipeapp.domain.service.RecipeIngredientAvailability.MissingIngredient;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -29,10 +30,12 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 
-final class RecipeSearchAdapter extends ListAdapter<Recipe, RecipeSearchAdapter.RecipeHolder> {
+final class RecipeSearchAdapter extends ListAdapter<RecipeSearchResult, RecipeSearchAdapter.RecipeHolder> {
+    private static final Object AVAILABILITY_CHANGED = new Object();
     private final Consumer<Recipe> openRecipe;
     private final RequestManager images;
     private final ReportService reports;
@@ -41,15 +44,20 @@ final class RecipeSearchAdapter extends ListAdapter<Recipe, RecipeSearchAdapter.
 
     RecipeSearchAdapter(Consumer<Recipe> openRecipe, RequestManager images,
                         @Nullable ReportService reports, @Nullable String ownerId) {
-        super(new DiffUtil.ItemCallback<Recipe>() {
+        super(new DiffUtil.ItemCallback<RecipeSearchResult>() {
             @Override
-            public boolean areItemsTheSame(@NonNull Recipe oldRecipe, @NonNull Recipe newRecipe) {
-                return oldRecipe.getId().equals(newRecipe.getId());
+            public boolean areItemsTheSame(@NonNull RecipeSearchResult oldResult, @NonNull RecipeSearchResult newResult) {
+                return oldResult.recipe.getId().equals(newResult.recipe.getId());
             }
 
             @Override
-            public boolean areContentsTheSame(@NonNull Recipe oldRecipe, @NonNull Recipe newRecipe) {
-                return oldRecipe == newRecipe;
+            public boolean areContentsTheSame(@NonNull RecipeSearchResult oldResult, @NonNull RecipeSearchResult newResult) {
+                return oldResult.recipe == newResult.recipe && Objects.equals(oldResult.missing, newResult.missing);
+            }
+
+            @Override
+            public Object getChangePayload(@NonNull RecipeSearchResult oldResult, @NonNull RecipeSearchResult newResult) {
+                return oldResult.recipe == newResult.recipe ? AVAILABILITY_CHANGED : null;
             }
         });
         this.openRecipe = openRecipe;
@@ -70,8 +78,10 @@ final class RecipeSearchAdapter extends ListAdapter<Recipe, RecipeSearchAdapter.
     @Override
     public void onBindViewHolder(@NonNull RecipeHolder holder, int position) {
         stopObserving(holder);
-        Recipe recipe = getItem(position);
+        RecipeSearchResult result = getItem(position);
+        Recipe recipe = result.recipe;
         holder.recipe = recipe;
+        bindAvailability(holder, result.missing);
         String url = recipe.getMainPhoto() == null ? null : recipe.getMainPhoto().getUri();
         holder.photoUrl = reports != null && url != null && url.startsWith("https://") ? url : null;
         holder.photoSlot.setVisibility(holder.photoUrl == null ? View.GONE : View.VISIBLE);
@@ -87,6 +97,49 @@ final class RecipeSearchAdapter extends ListAdapter<Recipe, RecipeSearchAdapter.
         if (holder.itemView.isAttachedToWindow()) {
             observeRow(holder);
         }
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull RecipeHolder holder, int position, @NonNull List<Object> payloads) {
+        if (payloads.contains(AVAILABILITY_CHANGED)) {
+            bindAvailability(holder, getItem(position).missing);
+        } else {
+            super.onBindViewHolder(holder, position, payloads);
+        }
+    }
+
+    private static void bindAvailability(RecipeHolder holder, @Nullable List<MissingIngredient> missing) {
+        holder.availability.setVisibility(missing == null ? View.GONE : View.VISIBLE);
+        if (missing == null) {
+            holder.availability.setText(null);
+            return;
+        }
+        if (missing.isEmpty()) {
+            holder.availability.setText(R.string.search_can_make);
+            return;
+        }
+        Context context = holder.itemView.getContext();
+        List<String> ingredients = new ArrayList<>();
+        for (MissingIngredient ingredient : missing) {
+            int reason = reasonLabel(ingredient);
+            ingredients.add(reason == 0 ? ingredient.name : context.getString(R.string.search_missing_reason,
+                    ingredient.name, context.getString(reason)));
+        }
+        holder.availability.setText(context.getString(R.string.search_missing, missing.size(), String.join(", ", ingredients)));
+    }
+
+    private static int reasonLabel(MissingIngredient ingredient) {
+        switch (ingredient.reason) {
+            case UNKNOWN_QUANTITY:
+                return R.string.search_quantity_unknown;
+            case INSUFFICIENT:
+                return R.string.search_quantity_insufficient;
+            case INCOMPATIBLE_UNIT:
+                return R.string.search_quantity_incompatible;
+            case ABSENT:
+                return 0;
+        }
+        throw new IllegalStateException("Unknown ingredient availability reason");
     }
 
     private static String formatSummary(Context context, Recipe recipe) {
@@ -241,6 +294,7 @@ final class RecipeSearchAdapter extends ListAdapter<Recipe, RecipeSearchAdapter.
         private final TextView summary;
         private final TextView allergens;
         private final TextView rating;
+        private final TextView availability;
         private final View photoSlot;
         private final ImageView photo;
         private Recipe recipe;
@@ -256,6 +310,7 @@ final class RecipeSearchAdapter extends ListAdapter<Recipe, RecipeSearchAdapter.
             summary = row.findViewById(R.id.search_result_summary);
             allergens = row.findViewById(R.id.search_result_allergens);
             rating = row.findViewById(R.id.search_result_rating);
+            availability = row.findViewById(R.id.search_result_availability);
             photoSlot = row.findViewById(R.id.search_result_photo_slot);
             photo = row.findViewById(R.id.search_result_photo);
         }
