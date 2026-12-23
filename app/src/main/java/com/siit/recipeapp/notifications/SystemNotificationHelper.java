@@ -7,6 +7,8 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.media.AudioAttributes;
+import android.net.Uri;
 import android.service.notification.StatusBarNotification;
 
 import androidx.core.app.NotificationCompat;
@@ -99,4 +101,46 @@ public final class SystemNotificationHelper {
             }
         }
     }
+
+
+    public static void showTimer(Context context, AppNotification notification) {
+        if (!notification.getOwnerId().equals(UserDataSession.currentOwnerId(context))) return;
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) return;
+
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        if (manager == null || !manager.areNotificationsEnabled()) return;
+
+        String channelId = "cooking_timer_alerts";
+        NotificationChannel channel = new NotificationChannel(channelId,
+                context.getString(R.string.cooking_timer_channel), NotificationManager.IMPORTANCE_HIGH);
+        channel.setDescription(context.getString(R.string.cooking_timer_channel_description));
+        Uri sound = Uri.parse("android.resource://"
+                + context.getPackageName() + "/raw/cooking_timer");
+
+        channel.setSound(sound, new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                .build());
+        manager.createNotificationChannel(channel);
+
+        Intent intent = new Intent(context, MainActivity.class);
+        intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent pending = PendingIntent.getActivity(context, 0, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, channelId)
+                .setSmallIcon(R.drawable.ic_timer)
+                .setContentTitle(notification.getTitle())
+                .setContentText(notification.getMessage())
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(notification.getMessage()))
+                .setColor(ContextCompat.getColor(context, R.color.app_primary))
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                .setWhen(notification.getCreatedAt())
+                .setContentIntent(pending)
+                .setAutoCancel(true);
+
+        manager.notify(notification.getId(), 1, builder.build());
+    }
+
 }

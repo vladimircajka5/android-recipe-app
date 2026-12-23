@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cooking_timer_channel">Cooking timers</string>
+    <string name="cooking_timer_channel_description">Alerts when preparation timers finish.</string>
+    <string name="cooking_timer_finished_title">Cooking timer finished</string>
+    <string name="cooking_timer_finished_message">%1$s — %2$s is ready.</string>
+    <string name="cooking_timer_ready">Ready</string>
+    <string name="cooking_timer_running">Remaining</string>
+    <string name="cooking_timer_done">Finished</string>
+    <string name="cooking_timer_start">Start Timer</string>
+    <string name="cooking_timer_restart">Restart Timer</string>
+    <string name="cooking_timer_cancel">Cancel Timer</string>
+    <string name="cooking_timer_active">Active timers</string>
+    <string name="cooking_timer_active_item">Step %1$d — %2$s: %3$s</string>
+    <string name="cooking_timer_exact_permission">Allow exact alarms in system settings, then start the timer again.</string>
+    <string name="cooking_timer_settings">Open Settings</string>
+    <string name="cooking_timer_notification_required">Enable notifications to receive cooking timer alerts.</string>
+    <string name="cooking_timer_retry_start">Tap Start Timer or repeat the short sensor gesture to start.</string>
+    <string name="cooking_timer_started">Timer started — Step %1$d</string>
+    <string name="cooking_timer_start_failed">Could not start the timer. Please try again.</string>
+    <string name="cooking_timer_exit_message">Leave cooking mode? All active timers will be cancelled.</string>
+    <string name="cooking_timer_finish_title">Finish Cooking?</string>
+    <string name="cooking_timer_finish_message">Have you finished cooking? All active timers will be cancelled.\n\nShort gesture: Yes, Finish\nLong gesture: Not Yet</string>
+    <string name="cooking_timer_finish_cancel">Not Yet</string>
+    <string name="cooking_timer_finish_confirm">Yes, Finish</string>
+</resources>
