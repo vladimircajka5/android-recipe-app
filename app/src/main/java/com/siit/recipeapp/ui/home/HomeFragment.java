@@ -521,8 +521,7 @@ public class HomeFragment extends Fragment {
         );
 
         if (recipe.photo == 0) {
-            card.findViewById(R.id.search_result_photo_slot)
-                    .setVisibility(View.GONE);
+            photo.setVisibility(View.GONE);
         } else {
             photo.setImageResource(recipe.photo);
         }

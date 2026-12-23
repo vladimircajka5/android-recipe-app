@@ -53,9 +53,13 @@ public final class RecipeSearchFragment extends Fragment {
         toolbar.setNavigationOnClickListener(view -> getParentFragmentManager().popBackStack());
 
         viewModel = new ViewModelProvider(this).get(RecipeSearchViewModel.class);
-        RecipeSearchAdapter adapter = new RecipeSearchAdapter(recipe -> open(
-                RecipeDetailFragment.newPublicRecipe(recipe.getId())), Glide.with(this),
-                ReportUi.serviceIfConfigured(requireContext()), UserDataSession.currentOwnerId(requireContext()));
+        RecipeSearchAdapter adapter = new RecipeSearchAdapter(
+                recipe -> open(RecipeDetailFragment.newPublicRecipe(recipe.getId())),
+                Glide.with(this),
+                ReportUi.serviceIfConfigured(requireContext()),
+                UserDataSession.currentOwnerId(requireContext()),
+                true
+        );
         RecyclerView results = root.findViewById(R.id.recipe_search_results);
         results.setLayoutManager(new LinearLayoutManager(requireContext()));
         results.setAdapter(adapter);
@@ -125,21 +129,26 @@ public final class RecipeSearchFragment extends Fragment {
 
     private void render(View root, RecipeSearchAdapter adapter, RecipeSearchViewModel.State search) {
         adapter.submitList(search.results);
+        boolean loading = search.status == RecipeSearchViewModel.Status.LOADING;
+        root.findViewById(R.id.recipe_search_progress).setVisibility(loading ? View.VISIBLE : View.GONE);
+        root.findViewById(R.id.recipe_search_results).setVisibility(loading ? View.INVISIBLE : View.VISIBLE);
+
         TextView status = root.findViewById(R.id.recipe_search_status);
-        @StringRes int message = statusMessage(search);
-        status.setVisibility(message == 0 ? View.GONE : View.VISIBLE);
-        if (message != 0) {
+        @StringRes Integer message = statusMessage(search);
+        status.setVisibility(message == null ? View.GONE : View.VISIBLE);
+        if (message != null) {
             status.setText(message);
         }
         root.findViewById(R.id.recipe_search_retry).setVisibility(
                 search.status == RecipeSearchViewModel.Status.ERROR ? View.VISIBLE : View.GONE);
     }
 
+    @Nullable
     @StringRes
-    private int statusMessage(RecipeSearchViewModel.State search) {
+    private Integer statusMessage(RecipeSearchViewModel.State search) {
         switch (search.status) {
             case LOADING:
-                return R.string.search_loading;
+                return null;
             case ERROR:
                 return R.string.search_load_failed;
             case NOT_CONFIGURED:
@@ -150,7 +159,7 @@ public final class RecipeSearchFragment extends Fragment {
                 return search.results.isEmpty()
                         ? R.string.search_cached_no_matches : R.string.search_cached_status;
             case READY:
-                return search.results.isEmpty() ? R.string.search_empty : 0;
+                return search.results.isEmpty() ? R.string.search_empty : null;
         }
         throw new IllegalStateException("Unknown recipe search status");
     }

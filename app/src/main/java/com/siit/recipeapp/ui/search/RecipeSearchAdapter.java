@@ -49,21 +49,6 @@ public final class RecipeSearchAdapter extends ListAdapter<RecipeSearchResult, R
             Consumer<Recipe> openRecipe,
             RequestManager images,
             @Nullable ReportService reports,
-            @Nullable String ownerId
-    ) {
-        this(
-                openRecipe,
-                images,
-                reports,
-                ownerId,
-                true
-        );
-    }
-
-    public RecipeSearchAdapter(
-            Consumer<Recipe> openRecipe,
-            RequestManager images,
-            @Nullable ReportService reports,
             @Nullable String ownerId,
             boolean showDescription
     ) {
@@ -136,9 +121,7 @@ public final class RecipeSearchAdapter extends ListAdapter<RecipeSearchResult, R
                 && url.startsWith("https://")
                 ? url : null;
 
-        holder.photoSlot.setVisibility(
-                holder.photoUrl == null ? View.GONE : View.VISIBLE
-        );
+        holder.photo.setVisibility(holder.photoUrl == null ? View.GONE : View.INVISIBLE);
 
         holder.rating.setVisibility(
                 ownerId == null ? View.GONE : View.INVISIBLE
@@ -352,13 +335,10 @@ public final class RecipeSearchAdapter extends ListAdapter<RecipeSearchResult, R
                     @Override
                     public void onRatingsChanged(double average, int count, int ownStars) {
                         if (holder.binding == binding) {
-                            Context context = holder.itemView.getContext();
-
                             if (count == 0) {
                                 holder.rating.setText(R.string.recipe_rating_empty);
-
                             } else {
-                                holder.rating.setText(context.getString(
+                                holder.rating.setText(holder.itemView.getContext().getString(
                                         R.string.home_recipe_rating,
                                         average,
                                         count
@@ -403,7 +383,6 @@ public final class RecipeSearchAdapter extends ListAdapter<RecipeSearchResult, R
         private final TextView availability;
         private final TextView time;
         private final TextView servings;
-        private final View photoSlot;
         private final ImageView photo;
         private Recipe recipe;
         private String photoUrl;
@@ -421,7 +400,6 @@ public final class RecipeSearchAdapter extends ListAdapter<RecipeSearchResult, R
             availability = row.findViewById(R.id.search_result_availability);
             time = row.findViewById(R.id.tv_home_recipe_time);
             servings = row.findViewById(R.id.tv_home_recipe_servings);
-            photoSlot = row.findViewById(R.id.search_result_photo_slot);
             photo = row.findViewById(R.id.search_result_photo);
         }
     }

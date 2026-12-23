@@ -230,14 +230,9 @@
 
                 </androidx.core.widget.NestedScrollView>
 
-                <ProgressBar
+                <include
                     android:id="@+id/progress_home"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:layout_gravity="center"
-                    android:contentDescription="@string/search_loading"
-                    android:indeterminateTint="@color/app_primary"
-                    android:visibility="gone" />
+                    layout="@layout/view_recipe_loading" />
 
             </FrameLayout>
 
