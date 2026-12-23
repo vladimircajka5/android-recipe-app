@@ -28,6 +28,13 @@
             android:orientation="vertical"
             android:focusableInTouchMode="true">
             <TextView
+                android:id="@+id/recipe_filters_catalog_status"
+                style="@style/AppTextSecondary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityLiveRegion="polite"
+                android:visibility="gone" />
+            <TextView
                 style="@style/AppSubtitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -151,103 +158,11 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
                 android:text="@string/search_exclude_allergens" />
-            <com.google.android.material.checkbox.MaterialCheckBox
-                android:id="@+id/recipe_filter_gluten"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:text="@string/search_allergen_gluten" />
-            <com.google.android.material.checkbox.MaterialCheckBox
-                android:id="@+id/recipe_filter_milk"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:text="@string/search_allergen_milk" />
-            <com.google.android.material.checkbox.MaterialCheckBox
-                android:id="@+id/recipe_filter_eggs"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:text="@string/search_allergen_egg" />
-            <TextView
-                style="@style/AppSubtitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:text="@string/search_ingredients"
-                android:labelFor="@id/recipe_filter_ingredients_source" />
-            <Spinner
-                android:id="@+id/recipe_filter_ingredients_source"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:contentDescription="@string/search_ingredients" />
-            <TextView
-                android:id="@+id/recipe_filter_pantry_summary"
-                style="@style/AppText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:visibility="gone" />
             <LinearLayout
-                android:id="@+id/recipe_filter_manual_ingredients"
+                android:id="@+id/recipe_filter_allergens"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone">
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/recipe_filter_ingredient_query_layout"
-                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:hint="@string/search_find_ingredient">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/recipe_filter_ingredient_query"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:inputType="text"
-                        android:singleLine="true" />
-                </com.google.android.material.textfield.TextInputLayout>
-                <TextView
-                    android:id="@+id/recipe_filter_ingredient_count"
-                    style="@style/AppTextSecondary"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp" />
-                <TextView
-                    android:id="@+id/recipe_filter_ingredient_empty"
-                    style="@style/AppTextSecondary"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="@string/search_no_ingredients"
-                    android:visibility="gone" />
-                <LinearLayout
-                    android:id="@+id/recipe_filter_ingredient_choices"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical" />
-            </LinearLayout>
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/recipe_filter_max_missing_layout"
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                app:helperText="@string/search_max_missing_hint"
-                android:hint="@string/search_max_missing"
-                android:visibility="gone">
-
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/recipe_filter_max_missing"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:inputType="number"
-                    android:singleLine="true"
-                    android:maxLength="3" />
-            </com.google.android.material.textfield.TextInputLayout>
+                android:orientation="vertical" />
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/recipe_filters_apply"
                 style="@style/PrimaryButton"

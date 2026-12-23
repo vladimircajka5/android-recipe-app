@@ -2,20 +2,16 @@ package com.siit.recipeapp.ui.search;
 
 import android.os.Bundle;
 
-import com.siit.recipeapp.R;
-import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData;
-import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData.Amount;
-import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData.Recipe;
+import com.siit.recipeapp.data.model.recipe.Recipe;
+import com.siit.recipeapp.data.model.recipe.RecipeIngredient;
+import com.siit.recipeapp.data.model.recipe.RecipeStep;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 final class RecipeSearchFilters {
-    static final int ANY = R.string.search_any;
-    static final int INGREDIENTS_OFF = 0;
-    static final int INGREDIENTS_MANUAL = 1;
-    static final int INGREDIENTS_PANTRY = 2;
-
     static final String DISH = "dish";
     static final String DIET = "diet";
     static final String MEAL = "meal";
@@ -25,75 +21,72 @@ final class RecipeSearchFilters {
     static final String MIN_UNIT = "min_unit";
     static final String MAX_UNIT = "max_unit";
     static final String ALLERGENS = "allergens";
-    static final String INGREDIENT_SOURCE = "ingredient_source";
-    static final String MANUAL_IDS = "manual_ids";
-    static final String MAX_MISSING = "max_missing";
 
-    private final Bundle values;
+    private final String dish;
+    private final String diet;
+    private final String meal;
+    private final String method;
+    private final int minMinutes;
+    private final int maxMinutes;
+    private final Set<String> excludedAllergens;
 
     RecipeSearchFilters(Bundle values) {
-        this.values = values;
+        dish = values.getString(DISH);
+        diet = values.getString(DIET);
+        meal = values.getString(MEAL);
+        method = values.getString(METHOD);
+        minMinutes = minutes(values, MIN_TIME, MIN_UNIT, 0);
+        maxMinutes = minutes(values, MAX_TIME, MAX_UNIT, Integer.MAX_VALUE);
+        ArrayList<String> excluded = values.getStringArrayList(ALLERGENS);
+        excludedAllergens = excluded == null ? Set.of() : Set.copyOf(excluded);
+    }
+
+    boolean isActive() {
+        return dish != null || diet != null || meal != null || method != null
+                || minMinutes > 0 || maxMinutes < Integer.MAX_VALUE || !excludedAllergens.isEmpty();
     }
 
     boolean matches(Recipe recipe) {
-        return matchesChoice(DISH, recipe.dish)
-                && matchesChoice(DIET, recipe.diet)
-                && matchesChoice(MEAL, recipe.meal)
-                && matchesChoice(METHOD, recipe.method)
-                && recipe.minutes >= minutes(MIN_TIME, MIN_UNIT, 0)
-                && recipe.minutes <= minutes(MAX_TIME, MAX_UNIT, Integer.MAX_VALUE)
-                && !containsExcludedAllergen(recipe);
+        int duration = recipe.getPreparationMinutes();
+        return (dish == null || (recipe.getDishType() != null && dish.equals(recipe.getDishType().getId())))
+                && (diet == null || (recipe.getDietType() != null && diet.equals(recipe.getDietType().getId())))
+                && (meal == null || (recipe.getMealType() != null && meal.equals(recipe.getMealType().getId())))
+                && duration >= minMinutes && duration <= maxMinutes
+                && matchesMethod(recipe) && matchesAllergens(recipe);
     }
 
-    boolean usesIngredients() {
-        return values.getInt(INGREDIENT_SOURCE) != INGREDIENTS_OFF;
-    }
-
-    int maxMissing() {
-        return values.getInt(MAX_MISSING);
-    }
-
-    List<String> missingIngredients(Recipe recipe) {
-        List<String> missing = new ArrayList<>();
-        if (!usesIngredients()) return missing;
-
-        List<String> available = values.getStringArrayList(MANUAL_IDS);
-        if (values.getInt(INGREDIENT_SOURCE) == INGREDIENTS_PANTRY) {
-            available = new ArrayList<>(RecipeSearchPreviewData.pantryIngredientIds());
+    private boolean matchesMethod(Recipe recipe) {
+        if (method == null) {
+            return true;
         }
-        for (Amount amount : recipe.ingredients) {
-            if (available == null || !available.contains(amount.ingredientId)) {
-                missing.add(RecipeSearchPreviewData.ingredientName(amount.ingredientId));
+        for (RecipeStep step : recipe.getSteps()) {
+            if (step.getPreparationType() != null && method.equals(step.getPreparationType().name())) {
+                return true;
             }
-        }
-        return missing;
-    }
-
-    boolean hasAdvancedFilters() {
-        List<Integer> excluded = values.getIntegerArrayList(ALLERGENS);
-        return values.getInt(DISH, ANY) != ANY || values.getInt(DIET, ANY) != ANY
-                || values.getInt(MEAL, ANY) != ANY || values.getInt(METHOD, ANY) != ANY
-                || values.containsKey(MIN_TIME) || values.containsKey(MAX_TIME)
-                || (excluded != null && !excluded.isEmpty()) || usesIngredients();
-    }
-
-    private boolean matchesChoice(String key, int choice) {
-        int selected = values.getInt(key, ANY);
-        return selected == ANY || selected == choice;
-    }
-
-    private boolean containsExcludedAllergen(Recipe recipe) {
-        List<Integer> excluded = values.getIntegerArrayList(ALLERGENS);
-        if (excluded == null) return false;
-        for (int allergen : recipe.allergens) {
-            if (excluded.contains(allergen)) return true;
         }
         return false;
     }
 
-    private int minutes(String time, String unit, int fallback) {
-        return values.containsKey(time)
-                ? toMinutes(values.getInt(time), values.getInt(unit)) : fallback;
+    private boolean matchesAllergens(Recipe recipe) {
+        if (excludedAllergens.isEmpty()) {
+            return true;
+        }
+        List<RecipeIngredient> ingredients = recipe.getIngredients();
+        if (ingredients.isEmpty()) {
+            return false;
+        }
+        for (RecipeIngredient ingredient : ingredients) {
+            List<String> ids = ingredient.getIngredient().getAllergenIds();
+            if (ids == null || !Collections.disjoint(excludedAllergens, ids)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static int minutes(Bundle values, String time, String unit, int fallback) {
+        String text = values.getString(time);
+        return text == null || text.isEmpty() ? fallback : toMinutes(Integer.parseInt(text), values.getInt(unit));
     }
 
     static int toMinutes(int value, int unit) {
