@@ -133,7 +133,7 @@ public final class SupabaseRecipePhotos {
         return token;
     }
 
-    private String photoFolder(String ownerId, String recipeId, boolean stepPhoto) {
+    private static String photoFolder(String ownerId, String recipeId, boolean stepPhoto) {
         if (ownerId == null || !ownerId.matches("[A-Za-z0-9_-]+")
                 || recipeId == null || !recipeId.matches("[A-Za-z0-9_-]+")) {
             throw new IllegalArgumentException("Invalid photo path.");
@@ -145,12 +145,21 @@ public final class SupabaseRecipePhotos {
         return BuildConfig.SUPABASE_URL + OBJECTS + BUCKET + "/" + Uri.encode(path, "/");
     }
 
-    private String publicUrl(String path) {
+    private static String publicUrl(String path) {
         return BuildConfig.SUPABASE_URL + OBJECTS + "public/" + BUCKET + "/"
                 + Uri.encode(path, "/");
     }
 
-    private String ownedPhotoPath(String url, String ownerId, String recipeId) {
+    public static boolean isOwnedPhoto(String url, String ownerId, String recipeId) {
+        try {
+            ownedPhotoPath(url, ownerId, recipeId);
+            return true;
+        } catch (IllegalArgumentException error) {
+            return false;
+        }
+    }
+
+    private static String ownedPhotoPath(String url, String ownerId, String recipeId) {
         if (url != null) {
             for (boolean stepPhoto : new boolean[]{false, true}) {
                 String folder = photoFolder(ownerId, recipeId, stepPhoto);
