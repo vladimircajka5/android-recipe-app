@@ -12,18 +12,14 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.ImageView;
-import android.widget.RatingBar;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 
 import com.bumptech.glide.Glide;
 import com.google.android.material.appbar.MaterialToolbar;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.siit.recipeapp.MainActivity;
 import com.siit.recipeapp.R;
@@ -34,10 +30,8 @@ import com.siit.recipeapp.data.model.report.ReportTarget;
 import com.siit.recipeapp.data.model.recipe.Recipe;
 import com.siit.recipeapp.data.model.recipe.RecipeIngredient;
 import com.siit.recipeapp.data.model.recipe.RecipeStep;
-import com.siit.recipeapp.data.remote.UserDataSession;
 import com.siit.recipeapp.data.repository.AppRepositories;
 import com.siit.recipeapp.data.repository.firebase.FirebaseRecipeCatalogRepository;
-import com.siit.recipeapp.data.repository.firebase.FirebaseRatingRepository;
 import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData;
 import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData.Amount;
 import com.siit.recipeapp.ui.report.ReportFormFragment;
@@ -52,7 +46,6 @@ import java.util.List;
 import java.util.Set;
 
 public class RecipeDetailFragment extends Fragment {
-    private static final String RATING_LOG_TAG = "RecipeRatings";
     private static final String ARG_PREVIEW_ID = "preview_recipe_id";
     private static final String ARG_SAVED_ID = "saved_recipe_id";
     private static final String ARG_PUBLIC_ID = "public_recipe_id";
@@ -62,9 +55,7 @@ public class RecipeDetailFragment extends Fragment {
     private int publicModerationNotice;
     private Runnable stopModerationListener;
     private Runnable stopPhotoModeration;
-    private ListenerRegistration ratingListener;
-    private int ownStars;
-    private AlertDialog ratingConfirmation;
+    private RecipeRatings ratings;
     private RecipeDiscussion discussion;
 
     public RecipeDetailFragment() {
@@ -406,112 +397,11 @@ public class RecipeDetailFragment extends Fragment {
     }
 
     private void setupFeedback(View root, String recipeId) {
-        setupRatings(root, recipeId);
+        ratings = new RecipeRatings(this, root, recipeId);
+        ratings.start();
         root.findViewById(R.id.recipe_add_comment).setEnabled(true);
         discussion = new RecipeDiscussion(this, root, recipeId);
         discussion.start();
-    }
-
-    private void setupRatings(View root, String recipeId) {
-        TextView summary = text(root, R.id.recipe_rating_summary);
-        RatingBar stars = root.findViewById(R.id.recipe_rating_stars);
-        MainActivity activity = (MainActivity) requireActivity();
-        String ownerId = UserDataSession.currentOwnerId(requireContext());
-        FirebaseRatingRepository repository = ownerId == null ? null
-                : new FirebaseRatingRepository(recipeId, ownerId);
-
-        ownStars = 0;
-        stars.setSaveEnabled(false);
-        stars.setEnabled(true);
-        stars.setOnRatingBarChangeListener((bar, rating, fromUser) -> {
-            if (!fromUser) {
-                return;
-            }
-            if (!activity.requireVerifiedSession() || repository == null || rating < 1) {
-                bar.setRating(ownStars);
-                return;
-            }
-            if (rating == ownStars) {
-                return;
-            }
-            bar.setRating(ownStars);
-            confirmRating(root, bar, repository, (int) rating);
-        });
-
-        if (repository == null) {
-            summary.setText(R.string.recipe_rating_sign_in);
-        } else {
-            summary.setText(R.string.recipe_rating_loading);
-            observeRatings(root, stars, repository);
-        }
-    }
-
-    private void observeRatings(View root, RatingBar stars, FirebaseRatingRepository repository) {
-        TextView summary = text(root, R.id.recipe_rating_summary);
-        ratingListener = repository.observe(new FirebaseRatingRepository.Observer() {
-            @Override
-            public void onRatingsChanged(double average, int count, int savedStars) {
-                if (getView() != root) {
-                    return;
-                }
-                ownStars = savedStars;
-                if (stars.isEnabled()) {
-                    stars.setRating(savedStars);
-                }
-                summary.setText(count == 0 ? getString(R.string.recipe_rating_empty)
-                        : getResources().getQuantityString(R.plurals.recipe_rating_summary, count, average, count));
-            }
-
-            @Override
-            public void onError() {
-                if (getView() != root) {
-                    return;
-                }
-                ratingListener = null;
-                summary.setText(R.string.recipe_rating_load_failed);
-            }
-        });
-    }
-
-    private void confirmRating(View root, RatingBar stars, FirebaseRatingRepository repository, int rating) {
-        if (ratingConfirmation != null) {
-            return;
-        }
-
-        ratingConfirmation = new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.recipe_rating_confirm_title)
-                .setMessage(getResources().getQuantityString(R.plurals.recipe_rating_confirm_message, rating, rating))
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.recipe_rating_confirm_save, (dialog, which) -> {
-                    if (getView() != root) {
-                        return;
-                    }
-                    stars.setRating(rating);
-                    saveRating(root, stars, repository, rating);
-                })
-                .create();
-        ratingConfirmation.setOnDismissListener(dialog -> ratingConfirmation = null);
-        ratingConfirmation.show();
-    }
-
-    private void saveRating(View root, RatingBar stars, FirebaseRatingRepository repository, int rating) {
-        stars.setEnabled(false);
-        repository.save(rating).addOnCompleteListener(task -> {
-            if (getView() != root) {
-                return;
-            }
-            if (task.isSuccessful()) {
-                ownStars = rating;
-                if (ratingListener == null) {
-                    observeRatings(root, stars, repository);
-                }
-            } else {
-                Log.w(RATING_LOG_TAG, "Could not save recipe rating", task.getException());
-                Toast.makeText(requireContext(), R.string.recipe_rating_save_failed, Toast.LENGTH_SHORT).show();
-            }
-            stars.setRating(ownStars);
-            stars.setEnabled(true);
-        });
     }
 
     private void setupRecipeMenu(MaterialToolbar toolbar, String recipeId) {
@@ -582,13 +472,9 @@ public class RecipeDetailFragment extends Fragment {
             discussion.stop();
             discussion = null;
         }
-        if (ratingConfirmation != null) {
-            ratingConfirmation.dismiss();
-            ratingConfirmation = null;
-        }
-        if (ratingListener != null) {
-            ratingListener.remove();
-            ratingListener = null;
+        if (ratings != null) {
+            ratings.stop();
+            ratings = null;
         }
     }
 
