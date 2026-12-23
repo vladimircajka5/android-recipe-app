@@ -9,18 +9,34 @@ import androidx.core.content.ContextCompat;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.Observer;
 import androidx.lifecycle.SavedStateHandle;
 
+import com.google.firebase.FirebaseApp;
+import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.ListenerRegistration;
+import com.siit.recipeapp.data.local.RecipeDatabase;
+import com.siit.recipeapp.data.model.ingredient.Product;
+import com.siit.recipeapp.data.model.pantry.PantryItem;
 import com.siit.recipeapp.data.model.recipe.Recipe;
+import com.siit.recipeapp.data.remote.UserDataSession;
 import com.siit.recipeapp.data.repository.firebase.FirebaseRecipeCatalogRepository;
+import com.siit.recipeapp.data.repository.room.RoomPantryRepository;
+import com.siit.recipeapp.data.repository.room.RoomProductRepository;
+import com.siit.recipeapp.domain.service.RecipeIngredientAvailability;
+import com.siit.recipeapp.domain.service.RecipeIngredientAvailability.MissingIngredient;
 import com.siit.recipeapp.domain.service.ReportService;
 import com.siit.recipeapp.ui.report.ReportUi;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
@@ -29,9 +45,11 @@ import java.util.concurrent.Executors;
 public final class RecipeSearchViewModel extends AndroidViewModel {
     private static final String TAG = "RecipeSearch";
     private static final String FILTERS = "filters";
-    private static final Comparator<Recipe> TITLE_ORDER =
-            Comparator.comparing(Recipe::getTitle, String.CASE_INSENSITIVE_ORDER)
-                    .thenComparing(Recipe::getId);
+    private static final String INGREDIENT_FILTER = "ingredient_filter";
+    private static final Comparator<RecipeSearchResult> RESULT_ORDER =
+            Comparator.comparingInt(RecipeSearchResult::missingCount)
+                    .thenComparing(result -> result.recipe.getTitle(), String.CASE_INSENSITIVE_ORDER)
+                    .thenComparing(result -> result.recipe.getId());
 
     enum Status {
         LOADING, READY, CACHED, NO_CACHE, ERROR, NOT_CONFIGURED
@@ -39,11 +57,11 @@ public final class RecipeSearchViewModel extends AndroidViewModel {
 
     static final class State {
         final Status status;
-        final List<Recipe> recipes;
+        final List<RecipeSearchResult> results;
 
-        State(Status status, List<Recipe> recipes) {
+        State(Status status, List<RecipeSearchResult> results) {
             this.status = status;
-            this.recipes = recipes;
+            this.results = results;
         }
     }
 
@@ -64,14 +82,30 @@ public final class RecipeSearchViewModel extends AndroidViewModel {
 
     private final SavedStateHandle savedState;
     private RecipeSearchFilters filters;
+    private RecipeSearchIngredientFilter ingredientFilter;
+
+    private final FirebaseAuth auth;
+    private final FirebaseAuth.AuthStateListener authListener = firebase -> refreshPantry();
+    private LiveData<List<PantryItem>> pantrySource;
+    private LiveData<List<Product>> productSource;
+    private final Observer<List<PantryItem>> pantryObserver = this::onPantryChanged;
+    private final Observer<List<Product>> productObserver = this::onProductsChanged;
+    private List<PantryItem> pantry;
+    private Map<String, Product> products;
 
     public RecipeSearchViewModel(@NonNull Application application, @NonNull SavedStateHandle savedState) {
         super(application);
         this.savedState = savedState;
         filters = new RecipeSearchFilters(filterValues());
+        ingredientFilter = new RecipeSearchIngredientFilter(ingredientFilterValues());
         mainExecutor = ContextCompat.getMainExecutor(application);
         repository = FirebaseRecipeCatalogRepository.createIfConfigured(application);
         reports = ReportUi.serviceIfConfigured(application);
+        auth = FirebaseApp.getApps(application).isEmpty() ? null : FirebaseAuth.getInstance();
+        if (auth != null) {
+            auth.addAuthStateListener(authListener);
+        }
+        refreshPantry();
         reload();
     }
 
@@ -99,7 +133,107 @@ public final class RecipeSearchViewModel extends AndroidViewModel {
     void applyFilters(Bundle values) {
         savedState.set(FILTERS, new Bundle(values));
         filters = new RecipeSearchFilters(values);
+        if (values.isEmpty()) {
+            applyIngredientFilter(new Bundle());
+        } else {
+            matchRecipes();
+        }
+    }
+
+    Bundle ingredientFilterValues() {
+        Bundle values = savedState.get(INGREDIENT_FILTER);
+        return values == null ? new Bundle() : new Bundle(values);
+    }
+
+    void applyIngredientFilter(Bundle values) {
+        String previousOwner = ingredientFilter.ownerId;
+        saveIngredientFilter(values);
+        if (!Objects.equals(previousOwner, ingredientFilter.ownerId)) {
+            stopPantryObservation();
+        }
+        if (ingredientFilter.usesPantry()) {
+            refreshPantry();
+        } else {
+            matchRecipes();
+        }
+    }
+
+    boolean hasIngredientFilter() {
+        return ingredientFilter.enabled;
+    }
+
+    private void saveIngredientFilter(Bundle values) {
+        ingredientFilter = new RecipeSearchIngredientFilter(values);
+        savedState.set(INGREDIENT_FILTER, new Bundle(values));
+    }
+
+    void refreshPantry() {
+        if (!ingredientFilter.usesPantry()) {
+            return;
+        }
+        String owner = UserDataSession.currentOwnerId(getApplication());
+        if (!Objects.equals(owner, ingredientFilter.ownerId)) {
+            stopPantryObservation();
+            saveIngredientFilter(new Bundle());
+        } else if (pantrySource == null) {
+            startPantryObservation();
+        }
+        prunePantrySelection();
         matchRecipes();
+    }
+
+    private void startPantryObservation() {
+        RecipeDatabase database = RecipeDatabase.getInstance(getApplication());
+        pantrySource = new RoomPantryRepository(database, getApplication()).observeItems();
+        productSource = new RoomProductRepository(database).observeProducts();
+        pantrySource.observeForever(pantryObserver);
+        productSource.observeForever(productObserver);
+    }
+
+    private void onPantryChanged(List<PantryItem> items) {
+        pantry = items;
+        prunePantrySelection();
+        matchRecipes();
+    }
+
+    private void onProductsChanged(List<Product> values) {
+        Map<String, Product> byId = new HashMap<>();
+        for (Product product : values) {
+            byId.put(product.getId(), product);
+        }
+        products = byId;
+        matchRecipes();
+    }
+
+    private void prunePantrySelection() {
+        if (pantry == null || ingredientFilter.selectedIds.isEmpty()) {
+            return;
+        }
+        LocalDate today = LocalDate.now();
+        Set<String> selected = new HashSet<>();
+        for (PantryItem item : pantry) {
+            if (ingredientFilter.selectedIds.contains(item.getId())
+                    && !RecipeIngredientAvailability.isExpired(item, today)) {
+                selected.add(item.getId());
+            }
+        }
+        if (!selected.equals(ingredientFilter.selectedIds)) {
+            saveIngredientFilter(RecipeSearchIngredientFilter.values(
+                    ingredientFilter.ownerId, selected, ingredientFilter.maxMissing));
+        }
+    }
+
+    private void stopPantryObservation() {
+        if (pantrySource != null) {
+            pantrySource.removeObserver(pantryObserver);
+            pantrySource = null;
+        }
+        if (productSource != null) {
+            productSource.removeObserver(productObserver);
+            productSource = null;
+        }
+        pantry = null;
+        products = null;
     }
 
     void reload() {
@@ -143,6 +277,14 @@ public final class RecipeSearchViewModel extends AndroidViewModel {
         }
 
         int version = ++matchVersion;
+        RecipeSearchIngredientFilter selection = ingredientFilter;
+        if (selection.usesPantry() && (pantry == null || products == null)) {
+            state.setValue(new State(Status.LOADING, List.of()));
+            return;
+        }
+        List<PantryItem> currentPantry = pantry;
+        Map<String, Product> currentProducts = products;
+        LocalDate today = LocalDate.now();
         List<Recipe> recipes = catalog;
         Set<String> hidden = removedIds;
         String needle = query;
@@ -152,15 +294,30 @@ public final class RecipeSearchViewModel extends AndroidViewModel {
                 : Status.READY;
 
         matcher.execute(() -> {
-            List<Recipe> matches = new ArrayList<>();
+            RecipeIngredientAvailability availability = null;
+            if (selection.usesPantry()) {
+                availability = RecipeIngredientAvailability.pantry(currentPantry, currentProducts,
+                        selection.selectedIds, today);
+            } else if (selection.enabled) {
+                availability = RecipeIngredientAvailability.manual(selection.selectedIds);
+            }
+            List<RecipeSearchResult> matches = new ArrayList<>();
             for (Recipe recipe : recipes) {
-                if (!hidden.contains(recipe.getId())
-                        && recipe.getTitle().toLowerCase(Locale.ROOT).contains(needle)
-                        && currentFilters.matches(recipe)) {
-                    matches.add(recipe);
+                if (hidden.contains(recipe.getId())
+                        || !recipe.getTitle().toLowerCase(Locale.ROOT).contains(needle)
+                        || !currentFilters.matches(recipe)) {
+                    continue;
+                }
+                if (availability == null) {
+                    matches.add(new RecipeSearchResult(recipe, null));
+                    continue;
+                }
+                List<MissingIngredient> missing = availability.findMissing(recipe.getIngredients());
+                if (missing != null && missing.size() <= selection.maxMissing) {
+                    matches.add(new RecipeSearchResult(recipe, missing));
                 }
             }
-            matches.sort(TITLE_ORDER);
+            matches.sort(RESULT_ORDER);
             mainExecutor.execute(() -> {
                 if (matchVersion == version) {
                     state.setValue(new State(status, List.copyOf(matches)));
@@ -194,6 +351,10 @@ public final class RecipeSearchViewModel extends AndroidViewModel {
 
     @Override
     protected void onCleared() {
+        if (auth != null) {
+            auth.removeAuthStateListener(authListener);
+        }
+        stopPantryObservation();
         stopLoading();
         matcher.shutdownNow();
     }

@@ -24,8 +24,27 @@ import com.siit.recipeapp.ui.recipe.RecipeDetailFragment;
 import com.siit.recipeapp.ui.report.ReportUi;
 
 public final class RecipeSearchFragment extends Fragment {
+    private static final String START_IN_PANTRY = "start_in_pantry";
+    private static final String OPENED_PICKER = "opened_picker";
+    private RecipeSearchViewModel viewModel;
+    private boolean openedPicker;
+
     public RecipeSearchFragment() {
         super(R.layout.fragment_recipe_search);
+    }
+
+    public static RecipeSearchFragment newPantrySearch() {
+        RecipeSearchFragment fragment = new RecipeSearchFragment();
+        Bundle args = new Bundle();
+        args.putBoolean(START_IN_PANTRY, true);
+        fragment.setArguments(args);
+        return fragment;
+    }
+
+    @Override
+    public void onCreate(@Nullable Bundle state) {
+        super.onCreate(state);
+        openedPicker = state != null && state.getBoolean(OPENED_PICKER);
     }
 
     @Override
@@ -33,7 +52,7 @@ public final class RecipeSearchFragment extends Fragment {
         MaterialToolbar toolbar = root.findViewById(R.id.recipe_search_toolbar);
         toolbar.setNavigationOnClickListener(view -> getParentFragmentManager().popBackStack());
 
-        RecipeSearchViewModel viewModel = new ViewModelProvider(this).get(RecipeSearchViewModel.class);
+        viewModel = new ViewModelProvider(this).get(RecipeSearchViewModel.class);
         RecipeSearchAdapter adapter = new RecipeSearchAdapter(recipe -> open(
                 RecipeDetailFragment.newPublicRecipe(recipe.getId())), Glide.with(this),
                 ReportUi.serviceIfConfigured(requireContext()), UserDataSession.currentOwnerId(requireContext()));
@@ -58,23 +77,54 @@ public final class RecipeSearchFragment extends Fragment {
         });
 
         MaterialButton filters = root.findViewById(R.id.recipe_search_filters);
-        updateFiltersLabel(filters, viewModel);
+        MaterialButton ingredients = root.findViewById(R.id.recipe_search_ingredients);
+        updateFilterLabels(filters, ingredients);
+        ingredients.setOnClickListener(view -> openIngredients(false));
+        getParentFragmentManager().setFragmentResultListener(RecipeSearchIngredientFilter.RESULT,
+                getViewLifecycleOwner(), (key, values) -> {
+                    viewModel.applyIngredientFilter(values);
+                    updateFilterLabels(filters, ingredients);
+                });
         filters.setOnClickListener(view -> open(RecipeSearchFiltersFragment.newInstance(viewModel.filterValues())));
         getParentFragmentManager().setFragmentResultListener(RecipeSearchFiltersFragment.RESULT,
                 getViewLifecycleOwner(), (key, values) -> {
                     viewModel.applyFilters(values);
-                    updateFiltersLabel(filters, viewModel);
+                    updateFilterLabels(filters, ingredients);
                 });
         root.findViewById(R.id.recipe_search_retry).setOnClickListener(view -> viewModel.reload());
-        viewModel.state().observe(getViewLifecycleOwner(), search -> render(root, adapter, search));
+        viewModel.state().observe(getViewLifecycleOwner(), search -> {
+            updateFilterLabels(filters, ingredients);
+            render(root, adapter, search);
+        });
     }
 
-    private static void updateFiltersLabel(MaterialButton button, RecipeSearchViewModel viewModel) {
-        button.setText(viewModel.hasFilters() ? R.string.search_filters_active : R.string.search_filters);
+    @Override
+    public void onResume() {
+        super.onResume();
+        viewModel.refreshPantry();
+        if (!openedPicker && getArguments() != null && getArguments().getBoolean(START_IN_PANTRY)) {
+            openedPicker = true;
+            openIngredients(true);
+        }
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putBoolean(OPENED_PICKER, openedPicker);
+    }
+
+    private void openIngredients(boolean pantry) {
+        open(RecipeSearchIngredientsFragment.newInstance(viewModel.ingredientFilterValues(), pantry));
+    }
+
+    private void updateFilterLabels(MaterialButton filters, MaterialButton ingredients) {
+        filters.setText(viewModel.hasFilters() ? R.string.search_filters_active : R.string.search_filters);
+        ingredients.setText(viewModel.hasIngredientFilter() ? R.string.search_ingredients_active : R.string.search_ingredients);
     }
 
     private void render(View root, RecipeSearchAdapter adapter, RecipeSearchViewModel.State search) {
-        adapter.submitList(search.recipes);
+        adapter.submitList(search.results);
         TextView status = root.findViewById(R.id.recipe_search_status);
         @StringRes int message = statusMessage(search);
         status.setVisibility(message == 0 ? View.GONE : View.VISIBLE);
@@ -97,10 +147,10 @@ public final class RecipeSearchFragment extends Fragment {
             case NO_CACHE:
                 return R.string.search_no_cached_recipes;
             case CACHED:
-                return search.recipes.isEmpty()
+                return search.results.isEmpty()
                         ? R.string.search_cached_no_matches : R.string.search_cached_status;
             case READY:
-                return search.recipes.isEmpty() ? R.string.search_empty : 0;
+                return search.results.isEmpty() ? R.string.search_empty : 0;
         }
         throw new IllegalStateException("Unknown recipe search status");
     }

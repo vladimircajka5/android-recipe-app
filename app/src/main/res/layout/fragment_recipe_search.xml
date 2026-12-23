@@ -31,14 +31,31 @@
             android:singleLine="true" />
     </com.google.android.material.textfield.TextInputLayout>
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/recipe_search_filters"
-        style="@style/SecondaryButton"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="20dp"
         android:layout_marginTop="8dp"
-        android:text="@string/search_filters" />
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/recipe_search_filters"
+            style="@style/SecondaryButton"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:text="@string/search_filters" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/recipe_search_ingredients"
+            style="@style/SecondaryButton"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:text="@string/search_ingredients" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/recipe_search_status"
