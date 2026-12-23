@@ -41,6 +41,11 @@ public final class CatalogService {
         repository.getDietTypes(createCallback(onSuccess, onError));
     }
 
+    public void getAllergens(Consumer<List<Allergen>> onSuccess,
+                             Consumer<Exception> onError) {
+        repository.getAllergens(createCallback(onSuccess, onError));
+    }
+
     public void saveIngredientCategory(
             String id,
             String name,

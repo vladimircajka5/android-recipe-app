@@ -1,5 +1,6 @@
 package com.siit.recipeapp.data.local;
 
+import com.siit.recipeapp.data.local.entity.IngredientEntity;
 import com.siit.recipeapp.data.model.ingredient.Ingredient;
 import com.siit.recipeapp.data.model.pantry.PantryItem;
 import com.siit.recipeapp.data.model.shopping.ShoppingList;
@@ -12,11 +13,18 @@ public final class LocalDataSeeder {
     private LocalDataSeeder() {}
 
     public static void seedIngredients(RecipeDatabase database) {
-        if (database.catalogDao().getIngredients().isEmpty()) {
+        database.runInTransaction(() -> {
             for (Ingredient ingredient : IngredientPreviewCatalog.INGREDIENTS) {
-                database.catalogDao().upsertIngredient(EntityMapper.ingredient(ingredient));
+                IngredientEntity existing = database.catalogDao().findIngredient(ingredient.getId());
+
+                if (existing == null) {
+                    database.catalogDao().upsertIngredient(EntityMapper.ingredient(ingredient));
+                } else if (existing.allergenIds == null && ingredient.getAllergenIds() != null) {
+                    existing.allergenIds = ingredient.getAllergenIds();
+                    database.catalogDao().upsertIngredient(existing);
+                }
             }
-        }
+        });
     }
 
     public static void seed(RecipeDatabase database) {
