@@ -7,7 +7,9 @@
     <string name="recipe_editor_step_type">Preparation Type</string>
     <string name="recipe_editor_step_duration">Duration (minutes)</string>
     <string name="recipe_editor_step_optional_duration">Duration (optional)</string>
-    <string name="recipe_editor_step_photos">Photo URLs (one per line)</string>
+    <string name="recipe_editor_step_photos">Photos</string>
+    <string name="recipe_editor_step_add_photos">Add Photos</string>
+    <string name="recipe_editor_step_remove_photo">Remove</string>
     <string name="recipe_editor_step_remove">Remove Step</string>
     <string name="recipe_editor_step_move_up">Move Up</string>
     <string name="recipe_editor_step_move_down">Move Down</string>

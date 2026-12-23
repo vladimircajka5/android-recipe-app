@@ -100,7 +100,7 @@ public final class RecipeValidator {
             return "Invalid recipe ingredients.";
         }
 
-        if (!areStepsValid(recipe.getSteps())) {
+        if (!areStepsValid(recipe.getSteps(), draft)) {
             return "Invalid preparation steps.";
         }
 
@@ -163,6 +163,10 @@ public final class RecipeValidator {
     // ===== Validacija koraka =====
 
     public static boolean areStepsValid(List<RecipeStep> steps) {
+        return areStepsValid(steps, false);
+    }
+
+    private static boolean areStepsValid(List<RecipeStep> steps, boolean draft) {
 
         if (steps == null || steps.isEmpty()) {
             return false;
@@ -172,7 +176,7 @@ public final class RecipeValidator {
 
             RecipeStep step = steps.get(i);
 
-            if (!isStepValid(step)) {
+            if (!isStepValid(step, draft)) {
                 return false;
             }
 
@@ -186,6 +190,10 @@ public final class RecipeValidator {
     }
 
     public static boolean isStepValid(RecipeStep step) {
+        return isStepValid(step, false);
+    }
+
+    private static boolean isStepValid(RecipeStep step, boolean draft) {
 
         if (step == null || step.getPreparationType() == null) {
             return false;
@@ -197,7 +205,7 @@ public final class RecipeValidator {
 
         if (!arePhotosValid(
                 step.getPhotos(),
-                MediaPurpose.RECIPE_STEP_PHOTO)) {
+                MediaPurpose.RECIPE_STEP_PHOTO, draft)) {
             return false;
         }
 

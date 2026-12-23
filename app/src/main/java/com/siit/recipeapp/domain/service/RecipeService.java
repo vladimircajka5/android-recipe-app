@@ -9,6 +9,7 @@ import com.siit.recipeapp.data.model.catalog.Allergen;
 import com.siit.recipeapp.data.model.media.MediaAsset;
 import com.siit.recipeapp.data.model.recipe.Recipe;
 import com.siit.recipeapp.data.model.recipe.RecipeIngredient;
+import com.siit.recipeapp.data.model.recipe.RecipeStep;
 import com.siit.recipeapp.data.repository.RecipeRepository;
 import com.siit.recipeapp.data.repository.supabase.SupabaseRecipePhotos;
 import com.siit.recipeapp.domain.validation.RecipeValidator;
@@ -128,9 +129,14 @@ public class RecipeService {
         List<String> uploaded = new ArrayList<>();
 
         try {
-            uploadGalleryPhoto(recipe.getMainPhoto(), recipe, uploaded);
+            uploadRecipePhoto(recipe.getMainPhoto(), recipe, false, uploaded);
             for (MediaAsset photo : recipe.getAdditionalPhotos()) {
-                uploadGalleryPhoto(photo, recipe, uploaded);
+                uploadRecipePhoto(photo, recipe, false, uploaded);
+            }
+            for (RecipeStep step : recipe.getSteps()) {
+                for (MediaAsset photo : step.getPhotos()) {
+                    uploadRecipePhoto(photo, recipe, true, uploaded);
+                }
             }
 
             error = RecipeValidator.getValidationError(recipe);
@@ -152,12 +158,12 @@ public class RecipeService {
         }
     }
 
-    private void uploadGalleryPhoto(MediaAsset photo, Recipe recipe,
-                                    List<String> uploaded) throws Exception {
+    private void uploadRecipePhoto(MediaAsset photo, Recipe recipe, boolean stepPhoto,
+                                   List<String> uploaded) throws Exception {
         Uri uri = Uri.parse(photo.getUri());
         if (!"content".equals(uri.getScheme())) return;
 
-        String url = uploadPhoto(uri, recipe.getAuthorId(), recipe.getId(), false);
+        String url = uploadPhoto(uri, recipe.getAuthorId(), recipe.getId(), stepPhoto);
         uploaded.add(url);
         photo.setUri(url);
     }

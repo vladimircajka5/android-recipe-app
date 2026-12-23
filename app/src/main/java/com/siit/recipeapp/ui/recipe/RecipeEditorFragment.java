@@ -13,6 +13,7 @@ import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ImageView;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -24,6 +25,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
+import com.bumptech.glide.Glide;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputLayout;
@@ -88,6 +90,8 @@ public class RecipeEditorFragment extends Fragment {
     private boolean saving;
     private Bundle pendingState;
     private final ArrayList<Uri> pendingGalleryPhotos = new ArrayList<>();
+    private final ArrayList<Uri> pendingStepPhotos = new ArrayList<>();
+    private String stepPhotoTarget;
 
 
     // Veze
@@ -100,6 +104,9 @@ public class RecipeEditorFragment extends Fragment {
     private final ActivityResultLauncher<PickVisualMediaRequest> pickGalleryPhotos =
             registerForActivityResult(new ActivityResultContracts.PickMultipleVisualMedia(),
                     this::onGalleryPhotosPicked);
+    private final ActivityResultLauncher<PickVisualMediaRequest> pickStepPhotos =
+            registerForActivityResult(new ActivityResultContracts.PickMultipleVisualMedia(),
+                    this::onStepPhotosPicked);
 
     private EditText etName;
     private EditText etDescription;
@@ -182,6 +189,13 @@ public class RecipeEditorFragment extends Fragment {
                 pendingGalleryPhotos.clear();
                 pendingGalleryPhotos.addAll(restoredPhotos);
             }
+            stepPhotoTarget = savedInstanceState.getString("stepPhotoTarget");
+            ArrayList<Uri> restoredStepPhotos = savedInstanceState.getParcelableArrayList(
+                    "pendingStepPhotos", Uri.class);
+            if (restoredStepPhotos != null) {
+                pendingStepPhotos.clear();
+                pendingStepPhotos.addAll(restoredStepPhotos);
+            }
         }
 
         // ===== Navigacija =====
@@ -200,7 +214,9 @@ public class RecipeEditorFragment extends Fragment {
         btnAddIngredient.setOnClickListener(v -> {
             if (ready && !saving) addIngredient();
         });
-        btnAddStep.setOnClickListener(v -> addStep());
+        btnAddStep.setOnClickListener(v -> {
+            if (ready && !saving) addStep();
+        });
         btnSave.setOnClickListener(v -> {
             if (!ready || saving) return;
             if (original == null) {
@@ -230,6 +246,8 @@ public class RecipeEditorFragment extends Fragment {
         }
         outState.putBundle("form", pendingState);
         outState.putParcelableArrayList("pendingGalleryPhotos", pendingGalleryPhotos);
+        outState.putString("stepPhotoTarget", stepPhotoTarget);
+        outState.putParcelableArrayList("pendingStepPhotos", pendingStepPhotos);
     }
 
     @Override
@@ -330,6 +348,7 @@ public class RecipeEditorFragment extends Fragment {
                     loadCatalogs(view, state);
                     ready = true;
                     applyPendingGalleryPhotos();
+                    applyPendingStepPhotos();
                     content.setVisibility(View.VISIBLE);
                     btnSave.setEnabled(true);
                 });
@@ -368,18 +387,13 @@ public class RecipeEditorFragment extends Fragment {
             EditText titleInput = row.findViewById(R.id.et_recipe_step_title);
             EditText description = row.findViewById(R.id.et_recipe_step_description);
             EditText duration = row.findViewById(R.id.et_recipe_step_duration);
-            EditText photos = row.findViewById(R.id.et_recipe_step_photos);
             Spinner type = row.findViewById(R.id.sp_recipe_step_type);
             titleInput.setText(step.getTitle());
             description.setText(step.getDescription());
             duration.setText(step.getDurationMinutes() == null ? ""
                     : String.valueOf(step.getDurationMinutes()));
-            StringBuilder urls = new StringBuilder();
-            for (MediaAsset photo : step.getPhotos()) {
-                if (urls.length() > 0) urls.append('\n');
-                urls.append(photo.getUri());
-            }
-            photos.setText(urls.toString());
+            stepPhotos(row).photos.addAll(step.getPhotos());
+            renderStepPhotos(row);
             type.setSelection(step.getPreparationType().ordinal());
         }
     }
@@ -718,6 +732,9 @@ public class RecipeEditorFragment extends Fragment {
 
         View row = getLayoutInflater().inflate(R.layout.item_recipe_editor_step, llSteps, false);
         row.setSaveFromParentEnabled(false);
+        row.setTag(new StepPhotoState(UUID.randomUUID().toString()));
+        Button btnAddPhotos = row.findViewById(R.id.btn_recipe_step_add_photos);
+        btnAddPhotos.setOnClickListener(v -> openStepPhotoPicker(row));
         Spinner spType = row.findViewById(R.id.sp_recipe_step_type);
         TextInputLayout tilDuration = row.findViewById(R.id.til_recipe_step_duration);
         Button btnUp = row.findViewById(R.id.btn_recipe_step_up);
@@ -744,6 +761,7 @@ public class RecipeEditorFragment extends Fragment {
         btnUp.setOnClickListener(v -> moveStep(row, -1));
         btnDown.setOnClickListener(v -> moveStep(row, 1));
         btnRemove.setOnClickListener(v -> {
+            if (saving) return;
             llSteps.removeView(row);
             updateStepPositions();
         });
@@ -753,6 +771,7 @@ public class RecipeEditorFragment extends Fragment {
     }
 
     private void moveStep(View row, int direction) {
+        if (saving) return;
         int position = llSteps.indexOfChild(row);
         int newPosition = position + direction;
         if (position < 0 || newPosition < 0 || newPosition >= llSteps.getChildCount()) return;
@@ -786,17 +805,96 @@ public class RecipeEditorFragment extends Fragment {
                     duration.isEmpty() ? null : Integer.valueOf(duration),
                     (PreparationType) type.getSelectedItem());
 
-            String photoText = text(row.findViewById(R.id.et_recipe_step_photos));
-            for (String line : photoText.split("\\r?\\n")) {
-                String url = line.trim();
-                if (!url.isEmpty()) {
-                    step.getPhotos().add(new MediaAsset(url, null, LocalDateTime.now(),
-                            MediaType.IMAGE, MediaPurpose.RECIPE_STEP_PHOTO));
-                }
+            for (MediaAsset photo : stepPhotos(row).photos) {
+                step.getPhotos().add(new MediaAsset(photo.getUri(), photo.getCaption(),
+                        photo.getUploadedAt(), MediaType.IMAGE, MediaPurpose.RECIPE_STEP_PHOTO));
             }
             result.add(step);
         }
         return result;
+    }
+
+
+    // ===== Fotografije koraka =====
+
+    private void openStepPhotoPicker(View row) {
+        if (!ready || saving) return;
+        stepPhotoTarget = stepPhotos(row).id;
+        pickStepPhotos.launch(new PickVisualMediaRequest.Builder()
+                .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
+                .build());
+    }
+
+    private void onStepPhotosPicked(List<Uri> uris) {
+        if (!isAdded() || stepPhotoTarget == null) return;
+        if (uris.isEmpty()) {
+            stepPhotoTarget = null;
+            pendingStepPhotos.clear();
+            return;
+        }
+        boolean accessFailed = false;
+        for (Uri uri : uris) {
+            try {
+                requireContext().getContentResolver().takePersistableUriPermission(
+                        uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                pendingStepPhotos.add(uri);
+            } catch (SecurityException error) {
+                accessFailed = true;
+            }
+        }
+        applyPendingStepPhotos();
+        if (accessFailed) {
+            showMessage(getString(R.string.recipe_media_photo_access_error));
+        }
+    }
+
+    private void applyPendingStepPhotos() {
+        if (!ready || stepPhotoTarget == null || pendingStepPhotos.isEmpty()) return;
+        for (int i = 0; i < llSteps.getChildCount(); i++) {
+            View row = llSteps.getChildAt(i);
+            StepPhotoState state = stepPhotos(row);
+            if (!state.id.equals(stepPhotoTarget)) continue;
+            for (Uri uri : pendingStepPhotos) {
+                state.photos.add(new MediaAsset(uri.toString(), null, LocalDateTime.now(),
+                        MediaType.IMAGE, MediaPurpose.RECIPE_STEP_PHOTO));
+            }
+            renderStepPhotos(row);
+            break;
+        }
+        pendingStepPhotos.clear();
+        stepPhotoTarget = null;
+    }
+
+    private void renderStepPhotos(View row) {
+        LinearLayout container = row.findViewById(R.id.ll_recipe_step_photos);
+        container.removeAllViews();
+        List<MediaAsset> photos = stepPhotos(row).photos;
+        for (MediaAsset photo : photos) {
+            View item = getLayoutInflater().inflate(R.layout.item_recipe_step_photo,
+                    container, false);
+            ImageView image = item.findViewById(R.id.iv_recipe_step_photo);
+            Button remove = item.findViewById(R.id.btn_recipe_step_photo_remove);
+            Glide.with(this).load(photo.getUri()).centerCrop().into(image);
+            remove.setOnClickListener(v -> {
+                if (saving) return;
+                photos.remove(photo);
+                renderStepPhotos(row);
+            });
+            container.addView(item);
+        }
+    }
+
+    private StepPhotoState stepPhotos(View row) {
+        return (StepPhotoState) row.getTag();
+    }
+
+    private static final class StepPhotoState {
+        private final String id;
+        private final List<MediaAsset> photos = new ArrayList<>();
+
+        private StepPhotoState(String id) {
+            this.id = id;
+        }
     }
 
 
@@ -926,12 +1024,22 @@ public class RecipeEditorFragment extends Fragment {
             EditText title = row.findViewById(R.id.et_recipe_step_title);
             EditText description = row.findViewById(R.id.et_recipe_step_description);
             EditText duration = row.findViewById(R.id.et_recipe_step_duration);
-            EditText photos = row.findViewById(R.id.et_recipe_step_photos);
             Spinner type = row.findViewById(R.id.sp_recipe_step_type);
             step.putString("title", title.getText().toString());
             step.putString("description", description.getText().toString());
             step.putString("duration", duration.getText().toString());
-            step.putString("photos", photos.getText().toString());
+            StepPhotoState photoState = stepPhotos(row);
+            step.putString("photoId", photoState.id);
+            ArrayList<Bundle> photos = new ArrayList<>();
+            for (MediaAsset photo : photoState.photos) {
+                Bundle value = new Bundle();
+                value.putString("url", photo.getUri());
+                value.putString("caption", photo.getCaption());
+                value.putString("date", photo.getUploadedAt() == null ? null
+                        : photo.getUploadedAt().toString());
+                photos.add(value);
+            }
+            step.putParcelableArrayList("photos", photos);
             step.putInt("type", type.getSelectedItemPosition());
             steps.add(step);
         }
@@ -960,12 +1068,23 @@ public class RecipeEditorFragment extends Fragment {
             EditText title = row.findViewById(R.id.et_recipe_step_title);
             EditText description = row.findViewById(R.id.et_recipe_step_description);
             EditText duration = row.findViewById(R.id.et_recipe_step_duration);
-            EditText photos = row.findViewById(R.id.et_recipe_step_photos);
             Spinner type = row.findViewById(R.id.sp_recipe_step_type);
             title.setText(step.getString("title"));
             description.setText(step.getString("description"));
             duration.setText(step.getString("duration"));
-            photos.setText(step.getString("photos"));
+            StepPhotoState photoState = new StepPhotoState(
+                    step.getString("photoId", UUID.randomUUID().toString()));
+            row.setTag(photoState);
+            ArrayList<Bundle> photos = step.getParcelableArrayList("photos", Bundle.class);
+            if (photos != null) {
+                for (Bundle photo : photos) {
+                    String date = photo.getString("date");
+                    photoState.photos.add(new MediaAsset(photo.getString("url"),
+                            photo.getString("caption"), date == null ? null : LocalDateTime.parse(date),
+                            MediaType.IMAGE, MediaPurpose.RECIPE_STEP_PHOTO));
+                }
+            }
+            renderStepPhotos(row);
             type.setSelection(step.getInt("type"));
         }
     }
