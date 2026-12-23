@@ -16,14 +16,29 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:padding="16dp">
-        <ImageView
-            android:id="@+id/search_result_photo"
+        <FrameLayout
+            android:id="@+id/search_result_photo_slot"
             android:layout_width="match_parent"
             android:layout_height="140dp"
             android:layout_marginBottom="8dp"
-            android:importantForAccessibility="no"
-            android:scaleType="centerCrop"
-            android:visibility="gone" />
+            android:background="?attr/colorSurfaceVariant"
+            android:importantForAccessibility="noHideDescendants"
+            android:visibility="gone">
+
+            <ImageView
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_nav_recipes"
+                app:tint="?attr/colorOnSurfaceVariant" />
+
+            <ImageView
+                android:id="@+id/search_result_photo"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop"
+                android:visibility="invisible" />
+        </FrameLayout>
         <TextView
             android:id="@+id/search_result_title"
             style="@style/AppSubtitle"
@@ -53,6 +68,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
+            android:ellipsize="end"
+            android:lines="1"
             android:visibility="gone" />
         <TextView
             android:id="@+id/search_result_availability"
