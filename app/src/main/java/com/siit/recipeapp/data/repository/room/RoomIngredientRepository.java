@@ -1,6 +1,7 @@
 package com.siit.recipeapp.data.repository.room;
 
 import com.siit.recipeapp.data.local.EntityMapper;
+import com.siit.recipeapp.data.local.LocalDataSeeder;
 import com.siit.recipeapp.data.local.RecipeDatabase;
 import com.siit.recipeapp.data.local.entity.IngredientEntity;
 import com.siit.recipeapp.data.model.ingredient.Ingredient;
@@ -18,6 +19,8 @@ public final class RoomIngredientRepository implements IngredientRepository {
 
     @Override
     public List<Ingredient> getIngredients() {
+        LocalDataSeeder.seedIngredients(database);
+
         List<Ingredient> result = new ArrayList<>();
         for (IngredientEntity ingredient : database.catalogDao().getIngredients()) {
             result.add(EntityMapper.ingredient(ingredient));
