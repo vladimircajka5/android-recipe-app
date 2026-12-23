@@ -7,6 +7,7 @@ import com.siit.recipeapp.data.repository.firebase.FirebaseCatalogRepository;
 import com.siit.recipeapp.data.repository.firebase.FirebaseFavoriteRepository;
 import com.siit.recipeapp.data.repository.firebase.FirebaseProfileImageRepository;
 import com.siit.recipeapp.data.repository.firebase.FirebasePublicProfileRepository;
+import com.siit.recipeapp.data.repository.firebase.FirebaseRecipeCatalogRepository;
 import com.siit.recipeapp.data.repository.room.RoomIngredientRepository;
 import com.siit.recipeapp.data.repository.room.RoomRecipeRepository;
 import com.siit.recipeapp.data.repository.room.RoomProfileRepository;
@@ -63,7 +64,9 @@ public final class AppRepositories {
 
     public static RecipeService createRecipeService(Context context) {
         return new RecipeService(createRecipeRepository(context),
-                new SupabaseRecipePhotos(context), new FirebaseFavoriteRepository(context));
+                new SupabaseRecipePhotos(context),
+                new FirebaseFavoriteRepository(context),
+                FirebaseRecipeCatalogRepository.createIfConfigured(context));
     }
 
     // ===== Profili =====

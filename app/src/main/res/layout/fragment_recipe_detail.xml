@@ -118,6 +118,32 @@
                 android:layout_marginTop="8dp"
                 tools:text="By username" />
 
+            <TextView
+                android:id="@+id/tv_recipe_detail_original"
+                style="@style/AppText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textColor="?attr/colorPrimary"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/tv_recipe_detail_modification_description_title"
+                style="@style/AppSubtitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="@string/recipe_modification_description_title"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/tv_recipe_detail_modification_description"
+                style="@style/AppText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:visibility="gone" />
+
             <include layout="@layout/recipe_rating_section" />
 
             <TextView
@@ -201,14 +227,6 @@
                 android:layout_marginTop="12dp"
                 android:text="@string/recipe_detail_watch_video"
                 android:visibility="gone" />
-
-            <TextView
-                android:id="@+id/tv_recipe_detail_original"
-                style="@style/AppText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                tools:text="Based on an original recipe" />
 
             <TextView
                 android:id="@+id/tv_recipe_detail_servings_title"
@@ -312,6 +330,15 @@
                 android:visibility="gone"
                 android:text="@string/recipe_detail_cook" />
 
+            <Button
+                android:id="@+id/btn_recipe_detail_modify"
+                style="@style/PrimaryButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:visibility="gone"
+                android:text="@string/recipe_detail_modify" />
+
             <TextView
                 android:id="@+id/tv_recipe_detail_steps_title"
                 style="@style/AppSubtitle"
@@ -350,14 +377,6 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
-                <Button
-                    android:id="@+id/btn_recipe_detail_modify"
-                    style="@style/SecondaryButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:text="@string/recipe_detail_modify" />
-
                 <TextView
                     android:id="@+id/tv_recipe_detail_manage_title"
                     style="@style/AppSubtitle"
@@ -391,6 +410,39 @@
                         android:text="@string/recipe_detail_delete" />
 
                 </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/ll_recipe_detail_modifications"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="32dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    style="@style/AppSubtitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/recipe_modifications_title" />
+
+                <TextView
+                    android:id="@+id/tv_recipe_detail_modifications_notice"
+                    style="@style/AppText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:visibility="gone" />
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rv_recipe_detail_modifications"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:clipToPadding="false"
+                    android:nestedScrollingEnabled="false"
+                    android:scrollbars="horizontal" />
+
             </LinearLayout>
 
         </LinearLayout>

@@ -127,7 +127,6 @@
     <string name="recipe_detail_steps_title">Preparation Steps</string>
     <string name="recipe_detail_cook">Start Cooking</string>
     <string name="recipe_detail_favorite">Favorite</string>
-    <string name="recipe_detail_modify">Modify Recipe</string>
     <string name="recipe_detail_manage_title">Manage Recipe</string>
     <string name="recipe_detail_edit">Edit Recipe</string>
     <string name="recipe_detail_delete">Delete Recipe</string>

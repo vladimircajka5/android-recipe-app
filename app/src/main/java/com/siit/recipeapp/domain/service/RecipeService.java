@@ -6,6 +6,7 @@ import android.util.Log;
 import androidx.lifecycle.LiveData;
 
 import com.google.android.gms.tasks.Task;
+import com.google.firebase.firestore.ListenerRegistration;
 
 import com.siit.recipeapp.data.model.catalog.Allergen;
 import com.siit.recipeapp.data.model.media.MediaAsset;
@@ -14,11 +15,14 @@ import com.siit.recipeapp.data.model.recipe.RecipeIngredient;
 import com.siit.recipeapp.data.model.recipe.RecipeStep;
 import com.siit.recipeapp.data.repository.RecipeRepository;
 import com.siit.recipeapp.data.repository.firebase.FirebaseFavoriteRepository;
+import com.siit.recipeapp.data.repository.firebase.FirebaseRecipeCatalogRepository;
 import com.siit.recipeapp.data.repository.supabase.SupabaseRecipePhotos;
 import com.siit.recipeapp.domain.validation.RecipeValidator;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -30,15 +34,18 @@ public class RecipeService {
     private final RecipeRepository repository;
     private final SupabaseRecipePhotos photos;
     private final FirebaseFavoriteRepository favorites;
+    private final FirebaseRecipeCatalogRepository recipeCatalog;
 
 
     // Constructor
 
     public RecipeService(RecipeRepository repository, SupabaseRecipePhotos photos,
-                         FirebaseFavoriteRepository favorites) {
+                         FirebaseFavoriteRepository favorites,
+                         FirebaseRecipeCatalogRepository recipeCatalog) {
         this.repository = repository;
         this.photos = photos;
         this.favorites = favorites;
+        this.recipeCatalog = recipeCatalog;
     }
 
 
@@ -82,6 +89,57 @@ public class RecipeService {
 
     public Task<Void> setFavorite(String recipeId, boolean favorite) {
         return favorites.setFavorite(recipeId, favorite);
+    }
+
+
+    // ===== Modifikacije =====
+
+    public Recipe findPublicRecipe(String recipeId) throws Exception {
+        if (recipeCatalog == null) throw new IllegalStateException("Recipe catalog is unavailable.");
+        return recipeCatalog.findPublicRecipe(recipeId);
+    }
+
+    public Runnable observeModifications(String originalRecipeId,
+                                         BiConsumer<List<Recipe>, Boolean> onLoaded,
+                                         Consumer<Exception> onError) {
+        if (recipeCatalog == null) {
+            onError.accept(new IllegalStateException("Recipe catalog is unavailable."));
+            return () -> {};
+        }
+        ListenerRegistration listener = recipeCatalog.observeModifications(originalRecipeId,
+                new FirebaseRecipeCatalogRepository.Observer<List<Recipe>>() {
+                    @Override
+                    public void onData(List<Recipe> recipes, boolean fromCache) {
+                        onLoaded.accept(recipes, fromCache);
+                    }
+
+                    @Override
+                    public void onError(Exception error) {
+                        onError.accept(error);
+                    }
+                });
+        return listener::remove;
+    }
+
+    public Runnable observePublicRecipe(String recipeId, BiConsumer<Recipe, Boolean> onLoaded,
+                                        Consumer<Exception> onError) {
+        if (recipeCatalog == null) {
+            onError.accept(new IllegalStateException("Recipe catalog is unavailable."));
+            return () -> {};
+        }
+        ListenerRegistration listener = recipeCatalog.observeRecipe(recipeId,
+                new FirebaseRecipeCatalogRepository.Observer<Recipe>() {
+                    @Override
+                    public void onData(Recipe recipe, boolean fromCache) {
+                        onLoaded.accept(recipe, fromCache);
+                    }
+
+                    @Override
+                    public void onError(Exception error) {
+                        onError.accept(error);
+                    }
+                });
+        return listener::remove;
     }
 
 
@@ -152,7 +210,7 @@ public class RecipeService {
         }
 
         recipe.setAllergens(detectAllergens(recipe.getIngredients(), catalog));
-        List<String> uploaded = new ArrayList<>();
+        Map<MediaAsset, String> uploaded = new LinkedHashMap<>();
 
         try {
             uploadRecipePhoto(recipe.getMainPhoto(), recipe, false, uploaded);
@@ -173,11 +231,14 @@ public class RecipeService {
             repository.saveRecipe(recipe);
         } catch (Exception failure) {
             // Ako cuvanje ne uspe, uklanjamo samo novopostavljene fotografije.
-            for (String url : uploaded) {
+            for (Map.Entry<MediaAsset, String> entry : uploaded.entrySet()) {
+                MediaAsset photo = entry.getKey();
                 try {
-                    deletePhoto(url, recipe.getAuthorId(), recipe.getId());
+                    deletePhoto(photo.getUri(), recipe.getAuthorId(), recipe.getId());
                 } catch (Exception cleanupError) {
                     Log.w("RecipePhotos", "Could not remove uploaded photo", cleanupError);
+                } finally {
+                    photo.setUri(entry.getValue());
                 }
             }
             throw failure;
@@ -185,12 +246,19 @@ public class RecipeService {
     }
 
     private void uploadRecipePhoto(MediaAsset photo, Recipe recipe, boolean stepPhoto,
-                                   List<String> uploaded) throws Exception {
-        Uri uri = Uri.parse(photo.getUri());
-        if (!"content".equals(uri.getScheme())) return;
-
-        String url = uploadPhoto(uri, recipe.getAuthorId(), recipe.getId(), stepPhoto);
-        uploaded.add(url);
+                                   Map<MediaAsset, String> uploaded) throws Exception {
+        String source = photo.getUri();
+        Uri uri = Uri.parse(source);
+        String url;
+        if ("content".equals(uri.getScheme())) {
+            url = uploadPhoto(uri, recipe.getAuthorId(), recipe.getId(), stepPhoto);
+        } else if (recipe.getOriginalRecipeId() != null && SupabaseRecipePhotos.isRecipePhoto(source)
+                && !SupabaseRecipePhotos.isOwnedPhoto(source, recipe.getAuthorId(), recipe.getId())) {
+            url = photos.copyPhoto(source, recipe.getAuthorId(), recipe.getId(), stepPhoto);
+        } else {
+            return;
+        }
+        uploaded.put(photo, source);
         photo.setUri(url);
     }
 
