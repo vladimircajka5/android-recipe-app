@@ -4,4 +4,6 @@
     <string name="recipe_favorite_remove">Remove from favorites</string>
     <string name="recipe_favorites_load_failed">Could not load favorite recipes.</string>
     <string name="recipe_favorite_save_failed">Could not update favorite recipe.</string>
+    <string name="recipe_favorites_loading">Loading favorite recipes…</string>
+    <string name="recipe_favorites_not_available">Favorite recipes are not available yet.</string>
 </resources>

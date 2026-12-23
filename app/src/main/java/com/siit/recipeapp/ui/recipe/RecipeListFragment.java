@@ -26,10 +26,12 @@ import com.siit.recipeapp.RecipeApplication;
 import com.siit.recipeapp.data.model.recipe.Recipe;
 import com.siit.recipeapp.data.repository.AppRepositories;
 import com.siit.recipeapp.domain.service.RecipeService;
+import com.siit.recipeapp.domain.service.ReportService;
 import com.siit.recipeapp.ui.report.ReportUi;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 public class RecipeListFragment extends Fragment {
 
@@ -41,13 +43,22 @@ public class RecipeListFragment extends Fragment {
     // Svojstva
 
     private boolean favorites = false;
+    private boolean modeInitialized;
     private List<Recipe> myRecipes = new ArrayList<>();
+    private List<Recipe> favoriteRecipes;
+    private Set<String> removedRecipeIds;
+    private boolean favoritesIncomplete;
+    private boolean favoritesFailed;
+    private Object favoritesBinding;
 
 
     // Veze
 
     private RecipeService recipeService;
     private RecipeCardAdapter adapter;
+    private ReportService reportService;
+    private Runnable stopFavorites;
+    private Runnable stopModeration;
 
 
     // Constructor
@@ -90,8 +101,8 @@ public class RecipeListFragment extends Fragment {
 
         recipeService = AppRepositories.createRecipeService(requireContext());
 
-        adapter = new RecipeCardAdapter(this::showRecipeActions,
-                ReportUi.serviceIfConfigured(requireContext()), recipeService);
+        reportService = ReportUi.serviceIfConfigured(requireContext());
+        adapter = new RecipeCardAdapter(this::onRecipeClicked, reportService, recipeService);
 
         rvRecipes.setLayoutManager(
                 new LinearLayoutManager(requireContext()));
@@ -103,25 +114,30 @@ public class RecipeListFragment extends Fragment {
 
             favorites = savedInstanceState.getBoolean(ARG_FAVORITES);
 
-        } else if (getArguments() != null) {
+        } else if (!modeInitialized && getArguments() != null) {
 
             favorites = getArguments().getBoolean(
                     ARG_FAVORITES, false);
         }
+        modeInitialized = true;
 
 
         // ===== Navigacija =====
 
         btnMyRecipes.setOnClickListener(v -> {
 
+            if (!favorites) return;
             favorites = false;
+            stopFavoriteRecipes();
             updateMode(view);
         });
 
         btnFavorites.setOnClickListener(v -> {
 
+            if (favorites) return;
             favorites = true;
             updateMode(view);
+            observeFavoriteRecipes(view);
         });
 
         btnCreate.setOnClickListener(v -> {
@@ -142,10 +158,11 @@ public class RecipeListFragment extends Fragment {
                 .observe(getViewLifecycleOwner(), recipes -> {
 
                     myRecipes = recipes;
-                    updateMode(view);
+                    if (!favorites) updateMode(view);
                 });
 
         updateMode(view);
+        if (favorites) observeFavoriteRecipes(view);
 
         // Osvezavanje udaljenih podataka
         RecipeApplication application =
@@ -156,8 +173,10 @@ public class RecipeListFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        stopFavoriteRecipes();
         RecyclerView list = requireView().findViewById(R.id.rv_recipe_list);
         list.setAdapter(null);
+        adapter = null;
         super.onDestroyView();
     }
 
@@ -172,6 +191,14 @@ public class RecipeListFragment extends Fragment {
 
 
     // ===== Privatne metode =====
+
+    private void onRecipeClicked(Recipe recipe) {
+        if (favorites) {
+            openRecipeScreen(RecipeDetailFragment.newPublicRecipe(recipe.getId()));
+        } else {
+            showRecipeActions(recipe);
+        }
+    }
 
     private void showRecipeActions(Recipe recipe) {
 
@@ -295,13 +322,7 @@ public class RecipeListFragment extends Fragment {
             btnFavorites.setTextColor(onPrimary);
             btnFavorites.setStrokeWidth(0);
 
-            // Favoriti jos nisu implementirani
-            adapter.setRecipes(new ArrayList<>());
-
-            tvEmpty.setText(R.string.recipe_list_empty_favorites);
-            tvEmpty.setVisibility(View.VISIBLE);
-
-            rvRecipes.setVisibility(View.GONE);
+            renderFavoriteRecipes(view);
             btnCreate.setVisibility(View.GONE);
 
         } else {
@@ -339,4 +360,72 @@ public class RecipeListFragment extends Fragment {
         }
     }
 
+    // ===== Omiljeni recepti =====
+
+    private void observeFavoriteRecipes(View view) {
+        Object binding = new Object();
+        favoritesBinding = binding;
+        if (reportService == null) {
+            onFavoritesError(view, binding);
+            return;
+        }
+
+        stopFavorites = recipeService.observeFavoriteRecipes((recipes, incomplete) -> {
+            if (!isFavoritesView(view, binding)) return;
+            favoriteRecipes = recipes;
+            favoritesIncomplete = incomplete;
+            renderFavoriteRecipes(view);
+        }, error -> onFavoritesError(view, binding));
+
+        stopModeration = reportService.observeRemovedRecipeIds(ids -> {
+            if (!isFavoritesView(view, binding)) return;
+            removedRecipeIds = ids;
+            renderFavoriteRecipes(view);
+        }, error -> onFavoritesError(view, binding));
+    }
+
+    private void renderFavoriteRecipes(View view) {
+        List<Recipe> visible = new ArrayList<>();
+        int message = R.string.recipe_favorites_loading;
+
+        if (favoritesFailed) {
+            message = R.string.recipe_favorites_load_failed;
+        } else if (favoriteRecipes != null && removedRecipeIds != null) {
+            for (Recipe recipe : favoriteRecipes) {
+                if (!removedRecipeIds.contains(recipe.getId())) visible.add(recipe);
+            }
+            message = favoritesIncomplete ? R.string.recipe_favorites_not_available
+                    : R.string.recipe_list_empty_favorites;
+        }
+
+        adapter.setRecipes(visible);
+        TextView tvEmpty = view.findViewById(R.id.tv_recipe_list_empty);
+        RecyclerView rvRecipes = view.findViewById(R.id.rv_recipe_list);
+        tvEmpty.setText(message);
+        tvEmpty.setVisibility(visible.isEmpty() ? View.VISIBLE : View.GONE);
+        rvRecipes.setVisibility(visible.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    private void onFavoritesError(View view, Object binding) {
+        if (!isFavoritesView(view, binding)) return;
+        favoritesFailed = true;
+        renderFavoriteRecipes(view);
+    }
+
+    private boolean isFavoritesView(View view, Object binding) {
+        return isAdded() && getView() == view && adapter != null
+                && favorites && favoritesBinding == binding;
+    }
+
+    private void stopFavoriteRecipes() {
+        favoritesBinding = null;
+        if (stopFavorites != null) stopFavorites.run();
+        if (stopModeration != null) stopModeration.run();
+        stopFavorites = null;
+        stopModeration = null;
+        favoriteRecipes = null;
+        removedRecipeIds = null;
+        favoritesFailed = false;
+        favoritesIncomplete = false;
+    }
 }

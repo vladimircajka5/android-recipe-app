@@ -20,6 +20,7 @@ import com.siit.recipeapp.domain.validation.RecipeValidator;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 public class RecipeService {
@@ -72,6 +73,11 @@ public class RecipeService {
     public Runnable observeFavoriteIds(Consumer<Set<String>> onLoaded,
                                        Consumer<Exception> onError) {
         return favorites.observeFavoriteIds(onLoaded, onError);
+    }
+
+    public Runnable observeFavoriteRecipes(BiConsumer<List<Recipe>, Boolean> onLoaded,
+                                           Consumer<Exception> onError) {
+        return favorites.observeFavoriteRecipes(onLoaded, onError);
     }
 
     public Task<Void> setFavorite(String recipeId, boolean favorite) {

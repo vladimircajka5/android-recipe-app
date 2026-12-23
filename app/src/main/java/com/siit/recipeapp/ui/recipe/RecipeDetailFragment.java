@@ -9,6 +9,7 @@ import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
 import android.view.View;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -31,6 +32,8 @@ import com.siit.recipeapp.data.model.location.Location;
 import com.siit.recipeapp.data.model.recipe.Recipe;
 import com.siit.recipeapp.data.model.recipe.RecipeIngredient;
 import com.siit.recipeapp.data.model.recipe.RecipeStep;
+import com.siit.recipeapp.data.remote.UserDataSession;
+import com.siit.recipeapp.data.repository.AppRepositories;
 import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData;
 import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData.Amount;
 import com.siit.recipeapp.ui.report.ReportFormFragment;
@@ -49,6 +52,12 @@ public class RecipeDetailFragment extends Fragment {
     private RecipePhotoGallery photoGallery;
     private RecipeRatings ratings;
     private RecipeDiscussion discussion;
+
+    private String favoriteRecipeId;
+    private boolean favorite;
+    private boolean favoriteReady;
+    private Object favoriteBinding;
+    private Runnable stopFavorites;
 
     public RecipeDetailFragment() {
         super(R.layout.fragment_recipe_detail);
@@ -144,6 +153,7 @@ public class RecipeDetailFragment extends Fragment {
 
         boolean showContent = detail.notice == 0 && (detail.recipe != null || detail.preview != null);
         root.findViewById(R.id.recipe_detail_scroll).setVisibility(showContent ? View.VISIBLE : View.GONE);
+        bindFavorite(root, showContent && detail.recipe != null ? detail.recipe.getId() : null);
         TextView notice = text(root, R.id.recipe_removed_notice);
         if (detail.notice == 0) {
             notice.setVisibility(View.GONE);
@@ -176,6 +186,73 @@ public class RecipeDetailFragment extends Fragment {
         text(root, R.id.tv_recipe_detail_servings).setText(getResources().getQuantityString(
                 R.plurals.search_detail_servings, servings, servings));
     }
+
+    // ===== Omiljeni recepti =====
+
+    private void bindFavorite(View root, String recipeId) {
+        ImageButton button = root.findViewById(R.id.btn_recipe_detail_favorite);
+        if (recipeId == null || recipeId.isBlank()
+                || UserDataSession.currentOwnerId(requireContext()) == null) {
+            stopObservingFavorites();
+            button.setVisibility(View.GONE);
+            button.setOnClickListener(null);
+            return;
+        }
+        if (recipeId.equals(favoriteRecipeId)) return;
+
+        stopObservingFavorites();
+        favoriteRecipeId = recipeId;
+        button.setVisibility(View.GONE);
+
+        RecipeService service = AppRepositories.createRecipeService(requireContext());
+        Object binding = new Object();
+        favoriteBinding = binding;
+        button.setOnClickListener(v -> {
+            if (!favoriteReady || favoriteBinding != binding) return;
+
+            service.setFavorite(recipeId, !favorite).addOnFailureListener(error -> {
+                if (favoriteBinding == binding && isAdded()) {
+                    Toast.makeText(requireContext(), R.string.recipe_favorite_save_failed,
+                            Toast.LENGTH_SHORT).show();
+                }
+            });
+        });
+
+        stopFavorites = service.observeFavoriteIds(ids -> {
+            if (favoriteBinding != binding) return;
+
+            favorite = ids.contains(recipeId);
+            favoriteReady = true;
+            button.setVisibility(View.VISIBLE);
+            button.setEnabled(true);
+            button.setSelected(favorite);
+            button.setImageResource(favorite ? R.drawable.ic_recipe_favorite_filled
+                    : R.drawable.ic_recipe_favorite_outline);
+            button.setContentDescription(getString(favorite ? R.string.recipe_favorite_remove
+                    : R.string.recipe_favorite_add));
+        }, error -> {
+            if (favoriteBinding != binding) return;
+
+            favoriteReady = false;
+            button.setVisibility(View.GONE);
+            Toast.makeText(requireContext(), R.string.recipe_favorites_load_failed,
+                    Toast.LENGTH_SHORT).show();
+        });
+    }
+
+    private void stopObservingFavorites() {
+        favoriteBinding = null;
+        favoriteRecipeId = null;
+        favoriteReady = false;
+        favorite = false;
+        if (stopFavorites != null) {
+            stopFavorites.run();
+            stopFavorites = null;
+        }
+    }
+
+
+    // ===== Podaci o receptu =====
 
     private void bindAuthor(View root, Recipe recipe) {
         TextView author = text(root, R.id.tv_recipe_detail_author);
@@ -433,6 +510,7 @@ public class RecipeDetailFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        stopObservingFavorites();
         stopFeedback();
         if (getView() != null) clearPreparationSteps(getView());
         photoGallery.stop();
