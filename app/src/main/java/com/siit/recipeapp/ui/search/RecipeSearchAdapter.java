@@ -13,7 +13,6 @@ import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
-import androidx.annotation.LayoutRes;
 
 import com.bumptech.glide.RequestManager;
 import com.google.firebase.firestore.ListenerRegistration;
@@ -43,8 +42,7 @@ public final class RecipeSearchAdapter extends ListAdapter<RecipeSearchResult, R
     private final RequestManager images;
     private final ReportService reports;
     private final String ownerId;
-    @LayoutRes
-    private final int itemLayout;
+    private final boolean showDescription;
     private final Set<RecipeHolder> observing = new HashSet<>();
 
     public RecipeSearchAdapter(
@@ -58,7 +56,7 @@ public final class RecipeSearchAdapter extends ListAdapter<RecipeSearchResult, R
                 images,
                 reports,
                 ownerId,
-                R.layout.item_recipe_search_result
+                true
         );
     }
 
@@ -67,7 +65,7 @@ public final class RecipeSearchAdapter extends ListAdapter<RecipeSearchResult, R
             RequestManager images,
             @Nullable ReportService reports,
             @Nullable String ownerId,
-            @LayoutRes int itemLayout
+            boolean showDescription
     ) {
         super(new DiffUtil.ItemCallback<RecipeSearchResult>() {
             @Override
@@ -90,7 +88,7 @@ public final class RecipeSearchAdapter extends ListAdapter<RecipeSearchResult, R
         this.images = images;
         this.reports = reports;
         this.ownerId = ownerId;
-        this.itemLayout = itemLayout;
+        this.showDescription = showDescription;
         setStateRestorationPolicy(StateRestorationPolicy.PREVENT_WHEN_EMPTY);
     }
 
@@ -110,7 +108,7 @@ public final class RecipeSearchAdapter extends ListAdapter<RecipeSearchResult, R
             @NonNull ViewGroup parent,
             int viewType
     ) {
-        View row = LayoutInflater.from(parent.getContext()).inflate(itemLayout, parent, false);
+        View row = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_recipe_discovery, parent, false);
 
         return new RecipeHolder(row);
     }
@@ -150,24 +148,13 @@ public final class RecipeSearchAdapter extends ListAdapter<RecipeSearchResult, R
 
         Context context = holder.itemView.getContext();
 
-        if (itemLayout == R.layout.item_home_recipe) {
-            bindHomeDetails(holder, recipe);
-        } else {
-            holder.meta.setText(formatSummary(context, recipe));
-        }
-
+        bindDetails(holder, recipe);
         holder.allergens.setText(formatAllergens(context, recipe));
 
-        if (holder.summary != null) {
-            String description = recipe.getDescription();
-
-            holder.summary.setText(description);
-            holder.summary.setVisibility(
-                    description == null || description.isBlank()
-                            ? View.GONE
-                            : View.VISIBLE
-            );
-        }
+        String description = recipe.getDescription();
+        boolean hasDescription = showDescription && description != null && !description.isBlank();
+        holder.summary.setText(hasDescription ? description : null);
+        holder.summary.setVisibility(hasDescription ? View.VISIBLE : View.GONE);
 
         holder.itemView.setOnClickListener(
                 view -> openRecipe.accept(recipe)
@@ -188,10 +175,6 @@ public final class RecipeSearchAdapter extends ListAdapter<RecipeSearchResult, R
     }
 
     private static void bindAvailability(RecipeHolder holder, @Nullable List<MissingIngredient> missing) {
-        if (holder.availability == null) {
-            return;
-        }
-
         holder.availability.setVisibility(missing == null ? View.GONE : View.VISIBLE);
         if (missing == null) {
             holder.availability.setText(null);
@@ -225,7 +208,7 @@ public final class RecipeSearchAdapter extends ListAdapter<RecipeSearchResult, R
         throw new IllegalStateException("Unknown ingredient availability reason");
     }
 
-    private static void bindHomeDetails(
+    private static void bindDetails(
             RecipeHolder holder,
             Recipe recipe
     ) {
@@ -276,27 +259,6 @@ public final class RecipeSearchAdapter extends ListAdapter<RecipeSearchResult, R
                         servings
                 )
         );
-    }
-
-    private static String formatSummary(Context context, Recipe recipe) {
-        List<String> summary = new ArrayList<>();
-        String author = recipe.getAuthorUsername();
-        if (author != null && !author.isBlank()) {
-            summary.add(context.getString(R.string.recipe_detail_author, author));
-        }
-        if (recipe.getDishType() != null) {
-            summary.add(recipe.getDishType().getName());
-        }
-        if (recipe.getMealType() != null) {
-            summary.add(recipe.getMealType().getName());
-        }
-        if (recipe.getDietType() != null) {
-            summary.add(recipe.getDietType().getName());
-        }
-        summary.add(context.getString(R.string.search_result_duration, recipe.getPreparationMinutes()));
-        int servings = recipe.getServings();
-        summary.add(context.getResources().getQuantityString(R.plurals.search_detail_servings, servings, servings));
-        return String.join(" · ", summary);
     }
 
     private static String formatAllergens(Context context, Recipe recipe) {
@@ -395,22 +357,12 @@ public final class RecipeSearchAdapter extends ListAdapter<RecipeSearchResult, R
                             if (count == 0) {
                                 holder.rating.setText(R.string.recipe_rating_empty);
 
-                            } else if (itemLayout == R.layout.item_home_recipe) {
+                            } else {
                                 holder.rating.setText(context.getString(
                                         R.string.home_recipe_rating,
                                         average,
                                         count
                                 ));
-
-                            } else {
-                                holder.rating.setText(
-                                        context.getResources().getQuantityString(
-                                                R.plurals.recipe_rating_summary,
-                                                count,
-                                                average,
-                                                count
-                                        )
-                                );
                             }
                             holder.rating.setVisibility(View.VISIBLE);
                         }

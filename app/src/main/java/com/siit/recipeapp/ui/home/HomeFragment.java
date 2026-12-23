@@ -102,7 +102,7 @@ public class HomeFragment extends Fragment {
                 Glide.with(this),
                 ReportUi.serviceIfConfigured(requireContext()),
                 UserDataSession.currentOwnerId(requireContext()),
-                R.layout.item_home_recipe
+                false
         );
         recipeList.setItemAnimator(null);
 
@@ -473,7 +473,7 @@ public class HomeFragment extends Fragment {
         Recipe recipe = entry.recipe;
 
         View card = LayoutInflater.from(container.getContext())
-                .inflate(R.layout.item_home_recipe, container, false);
+                .inflate(R.layout.item_recipe_discovery, container, false);
 
         TextView title = card.findViewById(R.id.search_result_title);
         TextView meta = card.findViewById(R.id.search_result_meta);
