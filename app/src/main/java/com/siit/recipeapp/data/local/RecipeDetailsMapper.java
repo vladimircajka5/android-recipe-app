@@ -325,6 +325,8 @@ public final class RecipeDetailsMapper {
         ingredientJson.put("categoryId", ingredient.getCategoryId());
         ingredientJson.put("defaultUnitId", ingredient.getDefaultUnitId());
         ingredientJson.put("kind", ingredient.getKind().name());
+        ingredientJson.put("allergenIds", ingredient.getAllergenIds() == null
+                ? JSONObject.NULL : new JSONArray(ingredient.getAllergenIds()));
 
         json.put("ingredient", ingredientJson);
         json.put("quantity", value.getQuantity());
@@ -354,7 +356,8 @@ public final class RecipeDetailsMapper {
                 ingredientJson.getString("name"),
                 getString(ingredientJson, "categoryId"),
                 getString(ingredientJson, "defaultUnitId"),
-                IngredientKind.valueOf(ingredientJson.getString("kind"))
+                IngredientKind.valueOf(ingredientJson.getString("kind")),
+                allergenIdsFromJson(ingredientJson)
         );
 
         MeasurementUnit unit = null;
@@ -373,6 +376,24 @@ public final class RecipeDetailsMapper {
                 ingredient,
                 unit
         );
+    }
+
+
+    private static List<String> allergenIdsFromJson(JSONObject json)
+            throws JSONException {
+
+        if (json.isNull("allergenIds")) {
+            return null;
+        }
+
+        JSONArray values = json.getJSONArray("allergenIds");
+        List<String> ids = new ArrayList<>();
+
+        for (int i = 0; i < values.length(); i++) {
+            ids.add(values.getString(i));
+        }
+
+        return ids;
     }
 
 

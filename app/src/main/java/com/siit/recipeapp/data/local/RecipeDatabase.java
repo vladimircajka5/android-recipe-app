@@ -39,7 +39,7 @@ import com.siit.recipeapp.data.local.entity.UserProfileEntity;
                 RecipeEntity.class,
                 NotificationEntity.class
         },
-        version = 8,
+        version = 9,
         exportSchema = false
 )
 @TypeConverters(Converters.class)
@@ -71,7 +71,8 @@ public abstract class RecipeDatabase extends RoomDatabase {
                                     MIGRATION_4_5,
                                     MIGRATION_5_6,
                                     MIGRATION_6_7,
-                                    MIGRATION_7_8
+                                    MIGRATION_7_8,
+                                    MIGRATION_8_9
                             )
                             .allowMainThreadQueries()
                             .build();
@@ -89,12 +90,12 @@ public abstract class RecipeDatabase extends RoomDatabase {
 
                     database.execSQL(
                             "CREATE TABLE IF NOT EXISTS sync_tombstones (" +
-                            "`key` TEXT NOT NULL, " +
-                            "ownerId TEXT, " +
-                            "collection TEXT, " +
-                            "documentId TEXT, " +
-                            "updatedAt INTEGER NOT NULL, " +
-                            "PRIMARY KEY(`key`))"
+                                    "`key` TEXT NOT NULL, " +
+                                    "ownerId TEXT, " +
+                                    "collection TEXT, " +
+                                    "documentId TEXT, " +
+                                    "updatedAt INTEGER NOT NULL, " +
+                                    "PRIMARY KEY(`key`))"
                     );
                 }
             };
@@ -168,12 +169,12 @@ public abstract class RecipeDatabase extends RoomDatabase {
                     createRecipesTable(database);
                     database.execSQL(
                             "CREATE TABLE IF NOT EXISTS comment_photos (" +
-                            "ownerId TEXT NOT NULL, " +
-                            "recipeId TEXT NOT NULL, " +
-                            "commentId TEXT NOT NULL, " +
-                            "fileName TEXT NOT NULL, " +
-                            "displayOrder INTEGER NOT NULL, " +
-                            "PRIMARY KEY(ownerId, recipeId, commentId, fileName))"
+                                    "ownerId TEXT NOT NULL, " +
+                                    "recipeId TEXT NOT NULL, " +
+                                    "commentId TEXT NOT NULL, " +
+                                    "fileName TEXT NOT NULL, " +
+                                    "displayOrder INTEGER NOT NULL, " +
+                                    "PRIMARY KEY(ownerId, recipeId, commentId, fileName))"
                     );
                 }
             };
@@ -210,6 +211,14 @@ public abstract class RecipeDatabase extends RoomDatabase {
                 @Override
                 public void migrate(@NonNull SupportSQLiteDatabase database) {
                     database.execSQL("DROP TABLE IF EXISTS comment_photos");
+                }
+            };
+
+    private static final Migration MIGRATION_8_9 =
+            new Migration(8, 9) {
+                @Override
+                public void migrate(@NonNull SupportSQLiteDatabase database) {
+                    database.execSQL("ALTER TABLE ingredients ADD COLUMN allergenIds TEXT");
                 }
             };
 

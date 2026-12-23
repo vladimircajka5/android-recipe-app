@@ -4,7 +4,7 @@ import androidx.annotation.NonNull;
 import androidx.room.Entity;
 import androidx.room.PrimaryKey;
 
-import javax.xml.transform.sax.SAXResult;
+import java.util.List;
 
 @Entity(tableName = "ingredients")
 public class IngredientEntity {
@@ -15,6 +15,7 @@ public class IngredientEntity {
     public String categoryId;
     public String defaultUnitId;
     public String kind;
+    public List<String> allergenIds;
 
     public IngredientEntity() {}
 
