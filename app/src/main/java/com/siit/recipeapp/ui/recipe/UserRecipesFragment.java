@@ -90,7 +90,8 @@ public class UserRecipesFragment extends Fragment {
         fromCache = false;
 
         RecyclerView rvRecipes = view.findViewById(R.id.rv_user_recipes);
-        adapter = new RecipeCardAdapter(this::openRecipe, reportService);
+        adapter = new RecipeCardAdapter(this::openRecipe, reportService,
+                AppRepositories.createRecipeService(requireContext()));
         rvRecipes.setLayoutManager(new LinearLayoutManager(requireContext()));
         rvRecipes.setAdapter(adapter);
         showListMessage(view, R.string.user_recipes_loading);

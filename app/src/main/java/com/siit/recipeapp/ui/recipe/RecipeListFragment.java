@@ -91,7 +91,7 @@ public class RecipeListFragment extends Fragment {
         recipeService = AppRepositories.createRecipeService(requireContext());
 
         adapter = new RecipeCardAdapter(this::showRecipeActions,
-                ReportUi.serviceIfConfigured(requireContext()));
+                ReportUi.serviceIfConfigured(requireContext()), recipeService);
 
         rvRecipes.setLayoutManager(
                 new LinearLayoutManager(requireContext()));

@@ -634,6 +634,17 @@ service cloud.firestore {
       allow read, write: if ownsUserData(userId);
     }
 
+    match /users/{userId}/favorites/{recipeId} {
+
+    allow read, delete: if ownsUserData(userId)
+        && verifiedRecipeUser();
+
+    allow create, update: if ownsUserData(userId)
+        && verifiedRecipeUser()
+        && request.resource.data.keys().hasOnly(['recipeId'])
+        && request.resource.data.recipeId == recipeId;
+}
+
 
     // ===== Korisnicki profili =====
 
