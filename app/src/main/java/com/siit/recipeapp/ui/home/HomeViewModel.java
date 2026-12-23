@@ -1,0 +1,422 @@
+package com.siit.recipeapp.ui.home;
+
+import android.app.Application;
+import android.util.Log;
+
+import androidx.annotation.NonNull;
+import androidx.lifecycle.AndroidViewModel;
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MediatorLiveData;
+
+import com.siit.recipeapp.data.local.RecipeDatabase;
+import com.siit.recipeapp.data.model.pantry.PantryItem;
+import com.siit.recipeapp.data.repository.room.RoomPantryRepository;
+import com.siit.recipeapp.domain.service.PantryRecipeMatcher;
+import com.siit.recipeapp.domain.service.PantryService;
+import com.google.firebase.firestore.ListenerRegistration;
+import com.siit.recipeapp.data.model.recipe.Recipe;
+import com.siit.recipeapp.data.remote.UserDataSession;
+import com.siit.recipeapp.data.repository.firebase.FirebaseHomePopularityRepository;
+import com.siit.recipeapp.data.repository.firebase.FirebaseRecipeCatalogRepository;
+import com.siit.recipeapp.domain.service.ReportService;
+import com.siit.recipeapp.ui.report.ReportUi;
+import com.siit.recipeapp.data.repository.firebase.FirebaseRecipeHistoryRepository;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.TimeUnit;
+import java.time.LocalDate;
+
+public final class HomeViewModel extends AndroidViewModel {
+
+    private static final String TAG = "HomeViewModel";
+    private static final Comparator<Recipe> NEWEST_FIRST =
+            Comparator.comparing(Recipe::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder()))
+                    .thenComparing(Recipe::getId);
+
+    enum Status {LOADING, READY, CACHED, NO_CACHE, ERROR, NOT_CONFIGURED}
+
+    static final class State {
+        final Status status;
+        final List<Recipe> recipes;
+        final Set<String> removedIds;
+
+        State(Status status, List<Recipe> recipes, Set<String> removedIds) {
+            this.status = status;
+            this.recipes = recipes;
+            this.removedIds = removedIds;
+        }
+    }
+    private final MediatorLiveData<State> state = new MediatorLiveData<>();
+
+    private final FirebaseRecipeCatalogRepository repository;
+    private final FirebaseHomePopularityRepository popularity;
+    private final ReportService reportService;
+
+    private ListenerRegistration catalogListener;
+    private ListenerRegistration historyListener;
+    private LiveData<List<PantryItem>> pantrySource;
+    private List<PantryItem> pantryItems;
+    private String pantryOwnerId;
+    private Map<String, Long> viewedHistory;
+    private boolean historyFromCache;
+    private Runnable stopModerationListener;
+
+    private List<Recipe> catalog;
+    private Set<String> removedIds;
+    private boolean fromCache;
+    private boolean active;
+    private int currentMode = -1;
+    private int requestVersion;
+    private int rankingVersion;
+
+    public HomeViewModel(@NonNull Application application) {
+        super(application);
+
+        repository = FirebaseRecipeCatalogRepository.createIfConfigured(application);
+        popularity = repository == null ? null : new FirebaseHomePopularityRepository();
+        reportService = ReportUi.serviceIfConfigured(application);
+    }
+
+    LiveData<State> state() {
+        return state;
+    }
+
+    static boolean usesCatalog(int mode) {
+        return mode == HomePreviewData.NEWEST
+                || mode == HomePreviewData.POPULAR
+                || mode == HomePreviewData.VIEWED
+                || mode == HomePreviewData.CAN_MAKE;
+    }
+
+    void start(int mode) {
+        if (active && currentMode == mode) {
+            return;
+        }
+
+        stop();
+
+        currentMode = mode;
+        String ownerId = UserDataSession.currentOwnerId(getApplication());
+
+        boolean requiresAccount = mode == HomePreviewData.POPULAR || HomePreviewData.isPersonalMode(mode);
+
+        if (requiresAccount && ownerId == null) {
+            state.setValue(new State(Status.READY, List.of(), Set.of()));
+            return;
+        }
+        active = true;
+        boolean includeCatalog = usesCatalog(mode);
+
+        int request = requestVersion;
+
+        catalog = null;
+        removedIds = null;
+        fromCache = false;
+        viewedHistory = null;
+        historyFromCache = false;
+        pantryItems = null;
+        pantryOwnerId = null;
+
+        if (reportService == null || (includeCatalog && repository == null)) {
+            state.setValue(new State(Status.NOT_CONFIGURED, List.of(), Set.of()));
+            return;
+        }
+
+        state.setValue(new State(Status.LOADING, List.of(), Set.of()));
+        stopModerationListener =
+                reportService.observeRemovedRecipeIds(
+                        ids -> {
+                            if (!isCurrent(request) || ids.equals(removedIds)) {
+                                return;
+                            }
+                            removedIds = Set.copyOf(ids);
+                            publishState();
+                        },
+                        error -> handleError(request, error)
+                );
+
+        if (!includeCatalog) {
+            return;
+        }
+
+        if (mode == HomePreviewData.VIEWED){
+            observeHistory(ownerId, request);
+        }
+
+        if (mode == HomePreviewData.CAN_MAKE) {
+            observePantry(ownerId, request);
+        }
+
+        catalogListener = repository.observeRecipes(
+                new FirebaseRecipeCatalogRepository.Observer<List<Recipe>>() {
+                    @Override
+                    public void onData(List<Recipe> recipes, boolean cached) {
+                        if (!isCurrent(request)) {
+                            return;
+                        }
+                        catalog = recipes;
+                        fromCache = cached;
+                        publishState();
+                    }
+                    @Override
+                    public void onError(Exception error) {
+                        handleError(request, error);
+                    }
+                });
+    }
+
+    private void observeHistory(String ownerId, int request) {
+
+        FirebaseRecipeHistoryRepository historyRepository = new FirebaseRecipeHistoryRepository(ownerId);
+
+        historyListener = historyRepository.observeRecentlyViewed(new FirebaseRecipeHistoryRepository.Observer() {
+                @Override
+                public void onData(Map<String, Long> history, boolean cached) {
+                    if (!isCurrent(request) || !ownerId.equals(
+                            UserDataSession.currentOwnerId(getApplication()))) {
+                        return;
+                    }
+                    viewedHistory = history;
+                    historyFromCache = cached;
+
+                    publishState();
+                }
+                @Override
+                public void onError(Exception error) {
+                    handleError(request, error);
+                }
+        });
+    }
+
+    private void observePantry(String ownerId, int request) {
+        if (ownerId == null) { return; }
+        pantryOwnerId = ownerId;
+
+        RecipeDatabase database = RecipeDatabase.getInstance(getApplication());
+        RoomPantryRepository pantryRepository = new RoomPantryRepository(database,getApplication());
+        PantryService pantryService = new PantryService(pantryRepository);
+
+        pantrySource = pantryService.observeItems();
+
+        state.addSource(pantrySource, items -> {
+            if (!isCurrent(request) || !ownerId.equals(
+                    UserDataSession.currentOwnerId(getApplication()))) {
+                return;
+            }
+            pantryItems = items == null ? List.of() : List.copyOf(items);
+
+            publishState();
+        });
+    }
+
+    private void publishState() {
+        if (removedIds == null) {
+            return;
+        }
+        if (!usesCatalog(currentMode)) {
+            state.setValue(new State(
+                    Status.READY,
+                    List.of(),
+                    removedIds));
+            return;
+        }
+        if (catalog == null) {
+            return;
+        }
+        List<Recipe> visibleRecipes = new ArrayList<>();
+        for (Recipe recipe : catalog) {
+
+            if (!removedIds.contains(recipe.getId())) {
+                visibleRecipes.add(recipe);
+            }
+        }
+
+        if (currentMode == HomePreviewData.POPULAR) {
+            loadPopularRecipes(visibleRecipes);
+            return;
+        }
+
+        if (currentMode == HomePreviewData.VIEWED){
+            publishRecentlyViewed(visibleRecipes);
+            return;
+        }
+
+        if (currentMode == HomePreviewData.CAN_MAKE) {
+            publishCanMakeRecipes(visibleRecipes);
+            return;
+        }
+
+        visibleRecipes.sort(NEWEST_FIRST);
+        Status status;
+
+        if (fromCache) {
+            status = visibleRecipes.isEmpty() ? Status.NO_CACHE : Status.CACHED;
+
+        } else {
+            status = Status.READY;
+        }
+        state.setValue(new State(status, List.copyOf(visibleRecipes), removedIds));
+    }
+
+    private void publishCanMakeRecipes(List<Recipe> recipes) {
+        if (pantryItems == null || pantryOwnerId == null) {
+            return;
+        }
+        if (!pantryOwnerId.equals(UserDataSession.currentOwnerId(getApplication()))) {
+            state.setValue(new State(Status.READY, List.of(), Set.of()));
+            return;
+        }
+
+        PantryRecipeMatcher matcher = new PantryRecipeMatcher(pantryItems, LocalDate.now());
+
+        List<Recipe> matchingRecipes = new ArrayList<>();
+
+        for (Recipe recipe : recipes) {
+            if (matcher.canMake(recipe)) {
+                matchingRecipes.add(recipe);
+            }
+        }
+
+        matchingRecipes.sort(NEWEST_FIRST);
+        Status status;
+
+        if (fromCache) {
+            status = recipes.isEmpty() ? Status.NO_CACHE : Status.CACHED;
+
+        } else {
+            status = Status.READY;
+        }
+
+        state.setValue(new State(status, List.copyOf(matchingRecipes), removedIds));
+    }
+
+    private void publishRecentlyViewed(List<Recipe> recipes) {
+        if (viewedHistory == null) {
+            return;
+        }
+
+        long cutoff = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(7);
+
+        List<Recipe> viewedRecipes = new ArrayList<>();
+
+        for (Recipe recipe : recipes) {
+            Long viewedAt = viewedHistory.get(recipe.getId());
+
+            if (viewedAt != null && viewedAt >= cutoff) {
+                viewedRecipes.add(recipe);
+            }
+        }
+
+        viewedRecipes.sort(
+                Comparator.comparingLong((Recipe recipe) -> viewedHistory.get(recipe.getId()))
+                        .reversed()
+                        .thenComparing(Recipe::getId)
+        );
+
+        boolean cached = fromCache || historyFromCache;
+        Status status;
+
+        if (cached) {
+            status = viewedRecipes.isEmpty() ? Status.NO_CACHE : Status.CACHED;
+
+        } else {
+            status = Status.READY;
+        }
+
+        state.setValue(new State(status, List.copyOf(viewedRecipes), removedIds));
+    }
+
+    private void loadPopularRecipes(List<Recipe> recipes) {
+        int request = requestVersion;
+        int ranking = ++rankingVersion;
+        if (fromCache) {
+            state.setValue(new State(Status.NO_CACHE, List.of(), removedIds));
+            return;
+        }
+        if (recipes.isEmpty()) {
+            state.setValue(new State(Status.READY, List.of(), removedIds));
+            return;
+        }
+
+        state.setValue(new State(Status.LOADING, List.of(), removedIds));
+        popularity.loadMonthlyAverages(recipes)
+                .addOnSuccessListener(averages -> {
+                    if (isCurrent(request) && ranking == rankingVersion) {
+                        state.setValue(new State(Status.READY, rankPopular(recipes, averages), removedIds));
+                    }
+                })
+                .addOnFailureListener(error -> {
+                    if (ranking == rankingVersion) {
+                        handleError(request, error);
+                    }
+                });
+    }
+
+    static List<Recipe> rankPopular(List<Recipe> recipes, Map<String, Double> averages) {
+        List<Recipe> ranked = new ArrayList<>();
+        for (Recipe recipe : recipes) {
+            if (averages.containsKey(recipe.getId())) {
+                ranked.add(recipe);
+            }
+        }
+        ranked.sort(Comparator.comparingDouble((Recipe recipe) -> averages.get(recipe.getId()))
+                .reversed()
+                .thenComparing(NEWEST_FIRST));
+        return List.copyOf(ranked);
+    }
+
+    void retry() {
+        stop();
+        start(currentMode);
+    }
+
+    private boolean isCurrent(int request) {
+        return active && requestVersion == request;
+    }
+
+    private void handleError(int request, Exception error) {
+        if (!isCurrent(request)) {
+            return;
+        }
+        Log.e(TAG, "Could not load home recipes", error);
+        stop();
+
+        state.setValue(new State(Status.ERROR, List.of(), Set.of()));
+    }
+
+    void stop() {
+        active = false;
+        requestVersion++;
+        if (catalogListener != null) {
+            catalogListener.remove();
+            catalogListener = null;
+        }
+        if (historyListener != null) {
+            historyListener.remove();
+            historyListener = null;
+        }
+        viewedHistory = null;
+
+        if (pantrySource != null) {
+            state.removeSource(pantrySource);
+            pantrySource = null;
+        }
+        pantryItems = null;
+        pantryOwnerId = null;
+
+        if (stopModerationListener != null) {
+            stopModerationListener.run();
+            stopModerationListener = null;
+        }
+    }
+
+    @Override
+    protected void onCleared() {
+        stop();
+        super.onCleared();
+    }
+}

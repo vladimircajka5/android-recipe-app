@@ -1,5 +1,6 @@
 package com.siit.recipeapp.ui.search;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -12,6 +13,7 @@ import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.annotation.LayoutRes;
 
 import com.bumptech.glide.RequestManager;
 import com.google.firebase.firestore.ListenerRegistration;
@@ -34,22 +36,46 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 
-final class RecipeSearchAdapter extends ListAdapter<RecipeSearchResult, RecipeSearchAdapter.RecipeHolder> {
+public final class RecipeSearchAdapter extends ListAdapter<RecipeSearchResult, RecipeSearchAdapter.RecipeHolder> {
+
     private static final Object AVAILABILITY_CHANGED = new Object();
     private final Consumer<Recipe> openRecipe;
     private final RequestManager images;
     private final ReportService reports;
     private final String ownerId;
+    @LayoutRes
+    private final int itemLayout;
     private final Set<RecipeHolder> observing = new HashSet<>();
 
-    RecipeSearchAdapter(Consumer<Recipe> openRecipe, RequestManager images,
-                        @Nullable ReportService reports, @Nullable String ownerId) {
+    public RecipeSearchAdapter(
+            Consumer<Recipe> openRecipe,
+            RequestManager images,
+            @Nullable ReportService reports,
+            @Nullable String ownerId
+    ) {
+        this(
+                openRecipe,
+                images,
+                reports,
+                ownerId,
+                R.layout.item_recipe_search_result
+        );
+    }
+
+    public RecipeSearchAdapter(
+            Consumer<Recipe> openRecipe,
+            RequestManager images,
+            @Nullable ReportService reports,
+            @Nullable String ownerId,
+            @LayoutRes int itemLayout
+    ) {
         super(new DiffUtil.ItemCallback<RecipeSearchResult>() {
             @Override
             public boolean areItemsTheSame(@NonNull RecipeSearchResult oldResult, @NonNull RecipeSearchResult newResult) {
                 return oldResult.recipe.getId().equals(newResult.recipe.getId());
             }
 
+            @SuppressLint("DiffUtilEquals")
             @Override
             public boolean areContentsTheSame(@NonNull RecipeSearchResult oldResult, @NonNull RecipeSearchResult newResult) {
                 return oldResult.recipe == newResult.recipe && Objects.equals(oldResult.missing, newResult.missing);
@@ -64,36 +90,89 @@ final class RecipeSearchAdapter extends ListAdapter<RecipeSearchResult, RecipeSe
         this.images = images;
         this.reports = reports;
         this.ownerId = ownerId;
+        this.itemLayout = itemLayout;
         setStateRestorationPolicy(StateRestorationPolicy.PREVENT_WHEN_EMPTY);
+    }
+
+    public void submitRecipes(@NonNull List<Recipe> recipes) {
+        List<RecipeSearchResult> results = new ArrayList<>(recipes.size());
+
+        for (Recipe recipe : recipes) {
+            results.add(new RecipeSearchResult(recipe, null));
+        }
+
+        submitList(results);
     }
 
     @NonNull
     @Override
-    public RecipeHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        View row = LayoutInflater.from(parent.getContext())
-                .inflate(R.layout.item_recipe_search_result, parent, false);
+    public RecipeHolder onCreateViewHolder(
+            @NonNull ViewGroup parent,
+            int viewType
+    ) {
+        View row = LayoutInflater.from(parent.getContext()).inflate(itemLayout, parent, false);
+
         return new RecipeHolder(row);
     }
 
     @Override
-    public void onBindViewHolder(@NonNull RecipeHolder holder, int position) {
+    public void onBindViewHolder(
+            @NonNull RecipeHolder holder,
+            int position
+    ) {
         stopObserving(holder);
+
         RecipeSearchResult result = getItem(position);
         Recipe recipe = result.recipe;
-        holder.recipe = recipe;
-        bindAvailability(holder, result.missing);
-        String url = recipe.getMainPhoto() == null ? null : recipe.getMainPhoto().getUri();
-        holder.photoUrl = reports != null && url != null && url.startsWith("https://") ? url : null;
-        holder.photoSlot.setVisibility(holder.photoUrl == null ? View.GONE : View.VISIBLE);
-        holder.rating.setVisibility(ownerId == null ? View.GONE : View.INVISIBLE);
-        holder.title.setText(recipe.getTitle());
-        holder.meta.setText(formatSummary(holder.itemView.getContext(), recipe));
-        holder.allergens.setText(formatAllergens(holder.itemView.getContext(), recipe));
 
-        String description = recipe.getDescription();
-        holder.summary.setText(description);
-        holder.summary.setVisibility(description == null || description.isBlank() ? View.GONE : View.VISIBLE);
-        holder.itemView.setOnClickListener(view -> openRecipe.accept(recipe));
+        holder.recipe = recipe;
+
+        bindAvailability(holder, result.missing);
+
+        String url = recipe.getMainPhoto() == null
+                ? null
+                : recipe.getMainPhoto().getUri();
+
+        holder.photoUrl = reports != null
+                && url != null
+                && url.startsWith("https://")
+                ? url : null;
+
+        holder.photoSlot.setVisibility(
+                holder.photoUrl == null ? View.GONE : View.VISIBLE
+        );
+
+        holder.rating.setVisibility(
+                ownerId == null ? View.GONE : View.INVISIBLE
+        );
+
+        holder.title.setText(recipe.getTitle());
+
+        Context context = holder.itemView.getContext();
+
+        if (itemLayout == R.layout.item_home_recipe) {
+            bindHomeDetails(holder, recipe);
+        } else {
+            holder.meta.setText(formatSummary(context, recipe));
+        }
+
+        holder.allergens.setText(formatAllergens(context, recipe));
+
+        if (holder.summary != null) {
+            String description = recipe.getDescription();
+
+            holder.summary.setText(description);
+            holder.summary.setVisibility(
+                    description == null || description.isBlank()
+                            ? View.GONE
+                            : View.VISIBLE
+            );
+        }
+
+        holder.itemView.setOnClickListener(
+                view -> openRecipe.accept(recipe)
+        );
+
         if (holder.itemView.isAttachedToWindow()) {
             observeRow(holder);
         }
@@ -109,6 +188,10 @@ final class RecipeSearchAdapter extends ListAdapter<RecipeSearchResult, RecipeSe
     }
 
     private static void bindAvailability(RecipeHolder holder, @Nullable List<MissingIngredient> missing) {
+        if (holder.availability == null) {
+            return;
+        }
+
         holder.availability.setVisibility(missing == null ? View.GONE : View.VISIBLE);
         if (missing == null) {
             holder.availability.setText(null);
@@ -140,6 +223,59 @@ final class RecipeSearchAdapter extends ListAdapter<RecipeSearchResult, RecipeSe
                 return 0;
         }
         throw new IllegalStateException("Unknown ingredient availability reason");
+    }
+
+    private static void bindHomeDetails(
+            RecipeHolder holder,
+            Recipe recipe
+    ) {
+        Context context = holder.itemView.getContext();
+
+        List<String> categories = new ArrayList<>();
+
+        if (recipe.getDishType() != null) {
+            categories.add(recipe.getDishType().getName());
+        }
+
+        if (recipe.getMealType() != null) {
+            categories.add(recipe.getMealType().getName());
+        }
+
+        if (recipe.getDietType() != null) {
+            categories.add(recipe.getDietType().getName());
+        }
+
+        List<String> lines = new ArrayList<>();
+
+        String author = recipe.getAuthorUsername();
+
+        if (author != null && !author.isBlank()) {
+            lines.add(context.getString(
+                    R.string.recipe_detail_author,
+                    author
+            ));
+        }
+
+        if (!categories.isEmpty()) {
+            lines.add(String.join(" · ", categories));
+        }
+
+        holder.meta.setText(String.join("\n", lines));
+
+        holder.time.setText(context.getString(
+                R.string.search_result_duration,
+                recipe.getPreparationMinutes()
+        ));
+
+        int servings = recipe.getServings();
+
+        holder.servings.setText(
+                context.getResources().getQuantityString(
+                        R.plurals.search_detail_servings,
+                        servings,
+                        servings
+                )
+        );
     }
 
     private static String formatSummary(Context context, Recipe recipe) {
@@ -254,10 +390,28 @@ final class RecipeSearchAdapter extends ListAdapter<RecipeSearchResult, RecipeSe
                     @Override
                     public void onRatingsChanged(double average, int count, int ownStars) {
                         if (holder.binding == binding) {
-                            holder.rating.setText(count == 0
-                                    ? holder.itemView.getContext().getString(R.string.recipe_rating_empty)
-                                    : holder.itemView.getResources().getQuantityString(
-                                            R.plurals.recipe_rating_summary, count, average, count));
+                            Context context = holder.itemView.getContext();
+
+                            if (count == 0) {
+                                holder.rating.setText(R.string.recipe_rating_empty);
+
+                            } else if (itemLayout == R.layout.item_home_recipe) {
+                                holder.rating.setText(context.getString(
+                                        R.string.home_recipe_rating,
+                                        average,
+                                        count
+                                ));
+
+                            } else {
+                                holder.rating.setText(
+                                        context.getResources().getQuantityString(
+                                                R.plurals.recipe_rating_summary,
+                                                count,
+                                                average,
+                                                count
+                                        )
+                                );
+                            }
                             holder.rating.setVisibility(View.VISIBLE);
                         }
                     }
@@ -295,6 +449,8 @@ final class RecipeSearchAdapter extends ListAdapter<RecipeSearchResult, RecipeSe
         private final TextView allergens;
         private final TextView rating;
         private final TextView availability;
+        private final TextView time;
+        private final TextView servings;
         private final View photoSlot;
         private final ImageView photo;
         private Recipe recipe;
@@ -311,6 +467,8 @@ final class RecipeSearchAdapter extends ListAdapter<RecipeSearchResult, RecipeSe
             allergens = row.findViewById(R.id.search_result_allergens);
             rating = row.findViewById(R.id.search_result_rating);
             availability = row.findViewById(R.id.search_result_availability);
+            time = row.findViewById(R.id.tv_home_recipe_time);
+            servings = row.findViewById(R.id.tv_home_recipe_servings);
             photoSlot = row.findViewById(R.id.search_result_photo_slot);
             photo = row.findViewById(R.id.search_result_photo);
         }

@@ -4,11 +4,8 @@ import android.animation.ValueAnimator;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.Spinner;
 import android.widget.TextView;
 
 import androidx.activity.OnBackPressedCallback;
@@ -17,6 +14,9 @@ import androidx.annotation.Nullable;
 import androidx.core.view.GravityCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
 import com.google.android.material.appbar.MaterialToolbar;
@@ -32,11 +32,12 @@ import com.siit.recipeapp.ui.notifications.NotificationsFragment;
 import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData.Recipe;
 import com.siit.recipeapp.ui.proposals.CategoryProposalsFragment;
 import com.siit.recipeapp.ui.recipe.RecipeDetailFragment;
-import com.siit.recipeapp.domain.service.ReportService;
 import com.siit.recipeapp.ui.report.ReportUi;
 import com.siit.recipeapp.ui.report.ReportsFragment;
 import com.siit.recipeapp.ui.search.RecipeSearchFragment;
 import com.siit.recipeapp.ui.map.RecipeMapFragment;
+import com.siit.recipeapp.ui.search.RecipeSearchAdapter;
+import com.google.android.material.tabs.TabLayout;
 
 import java.text.DateFormat;
 import java.util.ArrayList;
@@ -46,13 +47,23 @@ import java.util.Set;
 
 public class HomeFragment extends Fragment {
     private Set<String> removedRecipes = Set.of();
-    private Runnable stopModerationListener;
+    private HomeViewModel viewModel;
+    private RecipeSearchAdapter recipeAdapter;
+    private RecyclerView recipeList;
 
     private static final String STATE_MODE = "home_feed_mode";
 
+    private static final int[] TAB_MODES = {
+            HomePreviewData.POPULAR,
+            HomePreviewData.NEWEST,
+            HomePreviewData.CAN_MAKE,
+            HomePreviewData.VIEWED,
+            HomePreviewData.COOKED
+    };
+
     private final AuthRepository auth = new FirebaseAuthRepository();
 
-    private int selectedMode = HomePreviewData.POPULAR;
+    private int selectedMode;
     private int roleRequestVersion;
 
     public HomeFragment() {
@@ -63,40 +74,60 @@ public class HomeFragment extends Fragment {
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        selectedMode = auth.hasVerifiedSession()
+                ? HomePreviewData.POPULAR : HomePreviewData.NEWEST;
         if (savedInstanceState != null) {
             selectedMode = Math.max(
                     0,
                     Math.min(
                             HomePreviewData.MODE_COUNT - 1,
                             savedInstanceState.getInt(
-                                    STATE_MODE, HomePreviewData.POPULAR)));
+                                    STATE_MODE, selectedMode)));
         }
     }
 
     @Override
-    public void onViewCreated(
-            @NonNull View root,
-            @Nullable Bundle savedInstanceState) {
-
+    public void onViewCreated(@NonNull View root, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(root, savedInstanceState);
 
         loadHeaderAnimation(root);
         setupDrawer(root);
-        ReportService reportService = ReportUi.serviceIfConfigured(requireContext());
-        if (reportService != null) {
-            stopModerationListener = reportService.observeRemovedRecipeIds(ids -> {
-                if (getView() != root) return;
+        viewModel = new ViewModelProvider(this).get(HomeViewModel.class);
+        recipeList = root.findViewById(R.id.list_home_recipes);
+        recipeList.setLayoutManager(new LinearLayoutManager(requireContext()));
 
-                removedRecipes = ids;
-                renderFeed(root);
-            });
-        }
+        recipeAdapter = new RecipeSearchAdapter(
+                recipe -> open(
+                        RecipeDetailFragment.newPublicRecipe(recipe.getId())),
+                Glide.with(this),
+                ReportUi.serviceIfConfigured(requireContext()),
+                UserDataSession.currentOwnerId(requireContext()),
+                R.layout.item_home_recipe
+        );
+        recipeList.setItemAnimator(null);
 
-        root.findViewById(R.id.btn_home_search_recipes)
-                .setOnClickListener(v -> open(new RecipeSearchFragment()));
+        viewModel.state().observe(
+                getViewLifecycleOwner(),
+                state -> {
+                    removedRecipes = state.removedIds;
+                    renderFeed(root);
+                });
 
-        root.findViewById(R.id.btn_home_recipe_map)
-                .setOnClickListener(v -> open(new RecipeMapFragment()));
+        root.findViewById(R.id.btn_home_retry)
+                .setOnClickListener(v -> viewModel.retry());
+
+        View.OnClickListener openSearch =
+                v -> open(new RecipeSearchFragment());
+
+        View.OnClickListener openMap = v -> open(new RecipeMapFragment());
+
+        root.findViewById(R.id.btn_home_search_recipes).setOnClickListener(openSearch);
+
+        root.findViewById(R.id.card_home_search).setOnClickListener(openSearch);
+
+        root.findViewById(R.id.btn_home_recipe_map).setOnClickListener(openMap);
+
+        root.findViewById(R.id.card_home_map).setOnClickListener(openMap);
 
         root.findViewById(R.id.btn_home_notifications)
                 .setOnClickListener(v ->
@@ -121,47 +152,70 @@ public class HomeFragment extends Fragment {
                     if (!auth.hasVerifiedSession()) {
                         open(new LoginFragment());
                     } else {
+                        viewModel.start(selectedMode);
                         renderFeed(root);
                     }
                 });
+        setupFeedTabs(root);
+        renderFeed(root);
+    }
 
-        Spinner feed = root.findViewById(R.id.spinner_home_feed);
+    private void setupFeedTabs(View root) {
 
-        ArrayAdapter<CharSequence> choices =
-                ArrayAdapter.createFromResource(
-                        requireContext(),
-                        R.array.home_dashboard_modes,
-                        android.R.layout.simple_spinner_item);
+        TabLayout tabs = root.findViewById(R.id.tabs_home_feed);
 
-        choices.setDropDownViewResource(
-                android.R.layout.simple_spinner_dropdown_item);
+        String[] labels = getResources().getStringArray(R.array.home_dashboard_modes);
 
-        feed.setAdapter(choices);
-        feed.setSelection(selectedMode);
+        for (int mode : TAB_MODES) {
+            TabLayout.Tab tab = tabs.newTab().setText(labels[mode]).setTag(mode);
+            tabs.addTab(tab, mode == selectedMode);
+        }
 
-        feed.setOnItemSelectedListener(
-                new AdapterView.OnItemSelectedListener() {
+        tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
                     @Override
-                    public void onItemSelected(
-                            AdapterView<?> parent,
-                            View selected,
-                            int position,
-                            long id) {
+                    public void onTabSelected(TabLayout.Tab tab) {
 
-                        selectedMode = position;
+                        Object tag = tab.getTag();
+
+                        if (!(tag instanceof Integer)) {
+                            return;
+                        }
+
+                        int mode = (Integer) tag;
+
+                        boolean changed = selectedMode != mode;
+
+                        selectedMode = mode;
+                        if (changed) {
+                            scrollFeedToTop(root);
+                        }
+                        if (isResumed()) {
+                            viewModel.start(selectedMode);
+                        }
+
                         renderFeed(root);
                     }
-
                     @Override
-                    public void onNothingSelected(AdapterView<?> parent) {
+                    public void onTabUnselected(TabLayout.Tab tab) {
+                    }
+                    @Override
+                    public void onTabReselected(TabLayout.Tab tab) {
+                        scrollFeedToTop(root);
                     }
                 });
 
         root.findViewById(R.id.btn_home_can_make)
-                .setOnClickListener(v -> openProtected(RecipeSearchFragment.newPantrySearch()));
-
-        renderFeed(root);
+                .setOnClickListener(v ->
+                        openProtected(RecipeSearchFragment.newPantrySearch()));
     }
+
+    private void scrollFeedToTop(View root) {
+        if (recipeList != null) {
+            recipeList.scrollToPosition(0);
+        }
+        root.findViewById(R.id.scroll_home).scrollTo(0, 0);
+    }
+
     private void loadHeaderAnimation(View root) {
         ImageView icon = root.findViewById(R.id.iv_home_brand_icon);
         if (ValueAnimator.areAnimatorsEnabled()) {
@@ -180,11 +234,15 @@ public class HomeFragment extends Fragment {
                 GravityCompat.END, getString(R.string.home_menu_title));
 
         toolbar.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == R.id.action_home_notifications) {
+                openProtected(new NotificationsFragment());
+                return true;
+            }
+
             if (item.getItemId() == R.id.action_home_menu) {
                 drawer.openDrawer(GravityCompat.END);
                 return true;
             }
-
             return false;
         });
 
@@ -234,54 +292,122 @@ public class HomeFragment extends Fragment {
         View root = getView();
 
         if (root != null) {
+            viewModel.start(selectedMode);
             renderFeed(root);
             refreshAccess(root);
         }
     }
 
+    @Override
+    public void onStop() {
+        if (viewModel != null) {viewModel.stop();}
+        if (recipeList != null) {recipeList.setAdapter(null);}
+        super.onStop();
+    }
+
     private void renderFeed(View root) {
-        LinearLayout recipes = root.findViewById(R.id.layout_home_recipes);
-        TextView empty = root.findViewById(R.id.tv_home_feed_empty);
-        TextView count = root.findViewById(R.id.tv_home_feed_count);
+
+        LinearLayout recipes =
+                root.findViewById(R.id.layout_home_recipes);
+
+        TextView empty =
+                root.findViewById(R.id.tv_home_feed_empty);
+
+        View previewScroll =
+                root.findViewById(R.id.scroll_home);
+
+        View progress =
+                root.findViewById(R.id.progress_home);
+
+        View retry =
+                root.findViewById(R.id.btn_home_retry);
+
+        View signIn =
+                root.findViewById(R.id.btn_home_feed_sign_in);
+
+        boolean usesCatalog = HomeViewModel.usesCatalog(selectedMode);
+        boolean popular = selectedMode == HomePreviewData.POPULAR;
 
         recipes.removeAllViews();
+
+        empty.setVisibility(View.GONE);
+        progress.setVisibility(View.GONE);
+        retry.setVisibility(View.GONE);
+        signIn.setVisibility(View.GONE);
+
+        previewScroll.setVisibility(View.GONE);
+        recipeList.setVisibility(View.GONE);
 
         ((TextView) root.findViewById(R.id.tv_home_access))
                 .setText(auth.hasVerifiedSession()
                         ? R.string.home_dashboard_member
                         : R.string.home_dashboard_guest);
 
-        ((TextView) root.findViewById(R.id.tv_home_feed_description))
-                .setText(getResources().getStringArray(
-                        R.array.home_dashboard_descriptions)[selectedMode]);
+        TextView description =
+                root.findViewById(R.id.tv_home_feed_description);
+
+        if (selectedMode == HomePreviewData.NEWEST) {
+            description.setVisibility(View.GONE);
+        } else {
+            description.setVisibility(View.VISIBLE);
+
+            description.setText(
+                    getResources().getStringArray(
+                            R.array.home_dashboard_descriptions
+                    )[selectedMode]
+            );
+        }
+
+        if (!usesCatalog && recipeList.getAdapter() != null) {
+            recipeList.setAdapter(null);
+        }
 
         boolean requiresSignIn =
-                HomePreviewData.isPersonalMode(selectedMode)
+                (popular || HomePreviewData.isPersonalMode(selectedMode))
                         && !auth.hasVerifiedSession();
 
-        root.findViewById(R.id.btn_home_feed_sign_in)
-                .setVisibility(requiresSignIn ? View.VISIBLE : View.GONE);
-
         if (requiresSignIn) {
-            count.setVisibility(View.GONE);
-            empty.setText(R.string.home_dashboard_personal_access);
+            recipeList.setAdapter(null);
+            signIn.setVisibility(View.VISIBLE);
+            empty.setText(popular ? R.string.home_dashboard_popular_sign_in
+                    : R.string.home_dashboard_personal_access);
             empty.setVisibility(View.VISIBLE);
             return;
         }
 
-        List<HomePreviewData.Entry> entries =
-                new ArrayList<>(HomePreviewData.select(selectedMode));
+        HomeViewModel.State state = viewModel.state().getValue();
+        if (state == null || state.status == HomeViewModel.Status.LOADING) {
+            progress.setVisibility(View.VISIBLE);
+            return;
+        }
+
+        if (state.status == HomeViewModel.Status.ERROR || state.status
+                == HomeViewModel.Status.NOT_CONFIGURED) {
+
+            empty.setText(
+                    state.status == HomeViewModel.Status.ERROR
+                            ? R.string.search_load_failed
+                            : R.string.home_dashboard_unavailable);
+
+            empty.setVisibility(View.VISIBLE);
+            retry.setVisibility(View.VISIBLE);
+            return;
+        }
+        if (usesCatalog) {
+            renderPublicRecipes(root, state);
+            return;
+        }
+
+        previewScroll.setVisibility(View.VISIBLE);
+
+        List<HomePreviewData.Entry> entries = new ArrayList<>(HomePreviewData.select(selectedMode));
+
         entries.removeIf(entry -> removedRecipes.contains(entry.recipe.id));
 
-        count.setVisibility(View.VISIBLE);
-        count.setText(getResources().getQuantityString(
-                R.plurals.home_dashboard_count,
-                entries.size(),
-                entries.size()));
-
-        empty.setText(selectedMode == HomePreviewData.CAN_MAKE
-                ? R.string.home_dashboard_pantry_empty
-                : R.string.home_dashboard_empty);
+        empty.setText(
+                selectedMode == HomePreviewData.CAN_MAKE
+                        ? R.string.home_dashboard_pantry_empty
+                        : R.string.home_dashboard_empty);
 
         empty.setVisibility(entries.isEmpty() ? View.VISIBLE : View.GONE);
 
@@ -290,36 +416,113 @@ public class HomeFragment extends Fragment {
         }
     }
 
+    private void renderPublicRecipes(View root, HomeViewModel.State state) {
+        boolean popular = selectedMode == HomePreviewData.POPULAR;
+        TextView empty = root.findViewById(R.id.tv_home_feed_empty);
+        View retry = root.findViewById(R.id.btn_home_retry);
+
+        int size = state.recipes.size();
+        if (recipeList.getAdapter() == null) {
+            recipeList.setAdapter(recipeAdapter);
+        }
+        recipeAdapter.submitRecipes(state.recipes);
+
+        if (state.status == HomeViewModel.Status.NO_CACHE) {
+            empty.setText(popular ? R.string.home_dashboard_popular_offline
+                    : R.string.search_no_cached_recipes);
+            empty.setVisibility(View.VISIBLE);
+            retry.setVisibility(View.VISIBLE);
+            return;
+        }
+
+        if (size == 0) {
+            int emptyMessage;
+
+            switch (selectedMode) {
+                case HomePreviewData.POPULAR:
+                    emptyMessage = R.string.home_dashboard_popular_empty;
+                    break;
+                case HomePreviewData.VIEWED:
+                    emptyMessage = R.string.home_dashboard_viewed_empty;
+                    break;
+                case HomePreviewData.CAN_MAKE:
+                    emptyMessage = R.string.home_dashboard_pantry_empty;
+                    break;
+                default:
+                    emptyMessage = R.string.home_dashboard_newest_empty;
+                    break;
+            }
+            empty.setText(emptyMessage);
+            empty.setVisibility(View.VISIBLE);
+
+            return;
+        }
+
+        if (state.status == HomeViewModel.Status.CACHED) {
+            empty.setText(R.string.search_cached_status);
+            empty.setVisibility(View.VISIBLE);
+        }
+        recipeList.setVisibility(View.VISIBLE);
+    }
+
     private void addRecipe(
             LinearLayout container,
             View root,
-            HomePreviewData.Entry entry) {
-
+            HomePreviewData.Entry entry
+    ) {
         Recipe recipe = entry.recipe;
 
         View card = LayoutInflater.from(container.getContext())
                 .inflate(R.layout.item_home_recipe, container, false);
 
-        ((TextView) card.findViewById(R.id.tv_home_recipe_title))
-                .setText(recipe.title);
+        TextView title = card.findViewById(R.id.search_result_title);
+        TextView meta = card.findViewById(R.id.search_result_meta);
+        TextView time = card.findViewById(R.id.tv_home_recipe_time);
+        TextView servings = card.findViewById(R.id.tv_home_recipe_servings);
+        TextView allergens = card.findViewById(R.id.search_result_allergens);
 
-        ((TextView) card.findViewById(R.id.tv_home_recipe_description))
-                .setText(recipe.description);
+        ImageView photo = card.findViewById(R.id.search_result_photo);
 
-        ((TextView) card.findViewById(R.id.tv_home_recipe_meta))
-                .setText(getString(
-                        R.string.search_result_meta,
-                        getString(recipe.dish),
-                        getString(recipe.meal),
-                        recipe.minutes));
+        title.setText(recipe.title);
 
-        ((TextView) card.findViewById(R.id.tv_home_recipe_context))
-                .setText(contextText(entry));
+        String categories = String.join(
+                " · ",
+                getString(recipe.dish),
+                getString(recipe.meal),
+                getString(recipe.diet)
+        );
 
-        ImageView photo = card.findViewById(R.id.iv_home_recipe_photo);
+        meta.setText(contextText(entry) + "\n" + categories);
+
+        time.setText(getString(
+                R.string.search_result_duration,
+                recipe.minutes
+        ));
+
+        servings.setText(getResources().getQuantityString(
+                R.plurals.search_detail_servings,
+                recipe.servings,
+                recipe.servings
+        ));
+
+        List<String> allergenNames = new ArrayList<>();
+
+        for (int allergen : recipe.allergens) {
+            allergenNames.add(getString(allergen));
+        }
+
+        allergens.setText(
+                allergenNames.isEmpty()
+                        ? getString(R.string.search_detail_no_allergens)
+                        : getString(
+                        R.string.search_detail_allergens,
+                        String.join(", ", allergenNames)
+                )
+        );
 
         if (recipe.photo == 0) {
-            photo.setVisibility(View.GONE);
+            card.findViewById(R.id.search_result_photo_slot)
+                    .setVisibility(View.GONE);
         } else {
             photo.setImageResource(recipe.photo);
         }
@@ -468,11 +671,16 @@ public class HomeFragment extends Fragment {
     @Override
     public void onDestroyView() {
         View root = requireView();
-        Glide.with(this).clear((ImageView) root.findViewById(R.id.iv_home_brand_icon));
-        if (stopModerationListener != null) {
-            stopModerationListener.run();
-            stopModerationListener = null;
-        }
+
+        Glide.with(this).clear(
+                (ImageView) root.findViewById(R.id.iv_home_brand_icon));
+
+        if (recipeList != null) {recipeList.setAdapter(null);}
+
+        recipeList = null;
+        recipeAdapter = null;
+
+        removedRecipes = Set.of();
         roleRequestVersion++;
         super.onDestroyView();
     }

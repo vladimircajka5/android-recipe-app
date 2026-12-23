@@ -109,7 +109,14 @@ public class RecipeDetailFragment extends Fragment {
         }
         viewModel.load(arguments.getString(ARG_SAVED_ID), arguments.getString(ARG_PUBLIC_ID),
                 arguments.getString(ARG_PREVIEW_ID));
-        viewModel.state().observe(getViewLifecycleOwner(), detail -> renderDetail(root, toolbar, detail));
+        viewModel.state().observe(getViewLifecycleOwner(), detail -> {
+                renderDetail(root, toolbar, detail);
+
+                if(detail.recipe != null && detail.notice == 0){
+                    viewModel.recordView(detail.recipe);
+            }
+
+        });
     }
 
     private void hidePlaceholderControls(View root) {

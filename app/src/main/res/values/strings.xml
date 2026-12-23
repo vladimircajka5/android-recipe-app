@@ -210,8 +210,6 @@
     <!-- GORE JE PERINO, TACNO ORGANIZOVANO, NE DIRAJTE GA -->
 
     <!-- Home Fragment -->
-    <!-- Home Fragment -->
-    <string name="home_title">Discover recipes</string>
     <string name="home_subtitle">Find inspiration for your next meal.</string>
 
     <string name="home_dashboard_guest">Exploring as a guest</string>
@@ -230,34 +228,36 @@
     <string name="home_dashboard_sign_in">Sign in</string>
     <string name="home_dashboard_personal_access">Sign in to explore this view.</string>
     <string name="home_dashboard_empty">No recipes to show.</string>
-    <string name="home_dashboard_pantry_empty">No recipes match the ingredients in this pantry.</string>
-
+    <string name="home_dashboard_pantry_empty">No recipes match your available ingredients. Add more ingredients to your pantry to discover new recipes.</string>
     <string name="home_dashboard_monthly_rating">%1$.1f/5 · %2$d ratings this month</string>
     <string name="home_dashboard_published">Published %1$s</string>
     <string name="home_dashboard_viewed">Viewed %1$s</string>
     <string name="home_dashboard_cooked">Cooking started %1$s</string>
     <string name="home_dashboard_available">Ingredients available</string>
 
+    <string name="home_dashboard_unavailable">Recipes are currently unavailable.</string>
+    <string name="home_dashboard_newest_empty">No recipes have been published yet.</string>
+    <string name="home_dashboard_popular_empty">No recipes have been rated in the past month.</string>
+    <string name="home_dashboard_popular_sign_in">Sign in to see the highest-rated recipes from the past month.</string>
+    <string name="home_dashboard_popular_offline">Connect to the internet to load popular recipes.</string>
+    <string name="home_dashboard_viewed_empty">You haven’t viewed any recipes in the last 7 days.</string>
+    <string name="home_recipe_rating">★ %1$.1f (%2$d)</string>
+
     <string-array name="home_dashboard_modes">
         <item>Popular</item>
         <item>Newest</item>
-        <item>Recently viewed</item>
-        <item>Recently cooked</item>
+        <item>Viewed</item>
+        <item>Cooked</item>
         <item>Can make</item>
     </string-array>
 
     <string-array name="home_dashboard_descriptions">
-        <item>Top rated this month.</item>
-        <item>Latest recipes first.</item>
-        <item>Recipes viewed in the last 7 days.</item>
-        <item>Recently cooked recipes, newest first.</item>
-        <item>Matches ingredient names. Quantities and expiration dates are not checked.</item>
+        <item>Top rated over the past month. Cards show overall ratings.</item>
+        <item>Freshly published recipes.</item>
+        <item>Recipes you viewed in the last 7 days.</item>
+        <item>Sample cooking history.</item>
+        <item>All ingredients available. Expired items excluded. Quantities not checked.</item>
     </string-array>
-
-    <plurals name="home_dashboard_count">
-        <item quantity="one">%d recipe</item>
-        <item quantity="other">%d recipes</item>
-    </plurals>
 
     <string name="guest_access_title">Login required</string>
     <string name="guest_access_message">Please log in to use this feature.</string>
@@ -392,7 +392,6 @@
         <item>vegetables</item>
         <item>spices</item>
     </string-array>
-    <!-- TODO: Remove or change this placeholder text -->
     <string name="hello_blank_fragment">Hello blank fragment</string>
 
 
