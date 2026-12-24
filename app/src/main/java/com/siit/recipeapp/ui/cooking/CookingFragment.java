@@ -174,6 +174,7 @@ public class CookingFragment extends Fragment implements SensorEventListener {
                 showNotice(root, R.string.cooking_no_steps);
                 return;
             }
+            model.recordCookingStart(recipe);
             page = Math.max(0, Math.min(page, steps.size()));
             renderPage();
         });

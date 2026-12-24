@@ -10,6 +10,7 @@ import androidx.core.content.ContextCompat;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.SavedStateHandle;
 
 import com.google.firebase.firestore.ListenerRegistration;
 import com.siit.recipeapp.R;
@@ -21,6 +22,7 @@ import com.siit.recipeapp.domain.service.RecipeService;
 import com.siit.recipeapp.domain.service.ReportService;
 import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData;
 import com.siit.recipeapp.ui.report.ReportUi;
+import com.siit.recipeapp.data.repository.firebase.FirebaseRecipeHistoryRepository;
 
 import java.util.Objects;
 import java.util.concurrent.Executor;
@@ -29,6 +31,9 @@ import java.util.concurrent.Executors;
 
 public final class RecipeDetailViewModel extends AndroidViewModel {
     private static final String TAG = "RecipeDetail";
+    private static final String STATE_VIEW_RECORDED = "recipe_view_recorded";
+    private static final String STATE_COOKING_RECORDED = "recipe_cooking_recorded";
+    private final SavedStateHandle savedState;
 
     public static final class State {
         @Nullable public final Recipe recipe;
@@ -57,8 +62,12 @@ public final class RecipeDetailViewModel extends AndroidViewModel {
     @StringRes private int publicRecipeNotice;
     @StringRes private int publicModerationNotice;
 
-    public RecipeDetailViewModel(@NonNull Application application) {
+    public RecipeDetailViewModel(
+            @NonNull Application application,
+            @NonNull SavedStateHandle savedState
+    ) {
         super(application);
+        this.savedState = savedState;
         mainExecutor = ContextCompat.getMainExecutor(application);
     }
 
@@ -203,6 +212,60 @@ public final class RecipeDetailViewModel extends AndroidViewModel {
         State current = state.getValue();
         if (current == null || current.recipe != recipe || current.preview != preview || current.notice != notice) {
             state.setValue(new State(recipe, preview, notice));
+        }
+    }
+
+    public void recordView(Recipe recipe) {
+        recordHistory(recipe, false);
+    }
+
+    public void recordCookingStart(Recipe recipe) {
+        recordHistory(recipe, true);
+    }
+
+    private void recordHistory(Recipe recipe, boolean cooking
+    ) {
+        if (cleared || recipe == null
+                || recipe.getId() == null
+                || recipe.getId().isBlank()) {
+            return;
+        }
+
+        String ownerId = UserDataSession.currentOwnerId(getApplication());
+
+        if (ownerId == null) {
+            return;
+        }
+
+        String stateKey = cooking ? STATE_COOKING_RECORDED : STATE_VIEW_RECORDED;
+        String recordKey = ownerId + ":" + recipe.getId();
+
+        if (recordKey.equals(savedState.get(stateKey))) {
+            return;
+        }
+
+        savedState.set(stateKey, recordKey);
+        FirebaseRecipeHistoryRepository historyRepository = new FirebaseRecipeHistoryRepository(ownerId);
+
+        if (cooking) {
+            historyRepository.recordCookingStart(recipe.getId())
+                    .addOnFailureListener(error -> {
+                        if (recordKey.equals(savedState.get(stateKey))) {
+                            savedState.remove(stateKey);
+                        }
+
+                        Log.w(TAG, "Could not save cooking history", error);
+                    });
+
+        } else {
+            historyRepository.recordView(recipe.getId())
+                    .addOnFailureListener(error -> {
+                        if (recordKey.equals(savedState.get(stateKey))) {
+                            savedState.remove(stateKey);
+                        }
+
+                        Log.w(TAG, "Could not save recipe view", error);
+                    });
         }
     }
 
