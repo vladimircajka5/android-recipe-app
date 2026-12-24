@@ -213,9 +213,6 @@
     <string name="home_dashboard_guest">Exploring as a guest</string>
     <string name="home_dashboard_member">Welcome back</string>
     <string name="home_dashboard_can_make">Cook from pantry</string>
-    <string name="home_dashboard_feed_title">Explore recipes</string>
-    <string name="home_dashboard_feed_label">Show recipes</string>
-
 
     <string name="home_dashboard_tools">More tools</string>
     <string name="home_dashboard_proposals">Category proposals</string>
@@ -225,13 +222,7 @@
 
     <string name="home_dashboard_sign_in">Sign in</string>
     <string name="home_dashboard_personal_access">Sign in to explore this view.</string>
-    <string name="home_dashboard_empty">No recipes to show.</string>
     <string name="home_dashboard_pantry_empty">No matching recipes. Check your available ingredients and quantities in My pantry.</string>
-    <string name="home_dashboard_monthly_rating">%1$.1f/5 · %2$d ratings this month</string>
-    <string name="home_dashboard_published">Published %1$s</string>
-    <string name="home_dashboard_viewed">Viewed %1$s</string>
-    <string name="home_dashboard_cooked">Cooking started %1$s</string>
-    <string name="home_dashboard_available">Ingredients available</string>
 
     <string name="home_dashboard_unavailable">Recipes are currently unavailable.</string>
     <string name="home_dashboard_newest_empty">No recipes have been published yet.</string>

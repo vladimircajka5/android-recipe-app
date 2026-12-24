@@ -8,34 +8,34 @@ import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MediatorLiveData;
 
-import com.siit.recipeapp.data.local.RecipeDatabase;
-import com.siit.recipeapp.data.model.pantry.PantryItem;
-import com.siit.recipeapp.data.repository.room.RoomPantryRepository;
-import com.siit.recipeapp.domain.service.PantryService;
 import com.google.firebase.firestore.ListenerRegistration;
+import com.siit.recipeapp.data.local.RecipeDatabase;
+import com.siit.recipeapp.data.model.ingredient.Product;
+import com.siit.recipeapp.data.model.pantry.PantryItem;
 import com.siit.recipeapp.data.model.recipe.Recipe;
 import com.siit.recipeapp.data.remote.UserDataSession;
 import com.siit.recipeapp.data.repository.firebase.FirebaseHomePopularityRepository;
 import com.siit.recipeapp.data.repository.firebase.FirebaseRecipeCatalogRepository;
-import com.siit.recipeapp.domain.service.ReportService;
-import com.siit.recipeapp.ui.report.ReportUi;
 import com.siit.recipeapp.data.repository.firebase.FirebaseRecipeHistoryRepository;
-import com.siit.recipeapp.data.model.ingredient.Product;
+import com.siit.recipeapp.data.repository.room.RoomPantryRepository;
 import com.siit.recipeapp.data.repository.room.RoomProductRepository;
+import com.siit.recipeapp.domain.service.PantryService;
 import com.siit.recipeapp.domain.service.RecipeIngredientAvailability;
 import com.siit.recipeapp.domain.service.RecipeIngredientAvailability.MissingIngredient;
+import com.siit.recipeapp.domain.service.ReportService;
+import com.siit.recipeapp.ui.report.ReportUi;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.TimeUnit;
-import java.time.LocalDate;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 public final class HomeViewModel extends AndroidViewModel {
 
@@ -47,16 +47,16 @@ public final class HomeViewModel extends AndroidViewModel {
     enum Status {LOADING, READY, CACHED, NO_CACHE, ERROR, NOT_CONFIGURED}
 
     static final class State {
+
         final Status status;
         final List<Recipe> recipes;
-        final Set<String> removedIds;
 
-        State(Status status, List<Recipe> recipes, Set<String> removedIds) {
+        State(Status status, List<Recipe> recipes) {
             this.status = status;
             this.recipes = recipes;
-            this.removedIds = removedIds;
         }
     }
+
     private final MediatorLiveData<State> state = new MediatorLiveData<>();
 
     private final FirebaseRecipeCatalogRepository repository;
@@ -99,18 +99,6 @@ public final class HomeViewModel extends AndroidViewModel {
         return state;
     }
 
-    static boolean usesCatalog(int mode) {
-        return mode == HomePreviewData.NEWEST
-                || mode == HomePreviewData.POPULAR
-                || mode == HomePreviewData.VIEWED
-                || mode == HomePreviewData.COOKED
-                || mode == HomePreviewData.CAN_MAKE;
-    }
-
-    private static boolean isHistoryMode(int mode) {
-        return mode == HomePreviewData.VIEWED || mode == HomePreviewData.COOKED;
-    }
-
     void start(int mode) {
         if (active && currentMode == mode) {
             return;
@@ -121,14 +109,13 @@ public final class HomeViewModel extends AndroidViewModel {
         currentMode = mode;
         String ownerId = UserDataSession.currentOwnerId(getApplication());
 
-        boolean requiresAccount = mode == HomePreviewData.POPULAR || HomePreviewData.isPersonalMode(mode);
+        boolean requiresAccount = HomeFeedMode.requiresAccount(mode);
 
         if (requiresAccount && ownerId == null) {
-            state.setValue(new State(Status.READY, List.of(), Set.of()));
+            state.setValue(new State(Status.READY, List.of()));
             return;
         }
         active = true;
-        boolean includeCatalog = usesCatalog(mode);
 
         int request = requestVersion;
 
@@ -141,12 +128,12 @@ public final class HomeViewModel extends AndroidViewModel {
         products = null;
         pantryOwnerId = null;
 
-        if (reportService == null || (includeCatalog && repository == null)) {
-            state.setValue(new State(Status.NOT_CONFIGURED, List.of(), Set.of()));
+        if (reportService == null || repository == null) {
+            state.setValue(new State(Status.NOT_CONFIGURED, List.of()));
             return;
         }
 
-        state.setValue(new State(Status.LOADING, List.of(), Set.of()));
+        state.setValue(new State(Status.LOADING, List.of()));
         stopModerationListener =
                 reportService.observeRemovedRecipeIds(
                         ids -> {
@@ -159,15 +146,11 @@ public final class HomeViewModel extends AndroidViewModel {
                         error -> handleError(request, error)
                 );
 
-        if (!includeCatalog) {
-            return;
-        }
-
-        if (isHistoryMode(mode)) {
+        if (HomeFeedMode.isHistoryMode(mode)) {
             observeHistory(ownerId, request);
         }
 
-        if (mode == HomePreviewData.CAN_MAKE) {
+        if (mode == HomeFeedMode.CAN_MAKE) {
             observePantry(ownerId, request);
         }
 
@@ -182,12 +165,14 @@ public final class HomeViewModel extends AndroidViewModel {
                         fromCache = cached;
                         publishState();
                     }
+
                     @Override
                     public void onError(Exception error) {
                         handleError(request, error);
                     }
                 });
     }
+
     private void observeHistory(String ownerId, int request) {
 
         FirebaseRecipeHistoryRepository historyRepository = new FirebaseRecipeHistoryRepository(ownerId);
@@ -214,7 +199,7 @@ public final class HomeViewModel extends AndroidViewModel {
                     }
                 };
 
-        if (currentMode == HomePreviewData.COOKED) {
+        if (currentMode == HomeFeedMode.COOKED) {
             historyListener = historyRepository.observeRecentlyCooked(observer);
         } else {
             historyListener = historyRepository.observeRecentlyViewed(observer);
@@ -265,19 +250,10 @@ public final class HomeViewModel extends AndroidViewModel {
     }
 
     private void publishState() {
-        if (removedIds == null) {
+        if (removedIds == null || catalog == null) {
             return;
         }
-        if (!usesCatalog(currentMode)) {
-            state.setValue(new State(
-                    Status.READY,
-                    List.of(),
-                    removedIds));
-            return;
-        }
-        if (catalog == null) {
-            return;
-        }
+
         List<Recipe> visibleRecipes = new ArrayList<>();
         for (Recipe recipe : catalog) {
 
@@ -286,17 +262,17 @@ public final class HomeViewModel extends AndroidViewModel {
             }
         }
 
-        if (currentMode == HomePreviewData.POPULAR) {
+        if (currentMode == HomeFeedMode.POPULAR) {
             loadPopularRecipes(visibleRecipes);
             return;
         }
 
-        if (isHistoryMode(currentMode)) {
+        if (HomeFeedMode.isHistoryMode(currentMode)) {
             publishHistoryRecipes(visibleRecipes);
             return;
         }
 
-        if (currentMode == HomePreviewData.CAN_MAKE) {
+        if (currentMode == HomeFeedMode.CAN_MAKE) {
             publishCanMakeRecipes(visibleRecipes);
             return;
         }
@@ -310,7 +286,7 @@ public final class HomeViewModel extends AndroidViewModel {
         } else {
             status = Status.READY;
         }
-        state.setValue(new State(status, List.copyOf(visibleRecipes), removedIds));
+        state.setValue(new State(status, List.copyOf(visibleRecipes)));
     }
 
     private void publishCanMakeRecipes(List<Recipe> recipes) {
@@ -319,7 +295,7 @@ public final class HomeViewModel extends AndroidViewModel {
         }
 
         if (!pantryOwnerId.equals(UserDataSession.currentOwnerId(getApplication()))) {
-            state.setValue(new State(Status.READY, List.of(), Set.of()));
+            state.setValue(new State(Status.READY, List.of()));
             return;
         }
 
@@ -380,7 +356,7 @@ public final class HomeViewModel extends AndroidViewModel {
                         return;
                     }
 
-                    state.setValue(new State(status, result, removedIds
+                    state.setValue(new State(status, result
                     ));
                 });
 
@@ -399,7 +375,7 @@ public final class HomeViewModel extends AndroidViewModel {
         if (recipeHistory == null) {
             return;
         }
-        boolean viewed = currentMode == HomePreviewData.VIEWED;
+        boolean viewed = currentMode == HomeFeedMode.VIEWED;
         long cutoff = viewed
                 ? System.currentTimeMillis() - TimeUnit.DAYS.toMillis(7)
                 : Long.MIN_VALUE;
@@ -430,7 +406,7 @@ public final class HomeViewModel extends AndroidViewModel {
             status = Status.READY;
         }
 
-        state.setValue(new State(status, List.copyOf(historyRecipes), removedIds
+        state.setValue(new State(status, List.copyOf(historyRecipes)
         ));
     }
 
@@ -438,19 +414,19 @@ public final class HomeViewModel extends AndroidViewModel {
         int request = requestVersion;
         int ranking = ++rankingVersion;
         if (fromCache) {
-            state.setValue(new State(Status.NO_CACHE, List.of(), removedIds));
+            state.setValue(new State(Status.NO_CACHE, List.of()));
             return;
         }
         if (recipes.isEmpty()) {
-            state.setValue(new State(Status.READY, List.of(), removedIds));
+            state.setValue(new State(Status.READY, List.of()));
             return;
         }
 
-        state.setValue(new State(Status.LOADING, List.of(), removedIds));
+        state.setValue(new State(Status.LOADING, List.of()));
         popularity.loadMonthlyAverages(recipes)
                 .addOnSuccessListener(averages -> {
                     if (isCurrent(request) && ranking == rankingVersion) {
-                        state.setValue(new State(Status.READY, rankPopular(recipes, averages), removedIds));
+                        state.setValue(new State(Status.READY, rankPopular(recipes, averages)));
                     }
                 })
                 .addOnFailureListener(error -> {
@@ -489,7 +465,7 @@ public final class HomeViewModel extends AndroidViewModel {
         Log.e(TAG, "Could not load home recipes", error);
         stop();
 
-        state.setValue(new State(Status.ERROR, List.of(), Set.of()));
+        state.setValue(new State(Status.ERROR, List.of()));
     }
 
     void stop() {
