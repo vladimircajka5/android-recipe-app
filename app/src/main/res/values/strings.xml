@@ -239,6 +239,7 @@
     <string name="home_dashboard_popular_sign_in">Sign in to see the highest-rated recipes from the past month.</string>
     <string name="home_dashboard_popular_offline">Connect to the internet to load popular recipes.</string>
     <string name="home_dashboard_viewed_empty">You haven’t viewed any recipes in the last 7 days.</string>
+    <string name="home_dashboard_cooked_empty">Your cooking history is empty. Start cooking a recipe to see it here.</string>
     <string name="home_recipe_rating">★ %1$.1f (%2$d)</string>
 
     <string-array name="home_dashboard_modes">
@@ -253,7 +254,7 @@
         <item>Top rated over the past month. Cards show overall ratings.</item>
         <item>Freshly published recipes.</item>
         <item>Recipes you viewed in the last 7 days.</item>
-        <item>Sample cooking history.</item>
+        <item>Recipes you recently started cooking.</item>
         <item>Recipes you can make with the ingredients and quantities in your pantry.</item>
     </string-array>
 

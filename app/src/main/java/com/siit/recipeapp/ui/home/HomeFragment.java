@@ -445,6 +445,9 @@ public class HomeFragment extends Fragment {
                 case HomePreviewData.VIEWED:
                     emptyMessage = R.string.home_dashboard_viewed_empty;
                     break;
+                case HomePreviewData.COOKED:
+                    emptyMessage = R.string.home_dashboard_cooked_empty;
+                    break;
                 case HomePreviewData.CAN_MAKE:
                     emptyMessage = R.string.home_dashboard_pantry_empty;
                     break;

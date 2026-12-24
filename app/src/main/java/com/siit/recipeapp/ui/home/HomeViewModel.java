@@ -75,7 +75,7 @@ public final class HomeViewModel extends AndroidViewModel {
     private final ExecutorService pantryMatcher = Executors.newSingleThreadExecutor();
 
     private int pantryMatchVersion;
-    private Map<String, Long> viewedHistory;
+    private Map<String, Long> recipeHistory;
     private boolean historyFromCache;
     private Runnable stopModerationListener;
 
@@ -103,7 +103,12 @@ public final class HomeViewModel extends AndroidViewModel {
         return mode == HomePreviewData.NEWEST
                 || mode == HomePreviewData.POPULAR
                 || mode == HomePreviewData.VIEWED
+                || mode == HomePreviewData.COOKED
                 || mode == HomePreviewData.CAN_MAKE;
+    }
+
+    private static boolean isHistoryMode(int mode) {
+        return mode == HomePreviewData.VIEWED || mode == HomePreviewData.COOKED;
     }
 
     void start(int mode) {
@@ -130,7 +135,7 @@ public final class HomeViewModel extends AndroidViewModel {
         catalog = null;
         removedIds = null;
         fromCache = false;
-        viewedHistory = null;
+        recipeHistory = null;
         historyFromCache = false;
         pantryItems = null;
         products = null;
@@ -158,7 +163,7 @@ public final class HomeViewModel extends AndroidViewModel {
             return;
         }
 
-        if (mode == HomePreviewData.VIEWED){
+        if (isHistoryMode(mode)) {
             observeHistory(ownerId, request);
         }
 
@@ -183,28 +188,37 @@ public final class HomeViewModel extends AndroidViewModel {
                     }
                 });
     }
-
     private void observeHistory(String ownerId, int request) {
 
         FirebaseRecipeHistoryRepository historyRepository = new FirebaseRecipeHistoryRepository(ownerId);
 
-        historyListener = historyRepository.observeRecentlyViewed(new FirebaseRecipeHistoryRepository.Observer() {
-                @Override
-                public void onData(Map<String, Long> history, boolean cached) {
-                    if (!isCurrent(request) || !ownerId.equals(
-                            UserDataSession.currentOwnerId(getApplication()))) {
-                        return;
-                    }
-                    viewedHistory = history;
-                    historyFromCache = cached;
+        FirebaseRecipeHistoryRepository.Observer observer =
+                new FirebaseRecipeHistoryRepository.Observer() {
 
-                    publishState();
-                }
-                @Override
-                public void onError(Exception error) {
-                    handleError(request, error);
-                }
-        });
+                    @Override
+                    public void onData(Map<String, Long> history, boolean cached) {
+                        if (!isCurrent(request) || !ownerId.equals(
+                                UserDataSession.currentOwnerId(getApplication()))) {
+                            return;
+                        }
+
+                        recipeHistory = history;
+                        historyFromCache = cached;
+
+                        publishState();
+                    }
+
+                    @Override
+                    public void onError(Exception error) {
+                        handleError(request, error);
+                    }
+                };
+
+        if (currentMode == HomePreviewData.COOKED) {
+            historyListener = historyRepository.observeRecentlyCooked(observer);
+        } else {
+            historyListener = historyRepository.observeRecentlyViewed(observer);
+        }
     }
 
     private void observePantry(String ownerId, int request) {
@@ -277,8 +291,8 @@ public final class HomeViewModel extends AndroidViewModel {
             return;
         }
 
-        if (currentMode == HomePreviewData.VIEWED){
-            publishRecentlyViewed(visibleRecipes);
+        if (isHistoryMode(currentMode)) {
+            publishHistoryRecipes(visibleRecipes);
             return;
         }
 
@@ -380,25 +394,29 @@ public final class HomeViewModel extends AndroidViewModel {
         });
     }
 
-    private void publishRecentlyViewed(List<Recipe> recipes) {
-        if (viewedHistory == null) {
+    private void publishHistoryRecipes(List<Recipe> recipes) {
+
+        if (recipeHistory == null) {
             return;
         }
+        boolean viewed = currentMode == HomePreviewData.VIEWED;
+        long cutoff = viewed
+                ? System.currentTimeMillis() - TimeUnit.DAYS.toMillis(7)
+                : Long.MIN_VALUE;
 
-        long cutoff = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(7);
-
-        List<Recipe> viewedRecipes = new ArrayList<>();
+        List<Recipe> historyRecipes = new ArrayList<>();
 
         for (Recipe recipe : recipes) {
-            Long viewedAt = viewedHistory.get(recipe.getId());
-
-            if (viewedAt != null && viewedAt >= cutoff) {
-                viewedRecipes.add(recipe);
+            Long timestamp = recipeHistory.get(recipe.getId());
+            if (timestamp != null && timestamp >= cutoff) {
+                historyRecipes.add(recipe);
             }
         }
 
-        viewedRecipes.sort(
-                Comparator.comparingLong((Recipe recipe) -> viewedHistory.get(recipe.getId()))
+        historyRecipes.sort(
+                Comparator.comparingLong(
+                                (Recipe recipe) -> recipeHistory.get(recipe.getId())
+                        )
                         .reversed()
                         .thenComparing(Recipe::getId)
         );
@@ -407,13 +425,13 @@ public final class HomeViewModel extends AndroidViewModel {
         Status status;
 
         if (cached) {
-            status = viewedRecipes.isEmpty() ? Status.NO_CACHE : Status.CACHED;
-
+            status = historyRecipes.isEmpty() ? Status.NO_CACHE : Status.CACHED;
         } else {
             status = Status.READY;
         }
 
-        state.setValue(new State(status, List.copyOf(viewedRecipes), removedIds));
+        state.setValue(new State(status, List.copyOf(historyRecipes), removedIds
+        ));
     }
 
     private void loadPopularRecipes(List<Recipe> recipes) {
@@ -489,7 +507,7 @@ public final class HomeViewModel extends AndroidViewModel {
             historyListener = null;
         }
 
-        viewedHistory = null;
+        recipeHistory = null;
 
         if (pantrySource != null) {
             state.removeSource(pantrySource);
