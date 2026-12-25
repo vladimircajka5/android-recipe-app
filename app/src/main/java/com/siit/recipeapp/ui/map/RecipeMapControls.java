@@ -19,6 +19,7 @@ import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.map.RecipeMapEntry;
 import com.siit.recipeapp.data.model.map.RecipeMapFilters;
 import com.siit.recipeapp.data.model.map.RecipeMapPlace;
+import com.siit.recipeapp.domain.service.RecipeMapService;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,7 +29,7 @@ final class RecipeMapControls {
 
     private final View root;
     private final Context context;
-    private final RecipeMapData data;
+    private final RecipeMapService mapService;
     private final RecipeMapFilters filters;
     private final Runnable onChanged;
 
@@ -38,13 +39,13 @@ final class RecipeMapControls {
 
     RecipeMapControls(
             View root,
-            RecipeMapData data,
+            RecipeMapService data,
             RecipeMapFilters filters,
             Runnable onChanged) {
 
         this.root = root;
         this.context = root.getContext();
-        this.data = data;
+        this.mapService = data;
         this.filters = filters;
         this.onChanged = onChanged;
 
@@ -130,7 +131,7 @@ final class RecipeMapControls {
             filters.country = "";
             filters.region = "";
         } else {
-            RecipeMapPlace place = data.findPlace(
+            RecipeMapPlace place = mapService.findPlace(
                     filters.source, query);
 
             if (place == null) {
@@ -161,7 +162,7 @@ final class RecipeMapControls {
     void refresh() {
         List<String> suggestions = new ArrayList<>();
 
-        for (RecipeMapPlace place : data.places(filters.source)) {
+        for (RecipeMapPlace place : mapService.places(filters.source)) {
             suggestions.add(place.label());
         }
 
@@ -291,7 +292,7 @@ final class RecipeMapControls {
         }
 
         for (Map.Entry<String, Integer> group :
-                data.groups(entries, filters).entrySet()) {
+                mapService.groups(entries, filters).entrySet()) {
 
             String label = group.getKey();
 

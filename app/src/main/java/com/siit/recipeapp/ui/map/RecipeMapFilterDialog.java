@@ -16,6 +16,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.map.RecipeMapFilters;
 import com.siit.recipeapp.data.model.map.RecipeMapPlace;
+import com.siit.recipeapp.domain.service.RecipeMapService;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -23,13 +24,13 @@ import java.util.List;
 final class RecipeMapFilterDialog {
 
     private final Context context;
-    private final RecipeMapData data;
+    private final RecipeMapService mapService;
 
     private AlertDialog dialog;
 
-    RecipeMapFilterDialog(Context context, RecipeMapData data) {
+    RecipeMapFilterDialog(Context context, RecipeMapService mapService) {
         this.context = context;
-        this.data = data;
+        this.mapService = mapService;
     }
 
     void show(
@@ -49,8 +50,8 @@ final class RecipeMapFilterDialog {
         ScrollView scroll = new ScrollView(context);
         scroll.addView(form);
 
-        List<String> dishes = data.types(true);
-        List<String> meals = data.types(false);
+        List<String> dishes = mapService.types(true);
+        List<String> meals = mapService.types(false);
 
         Spinner dish = addChoice(
                 form,
@@ -68,7 +69,7 @@ final class RecipeMapFilterDialog {
 
         List<String> countries = new ArrayList<>();
         countries.add("");
-        countries.addAll(data.countries(filters.source));
+        countries.addAll(mapService.countries(filters.source));
 
         Spinner country = addChoice(
                 form,
@@ -237,7 +238,7 @@ final class RecipeMapFilterDialog {
 
         options.clear();
         options.add(new RecipeMapPlace("", ""));
-        options.addAll(data.regions(source, country));
+        options.addAll(mapService.regions(source, country));
 
         List<String> labels = new ArrayList<>();
 

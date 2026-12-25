@@ -22,6 +22,7 @@ import com.siit.recipeapp.data.model.location.Location;
 import com.siit.recipeapp.data.model.map.RecipeMapEntry;
 import com.siit.recipeapp.data.model.map.RecipeMapFilters;
 import com.siit.recipeapp.data.remote.UserDataSession;
+import com.siit.recipeapp.domain.service.RecipeMapService;
 import com.siit.recipeapp.ui.recipe.RecipeDetailFragment;
 import com.siit.recipeapp.ui.report.ReportUi;
 
@@ -37,7 +38,7 @@ public class RecipeMapFragment extends Fragment {
 
     private static final String STATE_FILTERS = "recipe_map_filters";
 
-    private final RecipeMapData data = new RecipeMapData();
+    private final RecipeMapService mapService = new RecipeMapService();
 
     private RecipeMapFilters filters = new RecipeMapFilters();
 
@@ -100,9 +101,9 @@ public class RecipeMapFragment extends Fragment {
             filters.minRating = 0.0;
         }
 
-        controls = new RecipeMapControls(view, data, filters, this::render);
+        controls = new RecipeMapControls(view, mapService, filters, this::render);
 
-        filterDialog = new RecipeMapFilterDialog(requireContext(), data);
+        filterDialog = new RecipeMapFilterDialog(requireContext(), mapService);
 
         cards = new RecipeMapCards(
                 view.findViewById(R.id.layout_map_recipes),
@@ -182,7 +183,7 @@ public class RecipeMapFragment extends Fragment {
     }
 
     private void onMapDataChanged(RecipeMapViewModel.State state) {
-        data.setEntries(state.entries);
+        mapService.setEntries(state.entries);
 
         switch (state.status) {
 
@@ -240,7 +241,7 @@ public class RecipeMapFragment extends Fragment {
         }
 
         dismissMarkerDialog();
-        List<RecipeMapEntry> entries = data.select(filters);
+        List<RecipeMapEntry> entries = mapService.select(filters);
 
         if (filters.minRating > 0 && !entries.isEmpty()) {
             geocoder.cancel();

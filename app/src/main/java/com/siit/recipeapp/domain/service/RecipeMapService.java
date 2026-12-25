@@ -1,4 +1,4 @@
-package com.siit.recipeapp.ui.map;
+package com.siit.recipeapp.domain.service;
 
 import com.siit.recipeapp.data.model.map.RecipeMapEntry;
 import com.siit.recipeapp.data.model.map.RecipeMapFilters;
@@ -12,15 +12,15 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 
-final class RecipeMapData {
+public final class RecipeMapService {
 
     private List<RecipeMapEntry> entries = List.of();
 
-    void setEntries(List<RecipeMapEntry> entries) {
+    public void setEntries(List<RecipeMapEntry> entries) {
         this.entries = List.copyOf(entries);
     }
 
-    List<RecipeMapEntry> select(RecipeMapFilters filters) {
+    public List<RecipeMapEntry> select(RecipeMapFilters filters) {
         List<RecipeMapEntry> result = new ArrayList<>();
 
         for (RecipeMapEntry entry : entries) {
@@ -65,7 +65,7 @@ final class RecipeMapData {
         return result;
     }
 
-    Map<String, Integer> groups(
+    public Map<String, Integer> groups(
             List<RecipeMapEntry> entries,
             RecipeMapFilters filters) {
 
@@ -91,7 +91,7 @@ final class RecipeMapData {
         return groups;
     }
 
-    List<RecipeMapPlace> places(int source) {
+    public List<RecipeMapPlace> places(int source) {
         Map<String, RecipeMapPlace> unique =
                 new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
 
@@ -131,7 +131,7 @@ final class RecipeMapData {
         return result;
     }
 
-    List<String> countries(int source) {
+    public List<String> countries(int source) {
         Set<String> countries =
                 new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
 
@@ -146,7 +146,7 @@ final class RecipeMapData {
         return new ArrayList<>(countries);
     }
 
-    List<RecipeMapPlace> regions(int source, String country) {
+    public List<RecipeMapPlace> regions(int source, String country) {
         List<RecipeMapPlace> regions = new ArrayList<>();
 
         for (RecipeMapPlace place : places(source)) {
@@ -162,7 +162,7 @@ final class RecipeMapData {
         return regions;
     }
 
-    List<String> types(boolean dish) {
+    public List<String> types(boolean dish) {
         Set<String> types =
                 new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
 
@@ -185,7 +185,7 @@ final class RecipeMapData {
         return result;
     }
 
-    RecipeMapPlace findPlace(int source, String query) {
+    public RecipeMapPlace findPlace(int source, String query) {
         String text = query.trim();
 
         RecipeMapPlace regionMatch = null;
