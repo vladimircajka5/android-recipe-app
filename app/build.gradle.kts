@@ -89,4 +89,7 @@ dependencies {
 
     // Ucitavanje slika sa URL-a
     implementation(libs.glide)
+
+    // OpenStreetMap
+    implementation(libs.osmdroid.android)
 }

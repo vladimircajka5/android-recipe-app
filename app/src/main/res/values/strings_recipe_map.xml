@@ -47,4 +47,8 @@
         <item quantity="one">%d recipe</item>
         <item quantity="other">%d recipes</item>
     </plurals>
+
+    <string name="map_attribution">
+        <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
+    </string>
 </resources>

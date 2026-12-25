@@ -14,6 +14,8 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
+import android.text.method.LinkMovementMethod;
+import android.view.MotionEvent;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
@@ -42,6 +44,11 @@ import java.util.List;
 import java.util.Set;
 import java.util.Map;
 
+import org.osmdroid.config.Configuration;
+import org.osmdroid.tileprovider.tilesource.TileSourceFactory;
+import org.osmdroid.util.GeoPoint;
+import org.osmdroid.views.MapView;
+
 public class RecipeMapFragment extends Fragment {
 
     private static final String STATE_FILTERS = "recipe_map_filters";
@@ -53,6 +60,7 @@ public class RecipeMapFragment extends Fragment {
     private TextInputLayout locationInput;
     private OnBackPressedCallback levelBack;
     private AlertDialog filterDialog;
+    private MapView mapView;
 
     public RecipeMapFragment() {
         super(R.layout.fragment_recipe_map);
@@ -62,9 +70,18 @@ public class RecipeMapFragment extends Fragment {
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        Context context = requireContext().getApplicationContext();
+
+        Configuration.getInstance().setUserAgentValue(
+                "RecipeApp/1.0 (" + context.getPackageName() + ")"
+        );
+
+        Configuration.getInstance().setOsmdroidTileCache(
+                context.getDir("osmdroid", Context.MODE_PRIVATE)
+        );
+
         if (savedInstanceState != null) {
-            filters = new Filters(
-                    savedInstanceState.getBundle(STATE_FILTERS));
+            filters = new Filters(savedInstanceState.getBundle(STATE_FILTERS));
         }
     }
 
@@ -75,6 +92,8 @@ public class RecipeMapFragment extends Fragment {
 
         super.onViewCreated(view, savedInstanceState);
         screen = view;
+
+        setupMap(view);
 
         MaterialToolbar toolbar = view.findViewById(
                 R.id.toolbar_recipe_map);
@@ -169,6 +188,49 @@ public class RecipeMapFragment extends Fragment {
 
     private Set<String> removedRecipes = Set.of();
     private Runnable stopModerationListener;
+
+    private void setupMap(View view) {
+
+        mapView = view.findViewById(R.id.map_recipe_view);
+
+        mapView.setTileSource(TileSourceFactory.MAPNIK);
+
+        mapView.setMultiTouchControls(true);
+
+        mapView.setTilesScaledToDpi(true);
+
+        mapView.setMinZoomLevel(2.0);
+        mapView.setMaxZoomLevel(19.0);
+
+        GeoPoint initialPosition = new GeoPoint(
+                44.0,
+                16.0
+        );
+
+        mapView.getController().setZoom(4.0);
+        mapView.getController().setCenter(initialPosition);
+        mapView.setOnTouchListener((v, event) -> {
+
+            int action = event.getActionMasked();
+
+            if (action == MotionEvent.ACTION_DOWN) {
+                v.getParent().requestDisallowInterceptTouchEvent(true);
+
+            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+
+                v.getParent().requestDisallowInterceptTouchEvent(false);
+            }
+
+            return false;
+        });
+
+        TextView attribution =
+                view.findViewById(R.id.tv_map_attribution);
+
+        attribution.setMovementMethod(
+                LinkMovementMethod.getInstance()
+        );
+    }
 
     private void render() {
         if (screen == null) {
@@ -759,6 +821,24 @@ public class RecipeMapFragment extends Fragment {
     }
 
     @Override
+    public void onResume() {
+        super.onResume();
+
+        if (mapView != null) {
+            mapView.onResume();
+        }
+    }
+
+    @Override
+    public void onPause() {
+        if (mapView != null) {
+            mapView.onPause();
+        }
+
+        super.onPause();
+    }
+
+    @Override
     public void onSaveInstanceState(@NonNull Bundle outState) {
         outState.putBundle(STATE_FILTERS, filters.save());
         super.onSaveInstanceState(outState);
@@ -778,6 +858,7 @@ public class RecipeMapFragment extends Fragment {
         locationField = null;
         locationInput = null;
         levelBack = null;
+        mapView = null;
         screen = null;
 
         super.onDestroyView();

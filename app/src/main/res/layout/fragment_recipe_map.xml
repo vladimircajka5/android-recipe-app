@@ -125,7 +125,7 @@
 
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="300dp"
                 android:layout_marginTop="12dp"
                 app:cardBackgroundColor="@color/app_surface"
                 app:cardCornerRadius="20dp"
@@ -135,22 +135,38 @@
 
                 <FrameLayout
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="240dp"
-                    android:background="@drawable/bg_recipe_map_preview">
+                    android:layout_height="match_parent">
 
-                    <LinearLayout
-                        android:id="@+id/layout_map_groups"
+                    <org.osmdroid.views.MapView
+                        android:id="@+id/map_recipe_view"
                         android:layout_width="match_parent"
+                        android:layout_height="match_parent" />
+
+                    <TextView
+                        android:id="@+id/tv_map_attribution"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_gravity="center"
-                        android:gravity="center"
-                        android:orientation="vertical"
-                        android:padding="24dp" />
+                        android:layout_gravity="bottom|start"
+                        android:layout_marginStart="10dp"
+                        android:layout_marginBottom="10dp"
+                        android:background="@color/app_surface"
+                        android:paddingHorizontal="6dp"
+                        android:paddingVertical="3dp"
+                        android:text="@string/map_attribution"
+                        android:textColorLink="@color/app_text"
+                        android:textSize="11sp" />
 
                 </FrameLayout>
 
             </com.google.android.material.card.MaterialCardView>
+
+            <LinearLayout
+                android:id="@+id/layout_map_groups"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center"
+                android:orientation="vertical" />
 
             <TextView
                 android:id="@+id/tv_map_hint"
