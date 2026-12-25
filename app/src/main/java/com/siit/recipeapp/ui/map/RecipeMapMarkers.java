@@ -2,9 +2,6 @@ package com.siit.recipeapp.ui.map;
 
 import android.util.Pair;
 
-import androidx.core.content.ContextCompat;
-
-import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.location.Location;
 
 import org.osmdroid.util.BoundingBox;
@@ -18,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.BiConsumer;
 
 final class RecipeMapMarkers<T> {
 
@@ -26,11 +24,16 @@ final class RecipeMapMarkers<T> {
     private static final double MAX_LATITUDE = 85.05112878;
 
     private final MapView mapView;
+    private final BiConsumer<Marker, List<T>> markerStyle;
     private final List<Marker> markers = new ArrayList<>();
     private final int mapPadding;
 
-    RecipeMapMarkers(MapView mapView) {
+    RecipeMapMarkers(
+            MapView mapView,
+            BiConsumer<Marker, List<T>> markerStyle) {
+
         this.mapView = mapView;
+        this.markerStyle = markerStyle;
 
         mapPadding = Math.round(
                 48 * mapView.getResources()
@@ -86,15 +89,7 @@ final class RecipeMapMarkers<T> {
 
             marker.setPosition(position);
 
-            marker.setAnchor(
-                    Marker.ANCHOR_CENTER,
-                    Marker.ANCHOR_BOTTOM
-            );
-
-            marker.setIcon(ContextCompat.getDrawable(
-                    mapView.getContext(),
-                    R.drawable.ic_map_recipe_marker
-            ));
+            markerStyle.accept(marker, recipes);
 
             marker.setOnMarkerClickListener((selected, map) -> {
                 onMarkerClick.accept(recipes);

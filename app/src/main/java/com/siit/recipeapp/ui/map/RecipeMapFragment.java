@@ -143,7 +143,9 @@ public class RecipeMapFragment extends Fragment {
         mapView.getController().setCenter(
                 new GeoPoint(44.0, 16.0));
 
-        markers = new RecipeMapMarkers<>(mapView);
+        RecipeMapMarkerStyle markerStyle = new RecipeMapMarkerStyle(requireContext());
+
+        markers = new RecipeMapMarkers<>(mapView, markerStyle::apply);
 
         mapView.setOnTouchListener((v, event) -> {
             int action = event.getActionMasked();
