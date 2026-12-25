@@ -11,11 +11,11 @@ import android.widget.TextView;
 import androidx.core.content.ContextCompat;
 
 import com.bumptech.glide.RequestManager;
-import com.google.firebase.firestore.ListenerRegistration;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.location.Location;
 import com.siit.recipeapp.data.model.map.RecipeMapEntry;
 import com.siit.recipeapp.data.model.report.ReportTarget;
+import com.siit.recipeapp.domain.service.RecipeMapRatingService;
 import com.siit.recipeapp.domain.service.ReportService;
 
 import java.util.ArrayList;
@@ -28,7 +28,7 @@ final class RecipeMapCards {
     private final LinearLayout container;
     private final RequestManager images;
     private final ReportService reports;
-    private final RecipeMapRatings ratings;
+    private final RecipeMapRatingService ratings;
     private final Consumer<RecipeMapEntry> onClick;
 
     private final List<Runnable> cleanup = new ArrayList<>();
@@ -39,7 +39,7 @@ final class RecipeMapCards {
             LinearLayout container,
             RequestManager images,
             ReportService reports,
-            RecipeMapRatings ratings,
+            RecipeMapRatingService ratings,
             Consumer<RecipeMapEntry> onClick) {
 
         this.context = container.getContext();
@@ -225,7 +225,7 @@ final class RecipeMapCards {
 
         int request = version;
 
-        ListenerRegistration listener = ratings.observe(
+        Runnable stop = ratings.observe(
                 entry.getId(),
                 average -> {
                     if (request == version) {
@@ -239,8 +239,8 @@ final class RecipeMapCards {
                 }
         );
 
-        if (listener != null) {
-            cleanup.add(listener::remove);
+        if (stop != null) {
+            cleanup.add(stop);
         }
     }
 

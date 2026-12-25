@@ -14,6 +14,8 @@ import com.siit.recipeapp.data.model.recipe.Recipe;
 import com.siit.recipeapp.data.repository.firebase.FirebaseRecipeCatalogRepository;
 import com.siit.recipeapp.domain.service.ReportService;
 import com.siit.recipeapp.ui.report.ReportUi;
+import com.siit.recipeapp.data.remote.UserDataSession;
+import com.siit.recipeapp.domain.service.RecipeMapRatingService;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -24,17 +26,9 @@ public final class RecipeMapViewModel extends AndroidViewModel {
 
     private static final String TAG = "RecipeMapViewModel";
 
-    enum Status {
-        LOADING,
-        READY,
-        CACHED,
-        NO_CACHE,
-        ERROR,
-        NOT_CONFIGURED
-    }
+    enum Status {LOADING, READY, CACHED, NO_CACHE, ERROR, NOT_CONFIGURED}
 
     static final class State {
-
         final Status status;
         final List<RecipeMapEntry> entries;
 
@@ -49,6 +43,7 @@ public final class RecipeMapViewModel extends AndroidViewModel {
 
     private final FirebaseRecipeCatalogRepository repository;
     private final ReportService reportService;
+    private final RecipeMapRatingService ratingService;
 
     private ListenerRegistration catalogListener;
     private Runnable stopModerationListener;
@@ -67,12 +62,13 @@ public final class RecipeMapViewModel extends AndroidViewModel {
                 .createIfConfigured(application);
 
         reportService = ReportUi.serviceIfConfigured(application);
+        ratingService = new RecipeMapRatingService(() -> UserDataSession.currentOwnerId(application));
     }
 
     LiveData<State> state() {
         return state;
     }
-
+    RecipeMapRatingService ratings() { return ratingService; }
     void start() {
         if (active) {
             return;
@@ -202,6 +198,8 @@ public final class RecipeMapViewModel extends AndroidViewModel {
     void stop() {
         active = false;
         requestVersion++;
+
+        ratingService.clear();
 
         if (catalogListener != null) {
             catalogListener.remove();

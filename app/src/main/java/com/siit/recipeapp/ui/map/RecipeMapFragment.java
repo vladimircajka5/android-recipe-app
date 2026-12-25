@@ -21,7 +21,7 @@ import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.location.Location;
 import com.siit.recipeapp.data.model.map.RecipeMapEntry;
 import com.siit.recipeapp.data.model.map.RecipeMapFilters;
-import com.siit.recipeapp.data.remote.UserDataSession;
+import com.siit.recipeapp.domain.service.RecipeMapRatingService;
 import com.siit.recipeapp.domain.service.RecipeMapService;
 import com.siit.recipeapp.ui.recipe.RecipeDetailFragment;
 import com.siit.recipeapp.ui.report.ReportUi;
@@ -48,7 +48,7 @@ public class RecipeMapFragment extends Fragment {
     private RecipeMapControls controls;
     private RecipeMapFilterDialog filterDialog;
     private RecipeMapCards cards;
-    private RecipeMapRatings ratings;
+    private RecipeMapRatingService ratings;
     private RecipeMapGeocoder geocoder;
 
     private MapView mapView;
@@ -95,9 +95,7 @@ public class RecipeMapFragment extends Fragment {
 
         setupMap(view);
 
-        ratings = new RecipeMapRatings(
-                UserDataSession.currentOwnerId(requireContext())
-        );
+        ratings = viewModel.ratings();
 
         if (!ratings.isAvailable()) {
             filters.minRating = 0.0;
@@ -440,6 +438,11 @@ public class RecipeMapFragment extends Fragment {
     @Override
     public void onStart() {
         super.onStart();
+
+        if (!ratings.isAvailable()) {
+            filters.minRating = 0.0;
+        }
+
         viewModel.start();
     }
 
@@ -459,7 +462,6 @@ public class RecipeMapFragment extends Fragment {
     public void onStop() {
         viewModel.stop();
         geocoder.cancel();
-        ratings.clear();
         cards.clear();
 
         dataReady = false;
@@ -479,7 +481,6 @@ public class RecipeMapFragment extends Fragment {
         geocoder.cancel();
 
         filterDialog.dismiss();
-        ratings.clear();
         cards.clear();
         markers.clear();
 
