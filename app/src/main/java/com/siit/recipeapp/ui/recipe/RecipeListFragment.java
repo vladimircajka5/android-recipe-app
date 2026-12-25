@@ -1,6 +1,5 @@
 package com.siit.recipeapp.ui.recipe;
 
-import android.content.Context;
 import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.os.Handler;
@@ -10,11 +9,11 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+import android.widget.ImageButton;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
-import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.button.MaterialButton;
@@ -25,17 +24,12 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.RecipeApplication;
 import com.siit.recipeapp.data.model.recipe.Recipe;
-import com.siit.recipeapp.data.model.recipe.RecipeIngredient;
-import com.siit.recipeapp.data.model.catalog.Allergen;
 import com.siit.recipeapp.data.repository.AppRepositories;
-import com.siit.recipeapp.data.remote.UserDataSession;
 import com.siit.recipeapp.domain.service.RecipeService;
 import com.siit.recipeapp.domain.service.ReportService;
 import com.siit.recipeapp.ui.report.ReportUi;
-import com.siit.recipeapp.ui.search.RecipeSearchAdapter;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 
@@ -44,18 +38,14 @@ public class RecipeListFragment extends Fragment {
     // Argumenti
 
     public static final String ARG_FAVORITES = "favorites";
-    private static final String SETTINGS = "app_settings";
-    private static final String RECIPE_DETAILED_VIEW = "recipe_detailed_view";
 
 
     // Svojstva
 
     private boolean favorites = false;
-    private boolean detailedView = false;
     private boolean modeInitialized;
     private boolean ownRecipesLoaded;
     private List<Recipe> myRecipes = new ArrayList<>();
-    private List<List<Object>> displayedRecipeState;
     private List<Recipe> favoriteRecipes;
     private Set<String> removedRecipeIds;
     private boolean favoritesIncomplete;
@@ -66,8 +56,7 @@ public class RecipeListFragment extends Fragment {
     // Veze
 
     private RecipeService recipeService;
-    private RecipeCardAdapter adapter;
-    private RecipeSearchAdapter detailedAdapter;
+    private RecipeListPresentation presentation;
     private ReportService reportService;
     private Runnable stopFavorites;
     private Runnable stopModeration;
@@ -108,27 +97,17 @@ public class RecipeListFragment extends Fragment {
         FloatingActionButton btnCreate =
                 view.findViewById(R.id.btn_recipe_list_create);
 
-        FloatingActionButton btnViewMode =
+        ImageButton btnViewMode =
                 view.findViewById(R.id.btn_recipe_list_view_mode);
 
         RecyclerView rvRecipes =
                 view.findViewById(R.id.rv_recipe_list);
 
-        displayedRecipeState = null;
         recipeService = AppRepositories.createRecipeService(requireContext());
-
         reportService = ReportUi.serviceIfConfigured(requireContext());
-        adapter = new RecipeCardAdapter(this::onRecipeClicked, reportService, recipeService);
-        detailedAdapter = new RecipeSearchAdapter(this::onRecipeClicked, Glide.with(this),
-                reportService, UserDataSession.currentOwnerId(requireContext()), false, recipeService);
+        presentation = new RecipeListPresentation(rvRecipes, btnViewMode, Glide.with(this),
+                reportService, recipeService, this::onRecipeClicked);
 
-        rvRecipes.setLayoutManager(
-                new LinearLayoutManager(requireContext()));
-        rvRecipes.setItemAnimator(null);
-
-        // Vrati prethodno izabrani prikaz
-        detailedView = requireContext().getSharedPreferences(SETTINGS, Context.MODE_PRIVATE)
-                .getBoolean(RECIPE_DETAILED_VIEW, false);
         if (savedInstanceState != null) {
 
             favorites = savedInstanceState.getBoolean(ARG_FAVORITES);
@@ -139,8 +118,6 @@ public class RecipeListFragment extends Fragment {
                     ARG_FAVORITES, false);
         }
         modeInitialized = true;
-        rvRecipes.setAdapter(detailedView ? detailedAdapter : adapter);
-        updateViewModeButton(btnViewMode);
 
 
         // ===== Navigacija =====
@@ -159,14 +136,6 @@ public class RecipeListFragment extends Fragment {
             favorites = true;
             updateMode(view);
             observeFavoriteRecipes(view);
-        });
-
-        btnViewMode.setOnClickListener(v -> {
-            detailedView = !detailedView;
-            requireContext().getSharedPreferences(SETTINGS, Context.MODE_PRIVATE)
-                    .edit().putBoolean(RECIPE_DETAILED_VIEW, detailedView).apply();
-            rvRecipes.setAdapter(detailedView ? detailedAdapter : adapter);
-            updateViewModeButton(btnViewMode);
         });
 
         btnCreate.setOnClickListener(v -> {
@@ -204,11 +173,8 @@ public class RecipeListFragment extends Fragment {
     @Override
     public void onDestroyView() {
         stopFavoriteRecipes();
-        RecyclerView list = requireView().findViewById(R.id.rv_recipe_list);
-        list.setAdapter(null);
-        adapter = null;
-        detailedAdapter = null;
-        displayedRecipeState = null;
+        if (presentation != null) presentation.dispose();
+        presentation = null;
         super.onDestroyView();
     }
 
@@ -225,10 +191,11 @@ public class RecipeListFragment extends Fragment {
     // ===== Privatne metode =====
 
     private void onRecipeClicked(Recipe recipe) {
+
         if (favorites) {
             openRecipeScreen(RecipeDetailFragment.newPublicRecipe(recipe.getId()));
         } else {
-            showRecipeActions(recipe);
+            openRecipeScreen(RecipeDetailFragment.newSaved(recipe.getId()));
         }
     }
 
@@ -330,7 +297,7 @@ public class RecipeListFragment extends Fragment {
 
         } else {
 
-            setDisplayedRecipes(myRecipes);
+            presentation.setRecipes(myRecipes);
 
             tvEmpty.setText(ownRecipesLoaded
                     ? R.string.recipe_list_empty : R.string.search_loading);
@@ -357,55 +324,6 @@ public class RecipeListFragment extends Fragment {
         button.setStrokeWidth(0);
         button.setSelected(selected);
     }
-
-    // Osvezavanje samo ako su se promenili podaci koji se prikazuju na karticama
-    private void setDisplayedRecipes(List<Recipe> recipes) {
-        List<List<Object>> state = new ArrayList<>();
-        for (Recipe recipe : recipes) {
-            state.add(cardState(recipe));
-        }
-        if (state.equals(displayedRecipeState)) return;
-
-        displayedRecipeState = state;
-        adapter.setRecipes(recipes);
-        detailedAdapter.submitRecipes(recipes);
-    }
-
-    private List<Object> cardState(Recipe recipe) {
-        List<Object> state = new ArrayList<>(Arrays.asList(
-                recipe.getId(), recipe.getTitle(), recipe.getAuthorUsername(),
-                recipe.getPreparationMinutes(), recipe.getServings(),
-                recipe.getMainPhoto() == null ? null : recipe.getMainPhoto().getUri(),
-                recipe.getDishType() == null ? null : recipe.getDishType().getName(),
-                recipe.getMealType() == null ? null : recipe.getMealType().getName(),
-                recipe.getDietType() == null ? null : recipe.getDietType().getName()));
-
-        List<List<String>> ingredientAllergens = new ArrayList<>();
-        for (RecipeIngredient ingredient : recipe.getIngredients()) {
-            List<String> ids = ingredient.getIngredient().getAllergenIds();
-            ingredientAllergens.add(ids == null ? null : new ArrayList<>(ids));
-        }
-        state.add(ingredientAllergens);
-
-        List<List<String>> allergens = new ArrayList<>();
-        for (Allergen allergen : recipe.getAllergens()) {
-            allergens.add(Arrays.asList(allergen.getId(), allergen.getName()));
-        }
-        state.add(allergens);
-        return state;
-    }
-
-    // Ikonica predstavlja prikaz na koji prelazimo
-    private void updateViewModeButton(FloatingActionButton button) {
-        int icon = detailedView ? R.drawable.ic_view_simple : R.drawable.ic_view_detailed;
-        int description = detailedView
-                ? R.string.recipe_list_show_simple : R.string.recipe_list_show_detailed;
-
-        button.setImageResource(icon);
-        button.setContentDescription(getString(description));
-        button.setTooltipText(getString(description));
-    }
-
 
     // ===== Omiljeni recepti =====
 
@@ -445,7 +363,7 @@ public class RecipeListFragment extends Fragment {
                     : R.string.recipe_list_empty_favorites;
         }
 
-        setDisplayedRecipes(visible);
+        presentation.setRecipes(visible);
         TextView tvEmpty = view.findViewById(R.id.tv_recipe_list_empty);
         RecyclerView rvRecipes = view.findViewById(R.id.rv_recipe_list);
         tvEmpty.setText(message);
@@ -460,7 +378,7 @@ public class RecipeListFragment extends Fragment {
     }
 
     private boolean isFavoritesView(View view, Object binding) {
-        return isAdded() && getView() == view && adapter != null
+        return isAdded() && getView() == view && presentation != null
                 && favorites && favoritesBinding == binding;
     }
 

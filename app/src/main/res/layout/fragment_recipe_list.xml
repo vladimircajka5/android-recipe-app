@@ -27,24 +27,25 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             app:cardBackgroundColor="@color/app_translucent_background"
+            app:cardCornerRadius="20dp"
+            app:cardElevation="0dp"
             app:strokeColor="@color/app_outline"
-            app:strokeWidth="1dp"
-            app:cardCornerRadius="100dp"
-            app:cardElevation="0dp">
+            app:strokeWidth="1dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:padding="4dp">
+                android:padding="3dp">
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_recipe_list_my_recipes"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="48dp"
                     android:layout_weight="1"
-                    android:minHeight="@dimen/min_touch_target"
                     android:minWidth="0dp"
+                    android:paddingHorizontal="4dp"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:insetLeft="0dp"
@@ -52,20 +53,20 @@
                     android:elevation="0dp"
                     android:text="@string/recipe_list_my_recipes"
                     android:textAllCaps="false"
+                    android:textColor="@color/app_on_primary"
                     android:textSize="14sp"
                     android:textStyle="bold"
+                    app:backgroundTint="@color/app_primary"
                     app:cornerRadius="100dp"
-                    app:strokeWidth="0dp"
-                    android:textColor="@color/app_on_primary"
-                    app:backgroundTint="@color/app_primary"/>
+                    app:strokeWidth="0dp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_recipe_list_favorites"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="48dp"
                     android:layout_weight="1"
-                    android:minHeight="@dimen/min_touch_target"
                     android:minWidth="0dp"
+                    android:paddingHorizontal="4dp"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:insetLeft="0dp"
@@ -73,12 +74,14 @@
                     android:elevation="0dp"
                     android:text="@string/recipe_list_favorites"
                     android:textAllCaps="false"
+                    android:textColor="@color/app_text"
                     android:textSize="14sp"
                     android:textStyle="bold"
+                    app:backgroundTint="@android:color/transparent"
                     app:cornerRadius="100dp"
-                    app:strokeWidth="0dp"
-                    android:textColor="@color/app_text"
-                    app:backgroundTint="@android:color/transparent"/>
+                    app:strokeWidth="0dp" />
+
+                <include layout="@layout/view_recipe_mode_button" />
 
             </LinearLayout>
 
@@ -108,22 +111,6 @@
                 android:layout_gravity="center"
                 android:gravity="center"
                 android:text="@string/recipe_list_empty" />
-
-
-            <!-- Toggle card layout -->
-
-            <com.google.android.material.floatingactionbutton.FloatingActionButton
-                android:id="@+id/btn_recipe_list_view_mode"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="bottom|start"
-                android:layout_margin="16dp"
-                android:contentDescription="@string/recipe_list_show_detailed"
-                app:fabSize="mini"
-                app:srcCompat="@drawable/ic_view_detailed"
-                app:backgroundTint="?attr/colorPrimary"
-                app:tint="?attr/colorOnPrimary" />
-
 
             <!-- Create recipe -->
 
