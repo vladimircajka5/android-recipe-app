@@ -60,7 +60,9 @@ public class RecipeMapFragment extends Fragment {
     private TextInputLayout locationInput;
     private OnBackPressedCallback levelBack;
     private AlertDialog filterDialog;
+    private AlertDialog markerDialog;
     private MapView mapView;
+    private RecipeMapMarkers<Entry> recipeMarkers;
 
     public RecipeMapFragment() {
         super(R.layout.fragment_recipe_map);
@@ -180,8 +182,10 @@ public class RecipeMapFragment extends Fragment {
             stopModerationListener = reportService.observeRemovedRecipeIds(ids -> {
                 if (getView() != view) return;
 
-                removedRecipes = ids;
-                render();
+                if (!removedRecipes.equals(ids)) {
+                    removedRecipes = ids;
+                    render(false);
+                }
             });
         }
     }
@@ -201,6 +205,8 @@ public class RecipeMapFragment extends Fragment {
 
         mapView.setMinZoomLevel(2.0);
         mapView.setMaxZoomLevel(19.0);
+
+        recipeMarkers = new RecipeMapMarkers<>(mapView);
 
         GeoPoint initialPosition = new GeoPoint(
                 44.0,
@@ -233,18 +239,36 @@ public class RecipeMapFragment extends Fragment {
     }
 
     private void render() {
+        render(true);
+    }
+
+    private void render(boolean focusMap) {
         if (screen == null) {
             return;
         }
 
-        List<Entry> entries = new ArrayList<>(RecipeMapPreviewData.select(filters));
-        entries.removeIf(entry -> removedRecipes.contains(entry.recipe.id));
+        List<Entry> entries = new ArrayList<>(
+                RecipeMapPreviewData.select(filters)
+        );
 
-        LinearLayout groups = screen.findViewById(
-                R.id.layout_map_groups);
+        entries.removeIf(
+                entry -> removedRecipes.contains(entry.recipe.id)
+        );
 
-        LinearLayout recipes = screen.findViewById(
-                R.id.layout_map_recipes);
+        if (markerDialog != null) {
+            markerDialog.dismiss();
+            markerDialog = null;
+        }
+
+        recipeMarkers.render(
+                entries,
+                entry -> entry.location(filters.source),
+                this::onMarkerSelected,
+                focusMap
+        );
+        LinearLayout groups = screen.findViewById(R.id.layout_map_groups);
+
+        LinearLayout recipes = screen.findViewById(R.id.layout_map_recipes);
 
         groups.removeAllViews();
         recipes.removeAllViews();
@@ -397,6 +421,72 @@ public class RecipeMapFragment extends Fragment {
         container.addView(button);
     }
 
+    private void onMarkerSelected(List<Entry> entries) {
+        if (!isResumed()
+                || entries.isEmpty()
+                || getParentFragmentManager().isStateSaved()) {
+            return;
+        }
+
+        if (entries.size() == 1) {
+            openRecipe(entries.get(0));
+            return;
+        }
+
+        if (markerDialog != null) {
+            markerDialog.dismiss();
+        }
+
+        Location location = entries.get(0).location(filters.source);
+
+        String[] titles = new String[entries.size()];
+
+        for (int i = 0; i < entries.size(); i++) {
+            titles[i] = getString(entries.get(i).recipe.title);
+        }
+
+        AlertDialog dialog = new MaterialAlertDialogBuilder(
+                requireContext()
+        )
+                .setTitle(getString(
+                        R.string.map_group,
+                        locationName(location),
+                        recipeCount(entries.size())
+                ))
+                .setItems(titles, (selectedDialog, position) ->
+                        openRecipe(entries.get(position)))
+                .setNegativeButton(R.string.map_cancel, null)
+                .create();
+
+        markerDialog = dialog;
+
+        dialog.setOnDismissListener(ignored -> {
+            if (markerDialog == dialog) {
+                markerDialog = null;
+            }
+        });
+
+        dialog.show();
+    }
+
+    private void openRecipe(Entry entry) {
+        if (!isResumed()
+                || getParentFragmentManager().isStateSaved()
+                || removedRecipes.contains(entry.recipe.id)) {
+            return;
+        }
+
+        getParentFragmentManager()
+                .beginTransaction()
+                .setReorderingAllowed(true)
+                .replace(
+                        R.id.fragment_container,
+                        RecipeDetailFragment.newPreview(entry.recipe.id)
+                )
+                .addToBackStack(null)
+                .commit();
+    }
+
     private void addRecipe(LinearLayout container, Entry entry) {
         View card = LayoutInflater.from(container.getContext()).inflate(
                 R.layout.item_map_recipe, container, false);
@@ -439,21 +529,7 @@ public class RecipeMapFragment extends Fragment {
             photo.setImageResource(entry.recipe.photo);
         }
 
-        card.setOnClickListener(v -> {
-            if (!isResumed()
-                    || getParentFragmentManager().isStateSaved()) {
-                return;
-            }
-
-            getParentFragmentManager()
-                    .beginTransaction()
-                    .setReorderingAllowed(true)
-                    .replace(
-                            R.id.fragment_container,
-                            RecipeDetailFragment.newPreview(entry.recipe.id))
-                    .addToBackStack(null)
-                    .commit();
-        });
+        card.setOnClickListener(v -> openRecipe(entry));
 
         container.addView(card);
     }
@@ -850,9 +926,20 @@ public class RecipeMapFragment extends Fragment {
             stopModerationListener.run();
             stopModerationListener = null;
         }
+
         if (filterDialog != null) {
             filterDialog.dismiss();
             filterDialog = null;
+        }
+
+        if (markerDialog != null) {
+            markerDialog.dismiss();
+            markerDialog = null;
+        }
+
+        if (recipeMarkers != null) {
+            recipeMarkers.clear();
+            recipeMarkers = null;
         }
 
         locationField = null;
