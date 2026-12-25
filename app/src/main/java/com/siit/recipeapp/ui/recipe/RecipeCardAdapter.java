@@ -10,6 +10,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
@@ -19,10 +20,12 @@ import com.siit.recipeapp.data.model.report.ReportTarget;
 import com.siit.recipeapp.data.remote.UserDataSession;
 import com.siit.recipeapp.domain.service.RecipeService;
 import com.siit.recipeapp.domain.service.ReportService;
+import com.siit.recipeapp.ui.animation.FavoriteMotion;
 
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -91,13 +94,19 @@ public class RecipeCardAdapter
 
         Recipe recipe = recipes.get(position);
 
+        FavoriteMotion.reset(holder.btnFavorite);
         holder.tvTitle.setText(recipe.getTitle());
-        holder.itemView.setOnClickListener(v -> onClick.accept(recipe));
+        holder.itemView.setOnClickListener(v -> {
+            int currentPosition = holder.getBindingAdapterPosition();
+            if (currentPosition != RecyclerView.NO_POSITION) {
+                onClick.accept(recipes.get(currentPosition));
+            }
+        });
         bindFavorite(holder, recipe);
-        holder.btnFavorite.setOnClickListener(v -> toggleFavorite(recipe, v.getContext()));
+        holder.btnFavorite.setOnClickListener(v -> toggleFavorite(recipe, v));
 
         stopObserving(holder);
-        String imageUrl = recipe.getMainPhoto() == null ? null : recipe.getMainPhoto().getUri();
+        String imageUrl = getPhotoUrl(recipe);
         Glide.with(holder.itemView).clear(holder.ivImage);
         if (reportService == null || imageUrl == null) {
             showPhoto(holder, imageUrl);
@@ -141,6 +150,7 @@ public class RecipeCardAdapter
 
     @Override
     public void onViewRecycled(@NonNull RecipeViewHolder holder) {
+        FavoriteMotion.reset(holder.btnFavorite);
         stopObserving(holder);
         Glide.with(holder.itemView).clear(holder.ivImage);
         super.onViewRecycled(holder);
@@ -182,10 +192,42 @@ public class RecipeCardAdapter
     // Azuriranje liste recepata
     public void setRecipes(List<Recipe> values) {
 
-        recipes.clear();
-        recipes.addAll(values);
+        List<Recipe> updated = new ArrayList<>(values);
 
-        notifyDataSetChanged();
+        DiffUtil.DiffResult result = DiffUtil.calculateDiff(new DiffUtil.Callback() {
+            @Override
+            public int getOldListSize() {
+                return recipes.size();
+            }
+
+            @Override
+            public int getNewListSize() {
+                return updated.size();
+            }
+
+            @Override
+            public boolean areItemsTheSame(int oldPosition, int newPosition) {
+                return recipes.get(oldPosition).getId().equals(updated.get(newPosition).getId());
+            }
+
+            @Override
+            public boolean areContentsTheSame(int oldPosition, int newPosition) {
+                Recipe oldRecipe = recipes.get(oldPosition);
+                Recipe newRecipe = updated.get(newPosition);
+
+                return Objects.equals(oldRecipe.getTitle(), newRecipe.getTitle())
+                        && Objects.equals(getPhotoUrl(oldRecipe), getPhotoUrl(newRecipe));
+            }
+        });
+
+        recipes.clear();
+        recipes.addAll(updated);
+        result.dispatchUpdatesTo(this);
+    }
+
+
+    private String getPhotoUrl(Recipe recipe) {
+        return recipe.getMainPhoto() == null ? null : recipe.getMainPhoto().getUri();
     }
 
 
@@ -201,6 +243,7 @@ public class RecipeCardAdapter
         favoriteBinding = binding;
         stopFavorites = recipeService.observeFavoriteIds(ids -> {
             if (favoriteBinding != binding) return;
+            if (favoritesReady && favoriteIds.equals(ids)) return;
 
             favoriteIds.clear();
             favoriteIds.addAll(ids);
@@ -227,11 +270,15 @@ public class RecipeCardAdapter
                 ? R.string.recipe_favorite_remove : R.string.recipe_favorite_add));
     }
 
-    private void toggleFavorite(Recipe recipe, Context context) {
+    private void toggleFavorite(Recipe recipe, View button) {
         if (!favoritesReady) return;
 
+        Context context = button.getContext();
+        boolean adding = !favoriteIds.contains(recipe.getId());
+        FavoriteMotion.play(button, adding);
+
         Object binding = favoriteBinding;
-        recipeService.setFavorite(recipe.getId(), !favoriteIds.contains(recipe.getId()))
+        recipeService.setFavorite(recipe.getId(), adding)
                 .addOnFailureListener(error -> {
                     if (favoriteBinding == binding) {
                         Toast.makeText(context, R.string.recipe_favorite_save_failed,

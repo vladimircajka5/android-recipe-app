@@ -20,6 +20,7 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.remote.UserDataSession;
+import com.siit.recipeapp.data.repository.AppRepositories;
 import com.siit.recipeapp.ui.recipe.RecipeDetailFragment;
 import com.siit.recipeapp.ui.report.ReportUi;
 
@@ -58,7 +59,8 @@ public final class RecipeSearchFragment extends Fragment {
                 Glide.with(this),
                 ReportUi.serviceIfConfigured(requireContext()),
                 UserDataSession.currentOwnerId(requireContext()),
-                true
+                true,
+                AppRepositories.createRecipeService(requireContext())
         );
         RecyclerView results = root.findViewById(R.id.recipe_search_results);
         results.setLayoutManager(new LinearLayoutManager(requireContext()));

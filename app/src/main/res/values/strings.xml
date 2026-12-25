@@ -113,6 +113,8 @@
     <string name="recipe_list_view_details">View details</string>
     <string name="recipe_list_empty">No recipes yet.</string>
     <string name="recipe_list_empty_favorites">You do not have any favorite recipes yet.</string>
+    <string name="recipe_list_show_simple">Show simple recipe cards</string>
+    <string name="recipe_list_show_detailed">Show detailed recipe cards</string>
 
     <!-- Recipe Detail -->
     <string name="recipe_detail_title">Recipe Details</string>

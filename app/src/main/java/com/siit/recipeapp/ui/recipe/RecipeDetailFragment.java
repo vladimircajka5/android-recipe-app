@@ -36,6 +36,7 @@ import com.siit.recipeapp.data.model.recipe.RecipeIngredient;
 import com.siit.recipeapp.data.model.recipe.RecipeStep;
 import com.siit.recipeapp.data.remote.UserDataSession;
 import com.siit.recipeapp.data.repository.AppRepositories;
+import com.siit.recipeapp.ui.animation.FavoriteMotion;
 import com.siit.recipeapp.ui.cooking.CookingFragment;
 import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData;
 import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData.Amount;
@@ -249,7 +250,10 @@ public class RecipeDetailFragment extends Fragment {
         button.setOnClickListener(v -> {
             if (!favoriteReady || favoriteBinding != binding) return;
 
-            service.setFavorite(recipeId, !favorite).addOnFailureListener(error -> {
+            boolean adding = !favorite;
+            FavoriteMotion.play(button, adding);
+
+            service.setFavorite(recipeId, adding).addOnFailureListener(error -> {
                 if (favoriteBinding == binding && isAdded()) {
                     Toast.makeText(requireContext(), R.string.recipe_favorite_save_failed,
                             Toast.LENGTH_SHORT).show();
@@ -813,6 +817,7 @@ public class RecipeDetailFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        FavoriteMotion.reset(requireView().findViewById(R.id.btn_recipe_detail_favorite));
         stopObservingFavorites();
         stopObservingModifications();
         RecyclerView list = requireView().findViewById(R.id.rv_recipe_detail_modifications);

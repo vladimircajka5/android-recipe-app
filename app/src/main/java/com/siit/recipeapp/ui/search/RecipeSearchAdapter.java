@@ -5,7 +5,9 @@ import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageButton;
 import android.widget.ImageView;
+import android.widget.Toast;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -23,6 +25,8 @@ import com.siit.recipeapp.data.model.recipe.RecipeIngredient;
 import com.siit.recipeapp.data.model.report.ReportTarget;
 import com.siit.recipeapp.data.repository.firebase.FirebaseRatingRepository;
 import com.siit.recipeapp.domain.service.ReportService;
+import com.siit.recipeapp.domain.service.RecipeService;
+import com.siit.recipeapp.ui.animation.FavoriteMotion;
 import com.siit.recipeapp.domain.service.RecipeIngredientAvailability.MissingIngredient;
 
 import java.util.ArrayList;
@@ -38,19 +42,26 @@ import java.util.function.Consumer;
 public final class RecipeSearchAdapter extends ListAdapter<RecipeSearchResult, RecipeSearchAdapter.RecipeHolder> {
 
     private static final Object AVAILABILITY_CHANGED = new Object();
+    private static final Object FAVORITE_CHANGED = new Object();
     private final Consumer<Recipe> openRecipe;
     private final RequestManager images;
     private final ReportService reports;
     private final String ownerId;
     private final boolean showDescription;
     private final Set<RecipeHolder> observing = new HashSet<>();
+    private final RecipeService recipeService;
+    private final Set<String> favoriteIds = new HashSet<>();
+    private boolean favoritesReady;
+    private Runnable stopFavorites;
+    private Object favoriteBinding;
 
     public RecipeSearchAdapter(
             Consumer<Recipe> openRecipe,
             RequestManager images,
             @Nullable ReportService reports,
             @Nullable String ownerId,
-            boolean showDescription
+            boolean showDescription,
+            RecipeService recipeService
     ) {
         super(new DiffUtil.ItemCallback<RecipeSearchResult>() {
             @Override
@@ -74,6 +85,7 @@ public final class RecipeSearchAdapter extends ListAdapter<RecipeSearchResult, R
         this.reports = reports;
         this.ownerId = ownerId;
         this.showDescription = showDescription;
+        this.recipeService = recipeService;
         setStateRestorationPolicy(StateRestorationPolicy.PREVENT_WHEN_EMPTY);
     }
 
@@ -109,6 +121,10 @@ public final class RecipeSearchAdapter extends ListAdapter<RecipeSearchResult, R
         Recipe recipe = result.recipe;
 
         holder.recipe = recipe;
+
+        FavoriteMotion.reset(holder.favorite);
+        bindFavorite(holder, recipe);
+        holder.favorite.setOnClickListener(view -> toggleFavorite(recipe, view));
 
         bindAvailability(holder, result.missing);
 
@@ -150,10 +166,21 @@ public final class RecipeSearchAdapter extends ListAdapter<RecipeSearchResult, R
 
     @Override
     public void onBindViewHolder(@NonNull RecipeHolder holder, int position, @NonNull List<Object> payloads) {
+        if (payloads.isEmpty()) {
+            super.onBindViewHolder(holder, position, payloads);
+            return;
+        }
+        for (Object payload : payloads) {
+            if (payload != AVAILABILITY_CHANGED && payload != FAVORITE_CHANGED) {
+                super.onBindViewHolder(holder, position, payloads);
+                return;
+            }
+        }
         if (payloads.contains(AVAILABILITY_CHANGED)) {
             bindAvailability(holder, getItem(position).missing);
-        } else {
-            super.onBindViewHolder(holder, position, payloads);
+        }
+        if (payloads.contains(FAVORITE_CHANGED)) {
+            bindFavorite(holder, getItem(position).recipe);
         }
     }
 
@@ -291,11 +318,80 @@ public final class RecipeSearchAdapter extends ListAdapter<RecipeSearchResult, R
     }
 
     @Override
+    public void onAttachedToRecyclerView(@NonNull RecyclerView recyclerView) {
+        super.onAttachedToRecyclerView(recyclerView);
+        observeFavorites(recyclerView.getContext());
+    }
+
+    @Override
     public void onDetachedFromRecyclerView(@NonNull RecyclerView recyclerView) {
+        stopObservingFavorites();
         for (RecipeHolder holder : new ArrayList<>(observing)) {
             stopObserving(holder);
         }
         super.onDetachedFromRecyclerView(recyclerView);
+    }
+
+    // ===== Omiljeni recepti =====
+
+    private void observeFavorites(Context context) {
+        if (ownerId == null) return;
+
+        Object binding = new Object();
+        favoriteBinding = binding;
+        stopFavorites = recipeService.observeFavoriteIds(ids -> {
+            if (favoriteBinding != binding) return;
+            if (favoritesReady && favoriteIds.equals(ids)) return;
+
+            favoriteIds.clear();
+            favoriteIds.addAll(ids);
+            favoritesReady = true;
+            notifyItemRangeChanged(0, getItemCount(), FAVORITE_CHANGED);
+        }, error -> {
+            if (favoriteBinding != binding) return;
+
+            favoriteIds.clear();
+            favoritesReady = false;
+            notifyItemRangeChanged(0, getItemCount(), FAVORITE_CHANGED);
+            Toast.makeText(context, R.string.recipe_favorites_load_failed, Toast.LENGTH_SHORT).show();
+        });
+    }
+
+    private void bindFavorite(RecipeHolder holder, Recipe recipe) {
+        boolean favorite = favoriteIds.contains(recipe.getId());
+        holder.favorite.setEnabled(favoritesReady);
+        holder.favorite.setSelected(favorite);
+        holder.favorite.setImageResource(favorite ? R.drawable.ic_recipe_favorite_filled
+                : R.drawable.ic_recipe_favorite_outline);
+        holder.favorite.setContentDescription(holder.itemView.getContext().getString(favorite
+                ? R.string.recipe_favorite_remove : R.string.recipe_favorite_add));
+    }
+
+    private void toggleFavorite(Recipe recipe, View button) {
+        if (!favoritesReady) return;
+
+        Context context = button.getContext();
+        boolean adding = !favoriteIds.contains(recipe.getId());
+        FavoriteMotion.play(button, adding);
+
+        Object binding = favoriteBinding;
+        recipeService.setFavorite(recipe.getId(), adding)
+                .addOnFailureListener(error -> {
+                    if (favoriteBinding == binding) {
+                        Toast.makeText(context, R.string.recipe_favorite_save_failed,
+                                Toast.LENGTH_SHORT).show();
+                    }
+                });
+    }
+
+    private void stopObservingFavorites() {
+        favoriteBinding = null;
+        if (stopFavorites != null) {
+            stopFavorites.run();
+            stopFavorites = null;
+        }
+        favoriteIds.clear();
+        favoritesReady = false;
     }
 
     private void observeRow(RecipeHolder holder) {
@@ -384,6 +480,7 @@ public final class RecipeSearchAdapter extends ListAdapter<RecipeSearchResult, R
         private final TextView time;
         private final TextView servings;
         private final ImageView photo;
+        private final ImageButton favorite;
         private Recipe recipe;
         private String photoUrl;
         private Object binding;
@@ -401,6 +498,7 @@ public final class RecipeSearchAdapter extends ListAdapter<RecipeSearchResult, R
             time = row.findViewById(R.id.tv_home_recipe_time);
             servings = row.findViewById(R.id.tv_home_recipe_servings);
             photo = row.findViewById(R.id.search_result_photo);
+            favorite = row.findViewById(R.id.btn_recipe_card_favorite);
         }
     }
 }
