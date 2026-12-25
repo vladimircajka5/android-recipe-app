@@ -65,32 +65,6 @@ public final class RecipeMapService {
         return result;
     }
 
-    public Map<String, Integer> groups(
-            List<RecipeMapEntry> entries,
-            RecipeMapFilters filters) {
-
-        Map<String, Integer> groups =
-                new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-
-        for (RecipeMapEntry entry : entries) {
-
-            String label = filters.country.isEmpty()
-                    ? entry.getCountry(filters.source)
-                    : entry.getRegion(filters.source);
-
-            if (label.isEmpty()) {
-                continue;
-            }
-
-            groups.put(
-                    label,
-                    groups.getOrDefault(label, 0) + 1
-            );
-        }
-
-        return groups;
-    }
-
     public List<RecipeMapPlace> places(int source) {
         Map<String, RecipeMapPlace> unique =
                 new TreeMap<>(String.CASE_INSENSITIVE_ORDER);

@@ -25,6 +25,8 @@ import com.siit.recipeapp.data.remote.UserDataSession;
 import com.siit.recipeapp.domain.service.RecipeMapService;
 import com.siit.recipeapp.ui.recipe.RecipeDetailFragment;
 import com.siit.recipeapp.ui.report.ReportUi;
+import com.siit.recipeapp.data.model.map.RecipeMapCluster;
+import com.siit.recipeapp.domain.service.RecipeClusteringService;
 
 import org.osmdroid.config.Configuration;
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory;
@@ -39,7 +41,7 @@ public class RecipeMapFragment extends Fragment {
     private static final String STATE_FILTERS = "recipe_map_filters";
 
     private final RecipeMapService mapService = new RecipeMapService();
-
+    private final RecipeClusteringService clusteringService = new RecipeClusteringService();
     private RecipeMapFilters filters = new RecipeMapFilters();
 
     private RecipeMapViewModel viewModel;
@@ -297,12 +299,25 @@ public class RecipeMapFragment extends Fragment {
         );
     }
 
-    private void showResults(List<RecipeMapEntry> entries, boolean focusMap) {
+    private void showResults(
+            List<RecipeMapEntry> entries,
+            boolean focusMap) {
+
         if (mapView == null) {
             return;
         }
 
         dismissMarkerDialog();
+
+        RecipeMapCluster.Level level =
+                clusteringService.resolveLevel(filters);
+
+        List<RecipeMapCluster> clusters =
+                clusteringService.buildClusters(
+                        entries,
+                        filters.source,
+                        level
+                );
 
         markers.render(
                 entries,
@@ -313,20 +328,23 @@ public class RecipeMapFragment extends Fragment {
 
         List<RecipeMapEntry> visibleCards = new ArrayList<>();
 
-        for (RecipeMapEntry entry : entries) {
-            boolean missingGroup = filters.country.isEmpty()
-                    ? entry.getCountry(filters.source).isEmpty()
-                    : entry.getRegion(filters.source).isEmpty();
+        for (RecipeMapCluster cluster : clusters) {
 
-            if (!filters.region.isEmpty()
-                    || !entry.hasCoordinates(filters.source)
-                    || missingGroup) {
+            for (RecipeMapEntry entry : cluster.getEntries()) {
 
-                visibleCards.add(entry);
+                if (cluster.isRecipe()
+                        || !entry.hasCoordinates(filters.source)) {
+
+                    visibleCards.add(entry);
+                }
             }
         }
 
-        controls.showResults(entries, !visibleCards.isEmpty());
+        controls.showResults(
+                entries,
+                clusters,
+                !visibleCards.isEmpty()
+        );
 
         cards.render(visibleCards);
     }
