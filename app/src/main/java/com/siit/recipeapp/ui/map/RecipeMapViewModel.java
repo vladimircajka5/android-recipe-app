@@ -9,6 +9,7 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
 import com.google.firebase.firestore.ListenerRegistration;
+import com.siit.recipeapp.data.model.map.RecipeMapEntry;
 import com.siit.recipeapp.data.model.recipe.Recipe;
 import com.siit.recipeapp.data.repository.firebase.FirebaseRecipeCatalogRepository;
 import com.siit.recipeapp.domain.service.ReportService;

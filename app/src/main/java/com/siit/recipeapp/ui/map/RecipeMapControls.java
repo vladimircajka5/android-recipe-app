@@ -16,8 +16,9 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputLayout;
 import com.siit.recipeapp.R;
-import com.siit.recipeapp.ui.map.RecipeMapData.Filters;
-import com.siit.recipeapp.ui.map.RecipeMapData.Place;
+import com.siit.recipeapp.data.model.map.RecipeMapEntry;
+import com.siit.recipeapp.data.model.map.RecipeMapFilters;
+import com.siit.recipeapp.data.model.map.RecipeMapPlace;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,7 +29,7 @@ final class RecipeMapControls {
     private final View root;
     private final Context context;
     private final RecipeMapData data;
-    private final Filters filters;
+    private final RecipeMapFilters filters;
     private final Runnable onChanged;
 
     private final MaterialAutoCompleteTextView locationField;
@@ -38,7 +39,7 @@ final class RecipeMapControls {
     RecipeMapControls(
             View root,
             RecipeMapData data,
-            Filters filters,
+            RecipeMapFilters filters,
             Runnable onChanged) {
 
         this.root = root;
@@ -90,11 +91,8 @@ final class RecipeMapControls {
                         if (filters.source == position) {
                             return;
                         }
-
                         filters.source = position;
-                        filters.country = "";
-                        filters.region = "";
-
+                        filters.clearLocation();
                         onChanged.run();
                     }
 
@@ -132,7 +130,7 @@ final class RecipeMapControls {
             filters.country = "";
             filters.region = "";
         } else {
-            Place place = data.findPlace(
+            RecipeMapPlace place = data.findPlace(
                     filters.source, query);
 
             if (place == null) {
@@ -163,7 +161,7 @@ final class RecipeMapControls {
     void refresh() {
         List<String> suggestions = new ArrayList<>();
 
-        for (Place place : data.places(filters.source)) {
+        for (RecipeMapPlace place : data.places(filters.source)) {
             suggestions.add(place.label());
         }
 
@@ -173,7 +171,7 @@ final class RecipeMapControls {
                 suggestions
         ));
 
-        String selected = new Place(
+        String selected = new RecipeMapPlace(
                 filters.country,
                 filters.region
         ).label();
@@ -365,13 +363,7 @@ final class RecipeMapControls {
     }
 
     void clearFilters() {
-        filters.country = "";
-        filters.region = "";
-        filters.dish = "";
-        filters.meal = "";
-        filters.maxMinutes = 0;
-        filters.minRating = 0.0;
-
+        filters.clear();
         onChanged.run();
     }
 

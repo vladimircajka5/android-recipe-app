@@ -14,6 +14,7 @@ import com.bumptech.glide.RequestManager;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.location.Location;
+import com.siit.recipeapp.data.model.map.RecipeMapEntry;
 import com.siit.recipeapp.data.model.report.ReportTarget;
 import com.siit.recipeapp.domain.service.ReportService;
 

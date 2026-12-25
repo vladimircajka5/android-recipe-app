@@ -19,8 +19,9 @@ import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.location.Location;
+import com.siit.recipeapp.data.model.map.RecipeMapEntry;
+import com.siit.recipeapp.data.model.map.RecipeMapFilters;
 import com.siit.recipeapp.data.remote.UserDataSession;
-import com.siit.recipeapp.ui.map.RecipeMapData.Filters;
 import com.siit.recipeapp.ui.recipe.RecipeDetailFragment;
 import com.siit.recipeapp.ui.report.ReportUi;
 
@@ -38,7 +39,7 @@ public class RecipeMapFragment extends Fragment {
 
     private final RecipeMapData data = new RecipeMapData();
 
-    private Filters filters = new Filters();
+    private RecipeMapFilters filters = new RecipeMapFilters();
 
     private RecipeMapViewModel viewModel;
     private RecipeMapControls controls;
@@ -76,7 +77,7 @@ public class RecipeMapFragment extends Fragment {
         );
 
         if (savedInstanceState != null) {
-            filters = new Filters(savedInstanceState.getBundle(STATE_FILTERS));
+            filters = RecipeMapFilterState.restore(savedInstanceState.getBundle(STATE_FILTERS));
         }
 
         viewModel = new ViewModelProvider(this).get(RecipeMapViewModel.class);
@@ -449,8 +450,7 @@ public class RecipeMapFragment extends Fragment {
 
     @Override
     public void onSaveInstanceState(@NonNull Bundle outState) {
-        outState.putBundle(STATE_FILTERS, filters.save());
-
+        outState.putBundle(STATE_FILTERS, RecipeMapFilterState.save(filters));
         super.onSaveInstanceState(outState);
     }
 

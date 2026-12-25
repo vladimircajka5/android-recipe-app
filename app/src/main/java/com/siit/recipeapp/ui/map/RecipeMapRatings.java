@@ -1,6 +1,7 @@
 package com.siit.recipeapp.ui.map;
 
 import com.google.firebase.firestore.ListenerRegistration;
+import com.siit.recipeapp.data.model.map.RecipeMapEntry;
 import com.siit.recipeapp.data.repository.firebase.FirebaseRatingRepository;
 
 import java.util.ArrayList;

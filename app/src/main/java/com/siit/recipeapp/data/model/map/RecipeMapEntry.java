@@ -1,18 +1,18 @@
-package com.siit.recipeapp.ui.map;
+package com.siit.recipeapp.data.model.map;
 
 import com.siit.recipeapp.data.model.location.Location;
 import com.siit.recipeapp.data.model.recipe.Recipe;
 
-final class RecipeMapEntry {
+public final class RecipeMapEntry {
 
-    static final int ORIGIN = 0;
-    static final int AUTHOR = 1;
+ public static final int ORIGIN = 0;
+ public static final int AUTHOR = 1;
 
     private final Recipe recipe;
     private final Location resolvedLocation;
     private final int resolvedSource;
 
-    RecipeMapEntry(Recipe recipe) {
+ public RecipeMapEntry(Recipe recipe) {
         this(recipe, null, -1);
     }
 
@@ -22,7 +22,7 @@ final class RecipeMapEntry {
         this.resolvedSource = resolvedSource;
     }
 
-    RecipeMapEntry withCoordinates(int source, double latitude, double longitude) {
+ public RecipeMapEntry withCoordinates(int source, double latitude, double longitude) {
         Location location = new Location(
                 getCountry(source),
                 getRegion(source),
@@ -34,39 +34,39 @@ final class RecipeMapEntry {
         return new RecipeMapEntry(recipe, location, source);
     }
 
-    Recipe getRecipe() {
+ public Recipe getRecipe() {
         return recipe;
     }
 
-    String getId() {
+ public String getId() {
         return recipe.getId();
     }
 
-    String getTitle() {
+ public String getTitle() {
         return recipe.getTitle();
     }
 
-    String getAuthor() {
+ public String getAuthor() {
         return normalize(recipe.getAuthorUsername());
     }
 
-    String getDishType() {
+ public String getDishType() {
         return recipe.getDishType() == null
                 ? ""
                 : normalize(recipe.getDishType().getName());
     }
 
-    String getMealType() {
+ public String getMealType() {
         return recipe.getMealType() == null
                 ? ""
                 : normalize(recipe.getMealType().getName());
     }
 
-    int getPreparationMinutes() {
+ public int getPreparationMinutes() {
         return recipe.getPreparationMinutes();
     }
 
-    String getPhotoUrl() {
+ public String getPhotoUrl() {
         if (recipe.getMainPhoto() == null) {
             return null;
         }
@@ -78,15 +78,15 @@ final class RecipeMapEntry {
                 : null;
     }
 
-    Location getOrigin() {
+ public Location getOrigin() {
         return recipe.getOrigin();
     }
 
-    Location getAuthorLocation() {
+ public Location getAuthorLocation() {
         return recipe.getAuthorLocation();
     }
 
-    Location getLocation(int source) {
+ public Location getLocation(int source) {
         if (resolvedLocation != null
                 && resolvedSource == source) {
             return resolvedLocation;
@@ -95,7 +95,7 @@ final class RecipeMapEntry {
         return source == AUTHOR ? getAuthorLocation() : getOrigin();
     }
 
-    String getCountry(int source) {
+ public String getCountry(int source) {
         Location location = getLocation(source);
 
         return location == null
@@ -103,7 +103,7 @@ final class RecipeMapEntry {
                 : normalize(location.getCountry());
     }
 
-    String getRegion(int source) {
+ public String getRegion(int source) {
         Location location = getLocation(source);
 
         return location == null
@@ -111,7 +111,7 @@ final class RecipeMapEntry {
                 : normalize(location.getRegion());
     }
 
-    String getCity(int source) {
+ public String getCity(int source) {
         Location location = getLocation(source);
 
         return location == null
@@ -119,14 +119,14 @@ final class RecipeMapEntry {
                 : normalize(location.getCity());
     }
 
-    boolean hasLocation(int source) {
+ public boolean hasLocation(int source) {
         return !getCountry(source).isEmpty()
                 || !getRegion(source).isEmpty()
                 || !getCity(source).isEmpty()
                 || hasCoordinates(source);
     }
 
-    boolean hasCoordinates(int source) {
+ public boolean hasCoordinates(int source) {
         Location location = getLocation(source);
 
         if (location == null

@@ -4,6 +4,7 @@ import android.content.Context;
 import android.os.SystemClock;
 
 import com.siit.recipeapp.data.model.location.Location;
+import com.siit.recipeapp.data.model.map.RecipeMapEntry;
 import com.siit.recipeapp.domain.service.LocationGeocodingService;
 import com.siit.recipeapp.domain.service.LocationGeocodingService.Level;
 
