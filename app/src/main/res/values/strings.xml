@@ -73,6 +73,7 @@
     <string name="edit_profile_save_failed">Unable to save profile changes.</string>
     <string name="edit_profile_image_failed">Unable to save image URL. Check the link and connection.</string>
     <string name="edit_profile_success">Profile updated successfully!</string>
+    <string name="edit_profile_username">Username</string>
 
     <!-- Change password -->
     <string name="change_password_title">Change Password</string>

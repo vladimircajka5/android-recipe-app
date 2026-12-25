@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
@@ -12,7 +13,7 @@
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:fillViewport="true"
-        app:layout_constraintWidth_max="520dp"
+        app:layout_constraintWidth_max="@dimen/screen_content_max_width"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -22,136 +23,223 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="24dp"
-            android:paddingVertical="24dp">
+            android:paddingHorizontal="@dimen/screen_padding"
+            android:paddingVertical="@dimen/spacing_large">
 
-            <TextView
-                style="@style/AppTitle"
-                android:id="@+id/tv_edit_profile_title"
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/edit_profile_title" />
+                app:cardBackgroundColor="@color/app_translucent_background"
+                app:cardCornerRadius="20dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/app_outline"
+                app:strokeWidth="1dp">
 
-            <TextView
-                android:id="@+id/tv_edit_profile_username"
-
-                style="@style/AppSubtitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/edit_profile_username_label" />
-
-            <ImageView
-                android:id="@+id/iv_edit_profile_avatar"
-                android:layout_width="96dp"
-                android:layout_height="96dp"
-                android:layout_gravity="center_horizontal"
-                android:contentDescription="@string/edit_profile_choose_photo"
-                android:clickable="true"
-                android:focusable="true"
-                android:scaleType="centerCrop"
-                android:src="@drawable/ic_avatar_placeholder" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:layout_marginTop="8dp"
-                android:text="@string/edit_profile_choose_photo" />
-
-            <Button
-                android:id="@+id/btn_edit_profile_remove_photo"
-                style="@style/SecondaryButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:text="@string/edit_profile_remove_photo"
-                android:visibility="gone" />
-
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/til_edit_profile_country"
-                style="@style/AppInput"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="@string/edit_profile_country"
-                app:endIconMode="dropdown_menu">
-
-                <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                    android:id="@+id/et_edit_profile_country"
-                    style="@style/AppEditText"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:inputType="text"
-                    android:singleLine="true" />
+                    android:orientation="vertical"
+                    android:padding="20dp">
 
-            </com.google.android.material.textfield.TextInputLayout>
+                    <!-- ==================== PHOTO ==================== -->
 
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/til_edit_profile_region"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                style="@style/AppInput"
-                android:hint="@string/edit_profile_region">
+                    <FrameLayout
+                        android:layout_width="144dp"
+                        android:layout_height="144dp"
+                        android:layout_gravity="center_horizontal"
+                        android:layout_marginBottom="@dimen/spacing_large">
 
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/et_edit_profile_region"
-                    style="@style/AppEditText"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content" />
-            </com.google.android.material.textfield.TextInputLayout>
+                        <com.google.android.material.card.MaterialCardView
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:clipToOutline="true"
+                            app:cardBackgroundColor="@color/app_surface"
+                            app:cardCornerRadius="24dp"
+                            app:cardElevation="0dp"
+                            app:cardPreventCornerOverlap="false"
+                            app:strokeColor="@color/app_outline"
+                            app:strokeWidth="1dp">
 
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/til_edit_profile_city"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                style="@style/AppInput"
-                android:hint="@string/edit_profile_city" >
+                            <ImageView
+                                android:id="@+id/iv_edit_profile_avatar"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:foreground="?attr/selectableItemBackground"
+                                android:contentDescription="@string/edit_profile_choose_photo"
+                                android:scaleType="centerCrop"
+                                android:src="@drawable/ic_profile_photo_placeholder" />
 
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/et_edit_profile_city"
-                    style="@style/AppEditText"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content" />
-            </com.google.android.material.textfield.TextInputLayout>
+                        </com.google.android.material.card.MaterialCardView>
 
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/til_edit_profile_bio"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                style="@style/AppInput"
-                android:gravity="top|start">
+                        <!-- Remove photo -->
+                        <FrameLayout
+                            android:id="@+id/btn_edit_profile_remove_photo"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:layout_gravity="top|end"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:foreground="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="@string/edit_profile_remove_photo"
+                            android:visibility="gone"
+                            tools:visibility="visible">
 
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/et_edit_profile_bio"
-                    style="@style/AppEditText"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:hint="@string/edit_profile_bio"
-                    android:inputType="textMultiLine"
-                    android:minLines="3" />
-            </com.google.android.material.textfield.TextInputLayout>
+                            <ImageView
+                                android:layout_width="32dp"
+                                android:layout_height="32dp"
+                                android:layout_gravity="center"
+                                android:background="@drawable/bg_circle"
+                                android:backgroundTint="@color/app_surface"
+                                android:importantForAccessibility="no"
+                                android:padding="7dp"
+                                android:src="@drawable/ic_action_clear"
+                                android:tint="?attr/colorError" />
 
-            <TextView
-                android:id="@+id/tv_edit_profile_error"
-                style="@style/AppErrorText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:visibility="gone" />
+                        </FrameLayout>
 
-            <Button
-                android:id="@+id/btn_edit_profile_cancel"
-                style="@style/SecondaryButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/edit_profile_cancel" />
+                    </FrameLayout>
 
-            <Button
-                style="@style/PrimaryButton"
-                android:id="@+id/btn_edit_profile_save"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/edit_profile_save" />
+
+                    <!-- ==================== USERNAME ==================== -->
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/til_edit_profile_username"
+                        style="@style/AppInput"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="@string/edit_profile_username"
+                        app:endIconMode="custom"
+                        app:endIconDrawable="@drawable/ic_action_lock"
+                        app:endIconCheckable="false"
+                        app:endIconTint="@color/app_text_secondary">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/et_edit_profile_username"
+                            style="@style/AppEditText"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:enabled="false"
+                            android:focusable="false"
+                            android:cursorVisible="false"
+                            android:longClickable="false"
+                            android:saveEnabled="false"
+                            android:singleLine="true"
+                            android:textColor="@color/app_text_secondary"
+                            tools:text="Hollow Knight" />
+
+                    </com.google.android.material.textfield.TextInputLayout>
+
+
+                    <!-- ==================== LOCATION ==================== -->
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/til_edit_profile_country"
+                        style="@style/AppInput"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:hint="@string/edit_profile_country"
+                        app:endIconMode="dropdown_menu">
+
+                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                            android:id="@+id/et_edit_profile_country"
+                            style="@style/AppEditText"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="text"
+                            android:singleLine="true" />
+
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/til_edit_profile_region"
+                        style="@style/AppInput"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:hint="@string/edit_profile_region">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/et_edit_profile_region"
+                            style="@style/AppEditText"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content" />
+
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/til_edit_profile_city"
+                        style="@style/AppInput"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:hint="@string/edit_profile_city">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/et_edit_profile_city"
+                            style="@style/AppEditText"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content" />
+
+                    </com.google.android.material.textfield.TextInputLayout>
+
+
+                    <!-- ==================== BIOGRAPHY ==================== -->
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/til_edit_profile_bio"
+                        style="@style/AppInput"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:hint="@string/edit_profile_bio">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/et_edit_profile_bio"
+                            style="@style/AppEditText"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="top|start"
+                            android:inputType="textMultiLine"
+                            android:minLines="3" />
+
+                    </com.google.android.material.textfield.TextInputLayout>
+
+
+                    <!-- ==================== ACTIONS ==================== -->
+
+                    <TextView
+                        android:id="@+id/tv_edit_profile_error"
+                        style="@style/AppErrorText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_medium"
+                        android:visibility="gone" />
+
+                    <Button
+                        android:id="@+id/btn_edit_profile_save"
+                        style="@style/PrimaryButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_large"
+                        android:text="@string/edit_profile_save" />
+
+                    <Button
+                        android:id="@+id/btn_edit_profile_cancel"
+                        style="@style/SecondaryButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:text="@string/edit_profile_cancel" />
+
+                </LinearLayout>
+
+            </com.google.android.material.card.MaterialCardView>
 
         </LinearLayout>
+
     </ScrollView>
+
 </androidx.constraintlayout.widget.ConstraintLayout>
