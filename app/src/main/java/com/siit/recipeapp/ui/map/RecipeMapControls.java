@@ -16,19 +16,21 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputLayout;
 import com.siit.recipeapp.R;
-import com.siit.recipeapp.ui.map.RecipeMapData.Filters;
-import com.siit.recipeapp.ui.map.RecipeMapData.Place;
+import com.siit.recipeapp.data.model.map.RecipeMapEntry;
+import com.siit.recipeapp.data.model.map.RecipeMapFilters;
+import com.siit.recipeapp.data.model.map.RecipeMapPlace;
+import com.siit.recipeapp.domain.service.RecipeMapService;
+import com.siit.recipeapp.data.model.map.RecipeMapCluster;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 final class RecipeMapControls {
 
     private final View root;
     private final Context context;
-    private final RecipeMapData data;
-    private final Filters filters;
+    private final RecipeMapService mapService;
+    private final RecipeMapFilters filters;
     private final Runnable onChanged;
 
     private final MaterialAutoCompleteTextView locationField;
@@ -37,13 +39,13 @@ final class RecipeMapControls {
 
     RecipeMapControls(
             View root,
-            RecipeMapData data,
-            Filters filters,
+            RecipeMapService data,
+            RecipeMapFilters filters,
             Runnable onChanged) {
 
         this.root = root;
         this.context = root.getContext();
-        this.data = data;
+        this.mapService = data;
         this.filters = filters;
         this.onChanged = onChanged;
 
@@ -90,11 +92,8 @@ final class RecipeMapControls {
                         if (filters.source == position) {
                             return;
                         }
-
                         filters.source = position;
-                        filters.country = "";
-                        filters.region = "";
-
+                        filters.clearLocation();
                         onChanged.run();
                     }
 
@@ -132,7 +131,7 @@ final class RecipeMapControls {
             filters.country = "";
             filters.region = "";
         } else {
-            Place place = data.findPlace(
+            RecipeMapPlace place = mapService.findPlace(
                     filters.source, query);
 
             if (place == null) {
@@ -163,7 +162,7 @@ final class RecipeMapControls {
     void refresh() {
         List<String> suggestions = new ArrayList<>();
 
-        for (Place place : data.places(filters.source)) {
+        for (RecipeMapPlace place : mapService.places(filters.source)) {
             suggestions.add(place.label());
         }
 
@@ -173,7 +172,7 @@ final class RecipeMapControls {
                 suggestions
         ));
 
-        String selected = new Place(
+        String selected = new RecipeMapPlace(
                 filters.country,
                 filters.region
         ).label();
@@ -239,12 +238,15 @@ final class RecipeMapControls {
 
     void showResults(
             List<RecipeMapEntry> entries,
-            boolean showCards) {
+            List<RecipeMapCluster> clusters,
+            boolean showCards,
+            RecipeMapCluster.Level level) {
 
         groups.removeAllViews();
 
         text(R.id.tv_map_count).setText(
-                recipeCount(entries.size()));
+                recipeCount(entries.size())
+        );
 
         TextView empty = text(R.id.tv_map_empty);
 
@@ -276,44 +278,55 @@ final class RecipeMapControls {
             }
         }
 
-        if (coordinates == 0) {
-            hint.setText(R.string.map_no_coordinates);
-        } else if (coordinates < entries.size()) {
-            hint.setText(R.string.map_partial_coordinates);
-        } else if (!filters.region.isEmpty()) {
-            hint.setText(R.string.map_choose_recipe);
-        } else if (filters.country.isEmpty()) {
-            hint.setText(R.string.map_choose_country);
-        } else {
-            hint.setText(R.string.map_choose_region);
-        }
+        boolean hasGroups = false;
 
-        if (!filters.region.isEmpty()) {
-            return;
-        }
+        for (RecipeMapCluster cluster : clusters) {
 
-        for (Map.Entry<String, Integer> group :
-                data.groups(entries, filters).entrySet()) {
+            if (cluster.isRecipe()) {
+                continue;
+            }
 
-            String label = group.getKey();
+            hasGroups = true;
 
             addGroup(
                     context.getString(
                             R.string.map_group,
-                            label,
-                            recipeCount(group.getValue())
+                            level == RecipeMapCluster.Level.REGION
+                                    && !filters.hasCountry()
+                                    ? cluster.getPlace().label()
+                                    : cluster.getLabel(),
+                            recipeCount(cluster.getCount())
                     ),
-                    () -> {
-                        if (filters.country.isEmpty()) {
-                            filters.country = label;
-                        } else {
-                            filters.region = label;
-                        }
-
-                        onChanged.run();
-                    }
+                    () -> selectCluster(cluster)
             );
         }
+
+        if (coordinates == 0) {
+            hint.setText(R.string.map_no_coordinates);
+        } else if (level == RecipeMapCluster.Level.RECIPE && !showCards) {
+            hint.setText(R.string.map_no_recipes_in_view);
+        } else if (coordinates < entries.size()) {
+            hint.setText(R.string.map_partial_coordinates);
+        } else if (!hasGroups) {
+            hint.setText(R.string.map_choose_recipe);
+        } else if (level == RecipeMapCluster.Level.COUNTRY) {
+            hint.setText(R.string.map_choose_country);
+        } else {
+            hint.setText(R.string.map_choose_region);
+        }
+    }
+
+    void selectCluster(RecipeMapCluster cluster) {
+        if (cluster.isRecipe()) {
+            return;
+        }
+
+        RecipeMapPlace place = cluster.getPlace();
+
+        filters.country = place.country;
+        filters.region = place.region;
+
+        onChanged.run();
     }
 
     private void addGroup(String label, Runnable action) {
@@ -365,13 +378,7 @@ final class RecipeMapControls {
     }
 
     void clearFilters() {
-        filters.country = "";
-        filters.region = "";
-        filters.dish = "";
-        filters.meal = "";
-        filters.maxMinutes = 0;
-        filters.minRating = 0.0;
-
+        filters.clear();
         onChanged.run();
     }
 

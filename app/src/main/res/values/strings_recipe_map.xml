@@ -62,5 +62,6 @@
     <string name="map_rating_unavailable">Rating unavailable</string>
     <string name="map_ratings_sign_in">Sign in with a verified account to filter by rating.</string>
     <string name="map_locating">Finding recipe locations…</string>
-
+    <string name="map_choose_result">Select a location or recipe</string>
+    <string name="map_no_recipes_in_view">No recipes in this area. Move the map or zoom out to explore more.</string>
 </resources>

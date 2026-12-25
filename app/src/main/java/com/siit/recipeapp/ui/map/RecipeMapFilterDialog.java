@@ -14,8 +14,9 @@ import androidx.core.content.ContextCompat;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.siit.recipeapp.R;
-import com.siit.recipeapp.ui.map.RecipeMapData.Filters;
-import com.siit.recipeapp.ui.map.RecipeMapData.Place;
+import com.siit.recipeapp.data.model.map.RecipeMapFilters;
+import com.siit.recipeapp.data.model.map.RecipeMapPlace;
+import com.siit.recipeapp.domain.service.RecipeMapService;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -23,17 +24,17 @@ import java.util.List;
 final class RecipeMapFilterDialog {
 
     private final Context context;
-    private final RecipeMapData data;
+    private final RecipeMapService mapService;
 
     private AlertDialog dialog;
 
-    RecipeMapFilterDialog(Context context, RecipeMapData data) {
+    RecipeMapFilterDialog(Context context, RecipeMapService mapService) {
         this.context = context;
-        this.data = data;
+        this.mapService = mapService;
     }
 
     void show(
-            Filters filters,
+            RecipeMapFilters filters,
             boolean canReadRatings,
             Runnable onApply,
             Runnable onClear) {
@@ -49,8 +50,8 @@ final class RecipeMapFilterDialog {
         ScrollView scroll = new ScrollView(context);
         scroll.addView(form);
 
-        List<String> dishes = data.types(true);
-        List<String> meals = data.types(false);
+        List<String> dishes = mapService.types(true);
+        List<String> meals = mapService.types(false);
 
         Spinner dish = addChoice(
                 form,
@@ -68,7 +69,7 @@ final class RecipeMapFilterDialog {
 
         List<String> countries = new ArrayList<>();
         countries.add("");
-        countries.addAll(data.countries(filters.source));
+        countries.addAll(mapService.countries(filters.source));
 
         Spinner country = addChoice(
                 form,
@@ -84,7 +85,7 @@ final class RecipeMapFilterDialog {
                 0
         );
 
-        List<Place> regions = new ArrayList<>();
+        List<RecipeMapPlace> regions = new ArrayList<>();
 
         updateRegions(
                 region,
@@ -203,7 +204,7 @@ final class RecipeMapFilterDialog {
                             filters.country = countries.get(
                                     country.getSelectedItemPosition());
 
-                            Place selectedRegion = regions.get(
+                            RecipeMapPlace selectedRegion = regions.get(
                                     region.getSelectedItemPosition());
 
                             filters.region = selectedRegion.region;
@@ -230,21 +231,21 @@ final class RecipeMapFilterDialog {
 
     private void updateRegions(
             Spinner spinner,
-            List<Place> options,
+            List<RecipeMapPlace> options,
             int source,
             String country,
             String selectedRegion) {
 
         options.clear();
-        options.add(new Place("", ""));
-        options.addAll(data.regions(source, country));
+        options.add(new RecipeMapPlace("", ""));
+        options.addAll(mapService.regions(source, country));
 
         List<String> labels = new ArrayList<>();
 
         int selection = 0;
 
         for (int i = 0; i < options.size(); i++) {
-            Place place = options.get(i);
+            RecipeMapPlace place = options.get(i);
 
             labels.add(i == 0
                     ? context.getString(R.string.map_any)

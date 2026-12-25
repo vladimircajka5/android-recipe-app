@@ -18,11 +18,14 @@ import com.bumptech.glide.Glide;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.siit.recipeapp.R;
-import com.siit.recipeapp.data.model.location.Location;
-import com.siit.recipeapp.data.remote.UserDataSession;
-import com.siit.recipeapp.ui.map.RecipeMapData.Filters;
+import com.siit.recipeapp.data.model.map.RecipeMapEntry;
+import com.siit.recipeapp.data.model.map.RecipeMapFilters;
+import com.siit.recipeapp.domain.service.RecipeMapRatingService;
+import com.siit.recipeapp.domain.service.RecipeMapService;
 import com.siit.recipeapp.ui.recipe.RecipeDetailFragment;
 import com.siit.recipeapp.ui.report.ReportUi;
+import com.siit.recipeapp.data.model.map.RecipeMapCluster;
+import com.siit.recipeapp.domain.service.RecipeClusteringService;
 
 import org.osmdroid.config.Configuration;
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory;
@@ -36,19 +39,24 @@ public class RecipeMapFragment extends Fragment {
 
     private static final String STATE_FILTERS = "recipe_map_filters";
 
-    private final RecipeMapData data = new RecipeMapData();
-
-    private Filters filters = new Filters();
+    private final RecipeMapService mapService = new RecipeMapService();
+    private final RecipeClusteringService clusteringService = new RecipeClusteringService();
+    private RecipeMapFilters filters = new RecipeMapFilters();
 
     private RecipeMapViewModel viewModel;
     private RecipeMapControls controls;
     private RecipeMapFilterDialog filterDialog;
     private RecipeMapCards cards;
-    private RecipeMapRatings ratings;
+    private RecipeMapRatingService ratings;
     private RecipeMapGeocoder geocoder;
 
     private MapView mapView;
-    private RecipeMapMarkers<RecipeMapEntry> markers;
+    private RecipeMapMarkers<RecipeMapCluster> markers;
+    private RecipeMapZoom mapZoom;
+    private List<RecipeMapEntry> resolvedRecipes = List.of();
+    private List<RecipeMapEntry> displayedCards = List.of();
+    private RecipeMapCluster.Level displayedLevel;
+    private boolean locating;
 
     private OnBackPressedCallback levelBack;
     private AlertDialog markerDialog;
@@ -76,7 +84,7 @@ public class RecipeMapFragment extends Fragment {
         );
 
         if (savedInstanceState != null) {
-            filters = new Filters(savedInstanceState.getBundle(STATE_FILTERS));
+            filters = RecipeMapFilterState.restore(savedInstanceState.getBundle(STATE_FILTERS));
         }
 
         viewModel = new ViewModelProvider(this).get(RecipeMapViewModel.class);
@@ -91,17 +99,15 @@ public class RecipeMapFragment extends Fragment {
 
         setupMap(view);
 
-        ratings = new RecipeMapRatings(
-                UserDataSession.currentOwnerId(requireContext())
-        );
+        ratings = viewModel.ratings();
 
         if (!ratings.isAvailable()) {
             filters.minRating = 0.0;
         }
 
-        controls = new RecipeMapControls(view, data, filters, this::render);
+        controls = new RecipeMapControls(view, mapService, filters, this::render);
 
-        filterDialog = new RecipeMapFilterDialog(requireContext(), data);
+        filterDialog = new RecipeMapFilterDialog(requireContext(), mapService);
 
         cards = new RecipeMapCards(
                 view.findViewById(R.id.layout_map_recipes),
@@ -139,10 +145,12 @@ public class RecipeMapFragment extends Fragment {
         mapView.setMaxZoomLevel(19.0);
 
         mapView.getController().setZoom(4.0);
-        mapView.getController().setCenter(
-                new GeoPoint(44.0, 16.0));
+        mapView.getController().setCenter(new GeoPoint(44.0, 16.0));
 
-        markers = new RecipeMapMarkers<>(mapView);
+        RecipeMapMarkerStyle markerStyle = new RecipeMapMarkerStyle(requireContext());
+
+        markers = new RecipeMapMarkers<>(mapView, markerStyle::apply);
+        mapZoom = new RecipeMapZoom(mapView, this::onZoomChanged);
 
         mapView.setOnTouchListener((v, event) -> {
             int action = event.getActionMasked();
@@ -181,7 +189,7 @@ public class RecipeMapFragment extends Fragment {
     }
 
     private void onMapDataChanged(RecipeMapViewModel.State state) {
-        data.setEntries(state.entries);
+        mapService.setEntries(state.entries);
 
         switch (state.status) {
 
@@ -211,6 +219,7 @@ public class RecipeMapFragment extends Fragment {
 
     private void showState(int message) {
         dataReady = false;
+        resetZoomResults();
         geocoder.cancel();
         dismissMarkerDialog();
 
@@ -239,7 +248,8 @@ public class RecipeMapFragment extends Fragment {
         }
 
         dismissMarkerDialog();
-        List<RecipeMapEntry> entries = data.select(filters);
+        resetZoomResults();
+        List<RecipeMapEntry> entries = mapService.select(filters);
 
         if (filters.minRating > 0 && !entries.isEmpty()) {
             geocoder.cancel();
@@ -254,6 +264,7 @@ public class RecipeMapFragment extends Fragment {
                 result -> resolveLocations(result, focusMap),
                 () -> {
                     geocoder.cancel();
+                    resetZoomResults();
                     markers.clear();
                     cards.clear();
                     controls.showMessage(R.string.map_rating_unavailable);
@@ -283,7 +294,7 @@ public class RecipeMapFragment extends Fragment {
                     }
 
                     boolean shouldFocus = !loading && hasCoordinates && (focusMap || !hasDisplayedData);
-
+                    locating = loading;
                     showResults(resolvedEntries, shouldFocus);
 
                     if (loading) {
@@ -295,6 +306,64 @@ public class RecipeMapFragment extends Fragment {
         );
     }
 
+    private void resetZoomResults() {
+        mapZoom.cancel();
+        resolvedRecipes = List.of();
+        displayedCards = List.of();
+        displayedLevel = null;
+        locating = false;
+    }
+
+    private void onZoomChanged() {
+
+        if (mapView == null
+                || !dataReady
+                || !isResumed()
+                || locating
+                || resolvedRecipes.isEmpty()) {
+            return;
+        }
+
+        RecipeMapCluster.Level minimumLevel =
+                clusteringService.resolveLevel(filters);
+
+        RecipeMapCluster.Level nextLevel =
+                mapZoom.resolveLevel(minimumLevel);
+
+        if (nextLevel != displayedLevel) {
+            showResults(resolvedRecipes, false);
+            return;
+        }
+
+        if (nextLevel == RecipeMapCluster.Level.RECIPE) {
+            showRecipesInView(false);
+        }
+    }
+
+    private void showRecipesInView(boolean forceUpdate) {
+
+        List<RecipeMapEntry> visible =
+                mapZoom.recipesInView(
+                        resolvedRecipes,
+                        filters.source
+                );
+
+        if (!forceUpdate && displayedCards.equals(visible)) {
+            return;
+        }
+
+        displayedCards = List.copyOf(visible);
+
+        controls.showResults(
+                resolvedRecipes,
+                List.of(),
+                !visible.isEmpty(),
+                RecipeMapCluster.Level.RECIPE
+        );
+
+        cards.render(visible);
+    }
+
     private void showResults(List<RecipeMapEntry> entries, boolean focusMap) {
         if (mapView == null) {
             return;
@@ -302,29 +371,51 @@ public class RecipeMapFragment extends Fragment {
 
         dismissMarkerDialog();
 
-        markers.render(
-                entries,
-                entry -> entry.getLocation(filters.source),
-                this::onMarkerSelected,
-                focusMap
-        );
+        resolvedRecipes = List.copyOf(entries);
 
+        RecipeMapCluster.Level minimumLevel = clusteringService.resolveLevel(filters);
+
+        RecipeMapCluster.Level level = focusMap
+                ? minimumLevel
+                : mapZoom.resolveLevel(minimumLevel);
+
+        displayedLevel = level;
+
+        List<RecipeMapCluster> clusters =
+                clusteringService.buildClusters(
+                        entries,
+                        filters.source,
+                        level
+                );
+
+        markers.render(
+                clusters,
+                RecipeMapCluster::getPosition,
+                this::onMarkerSelected,
+                focusMap,
+                mapZoom.maxAutoZoom(level)
+        );
+        if (level == RecipeMapCluster.Level.RECIPE) {
+            showRecipesInView(true);
+            return;
+        }
+        displayedCards = List.of();
         List<RecipeMapEntry> visibleCards = new ArrayList<>();
 
-        for (RecipeMapEntry entry : entries) {
-            boolean missingGroup = filters.country.isEmpty()
-                    ? entry.getCountry(filters.source).isEmpty()
-                    : entry.getRegion(filters.source).isEmpty();
-
-            if (!filters.region.isEmpty()
-                    || !entry.hasCoordinates(filters.source)
-                    || missingGroup) {
-
-                visibleCards.add(entry);
+        for (RecipeMapCluster cluster : clusters) {
+            for (RecipeMapEntry entry : cluster.getEntries()) {
+                if (cluster.isRecipe() || !entry.hasCoordinates(filters.source)) {
+                    visibleCards.add(entry);
+                }
             }
         }
 
-        controls.showResults(entries, !visibleCards.isEmpty());
+        controls.showResults(
+                entries,
+                clusters,
+                !visibleCards.isEmpty(),
+                level
+        );
 
         cards.render(visibleCards);
     }
@@ -341,42 +432,63 @@ public class RecipeMapFragment extends Fragment {
                 controls::clearFilters
         );
     }
-
-    private void onMarkerSelected(List<RecipeMapEntry> entries) {
+    private void onMarkerSelected(List<RecipeMapCluster> clusters) {
 
         if (!isResumed()
-                || entries.isEmpty()
+                || !dataReady
+                || clusters.isEmpty()
                 || getParentFragmentManager().isStateSaved()) {
-            return;
-        }
-
-        if (entries.size() == 1) {
-            openRecipe(entries.get(0));
             return;
         }
 
         dismissMarkerDialog();
 
-        Location location = entries.get(0).getLocation(filters.source);
-
-        String[] titles = new String[entries.size()];
-
-        for (int i = 0; i < entries.size(); i++) {
-            titles[i] = entries.get(i).getTitle();
+        if (clusters.size() == 1) {
+            openCluster(clusters.get(0));
+            return;
         }
 
-        markerDialog = new MaterialAlertDialogBuilder(
-                requireContext())
-                .setTitle(getString(
-                        R.string.map_group,
-                        RecipeMapCards.locationName(
-                                requireContext(), location),
-                        controls.recipeCount(entries.size())
-                ))
-                .setItems(titles, (dialog, position) ->
-                        openRecipe(entries.get(position)))
+        String[] labels = new String[clusters.size()];
+
+        for (int i = 0; i < clusters.size(); i++) {
+            labels[i] = getClusterLabel(clusters.get(i));
+        }
+
+        markerDialog = new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.map_choose_result)
+                .setItems(labels, (dialog, position) ->
+                        openCluster(clusters.get(position)))
                 .setNegativeButton(R.string.map_cancel, null)
                 .show();
+    }
+
+    private void openCluster(RecipeMapCluster cluster) {
+
+        if (!isResumed()
+                || !dataReady
+                || getParentFragmentManager().isStateSaved()) {
+            return;
+        }
+
+        if (cluster.isRecipe()) {
+            openRecipe(cluster.getEntries().get(0));
+            return;
+        }
+
+        controls.selectCluster(cluster);
+    }
+
+    private String getClusterLabel(RecipeMapCluster cluster) {
+
+        if (cluster.isRecipe()) {
+            return cluster.getLabel();
+        }
+
+        return getString(
+                R.string.map_group,
+                cluster.getPlace().label(),
+                controls.recipeCount(cluster.getCount())
+        );
     }
 
     private void openRecipe(RecipeMapEntry entry) {
@@ -420,6 +532,11 @@ public class RecipeMapFragment extends Fragment {
     @Override
     public void onStart() {
         super.onStart();
+
+        if (!ratings.isAvailable()) {
+            filters.minRating = 0.0;
+        }
+
         viewModel.start();
     }
 
@@ -439,7 +556,7 @@ public class RecipeMapFragment extends Fragment {
     public void onStop() {
         viewModel.stop();
         geocoder.cancel();
-        ratings.clear();
+        resetZoomResults();
         cards.clear();
 
         dataReady = false;
@@ -449,8 +566,7 @@ public class RecipeMapFragment extends Fragment {
 
     @Override
     public void onSaveInstanceState(@NonNull Bundle outState) {
-        outState.putBundle(STATE_FILTERS, filters.save());
-
+        outState.putBundle(STATE_FILTERS, RecipeMapFilterState.save(filters));
         super.onSaveInstanceState(outState);
     }
 
@@ -458,9 +574,9 @@ public class RecipeMapFragment extends Fragment {
     public void onDestroyView() {
         dismissMarkerDialog();
         geocoder.cancel();
+        mapZoom.detach();
 
         filterDialog.dismiss();
-        ratings.clear();
         cards.clear();
         markers.clear();
 
@@ -471,6 +587,7 @@ public class RecipeMapFragment extends Fragment {
         markers = null;
         mapView = null;
         levelBack = null;
+        mapZoom = null;
 
         dataReady = false;
         hasDisplayedData = false;
