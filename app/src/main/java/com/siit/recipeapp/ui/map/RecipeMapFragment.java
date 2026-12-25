@@ -45,6 +45,7 @@ public class RecipeMapFragment extends Fragment {
     private RecipeMapFilterDialog filterDialog;
     private RecipeMapCards cards;
     private RecipeMapRatings ratings;
+    private RecipeMapGeocoder geocoder;
 
     private MapView mapView;
     private RecipeMapMarkers<RecipeMapEntry> markers;
@@ -64,6 +65,7 @@ public class RecipeMapFragment extends Fragment {
         super.onCreate(savedInstanceState);
 
         Context context = requireContext().getApplicationContext();
+        geocoder = new RecipeMapGeocoder(context);
 
         Configuration.getInstance().setUserAgentValue(
                 "RecipeApp/1.0 (" + context.getPackageName() + ")"
@@ -74,8 +76,7 @@ public class RecipeMapFragment extends Fragment {
         );
 
         if (savedInstanceState != null) {
-            filters = new Filters(
-                    savedInstanceState.getBundle(STATE_FILTERS));
+            filters = new Filters(savedInstanceState.getBundle(STATE_FILTERS));
         }
 
         viewModel = new ViewModelProvider(this).get(RecipeMapViewModel.class);
@@ -188,7 +189,6 @@ public class RecipeMapFragment extends Fragment {
             case CACHED:
                 dataReady = true;
                 render(!hasDisplayedData);
-                hasDisplayedData = true;
                 break;
 
             case LOADING:
@@ -211,7 +211,7 @@ public class RecipeMapFragment extends Fragment {
 
     private void showState(int message) {
         dataReady = false;
-
+        geocoder.cancel();
         dismissMarkerDialog();
 
         ratings.clear();
@@ -239,24 +239,58 @@ public class RecipeMapFragment extends Fragment {
         }
 
         dismissMarkerDialog();
-
         List<RecipeMapEntry> entries = data.select(filters);
 
         if (filters.minRating > 0 && !entries.isEmpty()) {
+            geocoder.cancel();
             markers.clear();
             cards.clear();
-
             controls.showMessage(R.string.map_loading_ratings);
         }
 
         ratings.filter(
                 entries,
                 filters.minRating,
-                result -> showResults(result, focusMap),
+                result -> resolveLocations(result, focusMap),
                 () -> {
+                    geocoder.cancel();
                     markers.clear();
                     cards.clear();
                     controls.showMessage(R.string.map_rating_unavailable);
+                }
+        );
+    }
+
+    private void resolveLocations(List<RecipeMapEntry> entries, boolean focusMap) {
+        int source = filters.source;
+
+        geocoder.resolve(entries, source,
+                (resolvedEntries, loading) -> {
+
+                    if (mapView == null
+                            || !dataReady
+                            || source != filters.source) {
+                        return;
+                    }
+
+                    boolean hasCoordinates = false;
+
+                    for (RecipeMapEntry entry : resolvedEntries) {
+                        if (entry.hasCoordinates(source)) {
+                            hasCoordinates = true;
+                            break;
+                        }
+                    }
+
+                    boolean shouldFocus = !loading && hasCoordinates && (focusMap || !hasDisplayedData);
+
+                    showResults(resolvedEntries, shouldFocus);
+
+                    if (loading) {
+                        controls.showLocating();
+                    } else if (hasCoordinates) {
+                        hasDisplayedData = true;
+                    }
                 }
         );
     }
@@ -404,7 +438,7 @@ public class RecipeMapFragment extends Fragment {
     @Override
     public void onStop() {
         viewModel.stop();
-
+        geocoder.cancel();
         ratings.clear();
         cards.clear();
 
@@ -423,6 +457,7 @@ public class RecipeMapFragment extends Fragment {
     @Override
     public void onDestroyView() {
         dismissMarkerDialog();
+        geocoder.cancel();
 
         filterDialog.dismiss();
         ratings.clear();

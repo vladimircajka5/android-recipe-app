@@ -215,6 +215,13 @@ final class RecipeMapControls {
                         : View.GONE);
     }
 
+    void showLocating() {
+        TextView hint = text(R.id.tv_map_hint);
+
+        hint.setVisibility(View.VISIBLE);
+        hint.setText(R.string.map_locating);
+    }
+
     void showMessage(int resource) {
         groups.removeAllViews();
 
