@@ -18,7 +18,7 @@ public final class EntranceMotion {
     };
 
     private static final int[] LOGIN_IDS = {
-            R.id.tv_login_title,
+            R.id.layout_login_brand,
             R.id.tv_login_subtitle,
             R.id.til_login_identifier,
             R.id.til_login_password,

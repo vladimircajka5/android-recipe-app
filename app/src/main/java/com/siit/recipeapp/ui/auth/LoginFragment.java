@@ -1,11 +1,18 @@
-
 package com.siit.recipeapp.ui.auth;
 
+import android.animation.Animator;
+import android.animation.AnimatorSet;
+import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
+import android.graphics.RenderEffect;
+import android.graphics.Shader;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.LinearInterpolator;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -14,6 +21,7 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 
+import com.bumptech.glide.Glide;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.transition.MaterialSharedAxis;
 import com.siit.recipeapp.R;
@@ -22,6 +30,9 @@ import com.siit.recipeapp.data.repository.AuthRepository;
 import com.siit.recipeapp.data.repository.firebase.FirebaseAuthRepository;
 import com.siit.recipeapp.ui.animation.EntranceMotion;
 import com.siit.recipeapp.ui.home.HomeFragment;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class LoginFragment extends Fragment {
 
@@ -54,6 +65,8 @@ public class LoginFragment extends Fragment {
         Button btnRegister = view.findViewById(R.id.btn_login_register);
         Button btnLogin = view.findViewById(R.id.btn_login_lsumbit);
         Button btnGuest = view.findViewById(R.id.btn_login_guest);
+
+        // ===== Vizuelni elementi =====
 
         etIdentifier.setText("Hollow Knight");
         etPassword.setText("123456");
@@ -94,7 +107,6 @@ public class LoginFragment extends Fragment {
                     .replace(R.id.fragment_container, new HomeFragment())
                     .commit();
         });
-
 
         // ===== Animacije =====
 
@@ -244,7 +256,6 @@ public class LoginFragment extends Fragment {
         backward.setDuration(300);
         setReenterTransition(backward);
     }
-
 
     // Uklanjanje animacije kada se ekran ukloni
     @Override
