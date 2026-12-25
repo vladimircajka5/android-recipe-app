@@ -18,7 +18,6 @@ import com.bumptech.glide.Glide;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.siit.recipeapp.R;
-import com.siit.recipeapp.data.model.location.Location;
 import com.siit.recipeapp.data.model.map.RecipeMapEntry;
 import com.siit.recipeapp.data.model.map.RecipeMapFilters;
 import com.siit.recipeapp.domain.service.RecipeMapRatingService;
@@ -52,7 +51,7 @@ public class RecipeMapFragment extends Fragment {
     private RecipeMapGeocoder geocoder;
 
     private MapView mapView;
-    private RecipeMapMarkers<RecipeMapEntry> markers;
+    private RecipeMapMarkers<RecipeMapCluster> markers;
 
     private OnBackPressedCallback levelBack;
     private AlertDialog markerDialog;
@@ -297,31 +296,19 @@ public class RecipeMapFragment extends Fragment {
         );
     }
 
-    private void showResults(
-            List<RecipeMapEntry> entries,
-            boolean focusMap) {
-
+    private void showResults(List<RecipeMapEntry> entries, boolean focusMap) {
         if (mapView == null) {
             return;
         }
 
         dismissMarkerDialog();
 
-        RecipeMapCluster.Level level =
-                clusteringService.resolveLevel(filters);
+        RecipeMapCluster.Level level = clusteringService.resolveLevel(filters);
 
         List<RecipeMapCluster> clusters =
-                clusteringService.buildClusters(
-                        entries,
-                        filters.source,
-                        level
-                );
+                clusteringService.buildClusters(entries, filters.source, level);
 
-        markers.render(
-                entries,
-                entry -> entry.getLocation(filters.source),
-                this::onMarkerSelected,
-                focusMap
+        markers.render(clusters, RecipeMapCluster::getPosition, this::onMarkerSelected, focusMap
         );
 
         List<RecipeMapEntry> visibleCards = new ArrayList<>();
@@ -330,20 +317,14 @@ public class RecipeMapFragment extends Fragment {
 
             for (RecipeMapEntry entry : cluster.getEntries()) {
 
-                if (cluster.isRecipe()
-                        || !entry.hasCoordinates(filters.source)) {
-
+                if (cluster.isRecipe() || !entry.hasCoordinates(filters.source)) {
                     visibleCards.add(entry);
                 }
             }
         }
 
-        controls.showResults(
-                entries,
-                clusters,
-                !visibleCards.isEmpty()
+        controls.showResults(entries, clusters, !visibleCards.isEmpty()
         );
-
         cards.render(visibleCards);
     }
 
@@ -359,42 +340,63 @@ public class RecipeMapFragment extends Fragment {
                 controls::clearFilters
         );
     }
-
-    private void onMarkerSelected(List<RecipeMapEntry> entries) {
+    private void onMarkerSelected(List<RecipeMapCluster> clusters) {
 
         if (!isResumed()
-                || entries.isEmpty()
+                || !dataReady
+                || clusters.isEmpty()
                 || getParentFragmentManager().isStateSaved()) {
-            return;
-        }
-
-        if (entries.size() == 1) {
-            openRecipe(entries.get(0));
             return;
         }
 
         dismissMarkerDialog();
 
-        Location location = entries.get(0).getLocation(filters.source);
-
-        String[] titles = new String[entries.size()];
-
-        for (int i = 0; i < entries.size(); i++) {
-            titles[i] = entries.get(i).getTitle();
+        if (clusters.size() == 1) {
+            openCluster(clusters.get(0));
+            return;
         }
 
-        markerDialog = new MaterialAlertDialogBuilder(
-                requireContext())
-                .setTitle(getString(
-                        R.string.map_group,
-                        RecipeMapCards.locationName(
-                                requireContext(), location),
-                        controls.recipeCount(entries.size())
-                ))
-                .setItems(titles, (dialog, position) ->
-                        openRecipe(entries.get(position)))
+        String[] labels = new String[clusters.size()];
+
+        for (int i = 0; i < clusters.size(); i++) {
+            labels[i] = getClusterLabel(clusters.get(i));
+        }
+
+        markerDialog = new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.map_choose_result)
+                .setItems(labels, (dialog, position) ->
+                        openCluster(clusters.get(position)))
                 .setNegativeButton(R.string.map_cancel, null)
                 .show();
+    }
+
+    private void openCluster(RecipeMapCluster cluster) {
+
+        if (!isResumed()
+                || !dataReady
+                || getParentFragmentManager().isStateSaved()) {
+            return;
+        }
+
+        if (cluster.isRecipe()) {
+            openRecipe(cluster.getEntries().get(0));
+            return;
+        }
+
+        controls.selectCluster(cluster);
+    }
+
+    private String getClusterLabel(RecipeMapCluster cluster) {
+
+        if (cluster.isRecipe()) {
+            return cluster.getLabel();
+        }
+
+        return getString(
+                R.string.map_group,
+                cluster.getPlace().label(),
+                controls.recipeCount(cluster.getCount())
+        );
     }
 
     private void openRecipe(RecipeMapEntry entry) {
