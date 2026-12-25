@@ -7,7 +7,6 @@ import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -29,6 +28,7 @@ import com.bumptech.glide.Glide;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputEditText;
 import com.siit.recipeapp.R;
+import com.siit.recipeapp.ui.common.DropdownAdapter;
 import com.siit.recipeapp.RecipeApplication;
 import com.siit.recipeapp.data.local.RecipeDatabase;
 import com.siit.recipeapp.data.local.entity.UserProfileEntity;
@@ -327,13 +327,10 @@ public class EditProfileFragment extends Fragment {
         countries.sort((a, b) ->
                 countryOptions.get(a).compareToIgnoreCase(countryOptions.get(b)));
 
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(
-                requireContext(),
-                android.R.layout.simple_dropdown_item_1line,
-                countries
-        );
+        DropdownAdapter<String> adapter = new DropdownAdapter<>(requireContext(), countries, true);
 
         etCountry.setAdapter(adapter);
+        etCountry.setDropDownBackgroundResource(R.drawable.bg_dropdown);
         etCountry.setThreshold(1);
 
         etCountry.setOnClickListener(v -> etCountry.showDropDown());

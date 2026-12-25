@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/state_empty"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:paddingHorizontal="@dimen/screen_padding"
+    android:paddingVertical="@dimen/spacing_section">
+
+    <ImageView
+        android:id="@+id/state_empty_icon"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_nav_recipes"
+        app:tint="@color/app_primary" />
+
+    <TextView
+        android:id="@+id/state_empty_title"
+        style="@style/AppEmptyTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_medium"
+        android:text="@string/state_empty_title" />
+
+    <TextView
+        android:id="@+id/state_empty_description"
+        style="@style/AppEmptyDescription"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_small"
+        android:visibility="gone"
+        android:text="@string/state_empty_description" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/state_empty_action"
+        style="@style/PrimaryButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_large"
+        android:text="@string/state_empty_action"
+        android:visibility="gone" />
+
+</LinearLayout>

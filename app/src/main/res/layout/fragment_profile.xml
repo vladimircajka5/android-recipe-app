@@ -6,7 +6,7 @@
     android:layout_height="match_parent"
     tools:context=".ui.profile.ProfileFragment">
 
-    <include layout="@layout/bg_circles_strong" />
+    <include layout="@layout/bg_food_icons" />
 
     <ScrollView
         android:layout_width="0dp"

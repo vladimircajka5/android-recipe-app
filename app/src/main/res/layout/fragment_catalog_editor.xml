@@ -8,7 +8,7 @@
     android:background="@color/app_background"
     tools:context=".ui.admin.CatalogEditorFragment">
 
-    <include layout="@layout/bg_circles_soft" />
+    <include layout="@layout/bg_food_icons" />
 
     <LinearLayout
         android:layout_width="0dp"

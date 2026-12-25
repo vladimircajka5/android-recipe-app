@@ -20,7 +20,7 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent">
 
-            <include layout="@layout/bg_circles_soft" />
+            <include layout="@layout/bg_food_icons" />
         </androidx.constraintlayout.widget.ConstraintLayout>
 
         <LinearLayout
