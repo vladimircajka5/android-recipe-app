@@ -254,7 +254,46 @@ final class RecipeMapControls {
                         : View.GONE);
     }
 
+    private void showMapStatus(int resource) {
+
+        View statusCard = root.findViewById(
+                R.id.card_map_status
+        );
+
+        View progress = root.findViewById(
+                R.id.progress_map
+        );
+
+        View icon = root.findViewById(
+                R.id.iv_map_status
+        );
+
+        boolean loading = resource == R.string.map_loading
+                || resource == R.string.map_loading_ratings;
+
+        progress.setVisibility(loading
+                ? View.VISIBLE
+                : View.GONE);
+
+        if (resource == 0) {
+            statusCard.setVisibility(View.GONE);
+            return;
+        }
+
+        icon.setVisibility(loading
+                ? View.GONE
+                : View.VISIBLE);
+
+        text(R.id.tv_map_empty).setText(resource);
+
+        statusCard.setVisibility(View.VISIBLE);
+    }
+
     void showLocating() {
+
+        root.findViewById(R.id.progress_map)
+                .setVisibility(View.VISIBLE);
+
         TextView hint = text(R.id.tv_map_hint);
 
         hint.setVisibility(View.VISIBLE);
@@ -262,18 +301,20 @@ final class RecipeMapControls {
     }
 
     void showMessage(int resource) {
+
         groups.removeAllViews();
+
         groupScroll.setVisibility(View.GONE);
+
         text(R.id.tv_map_count).setText("");
-        text(R.id.tv_map_hint).setVisibility(View.GONE);
 
-        TextView message = text(R.id.tv_map_empty);
-
-        message.setText(resource);
-        message.setVisibility(View.VISIBLE);
+        text(R.id.tv_map_hint)
+                .setVisibility(View.GONE);
 
         text(R.id.tv_map_recipes_heading)
                 .setVisibility(View.GONE);
+
+        showMapStatus(resource);
     }
 
     void showResults(
@@ -289,13 +330,9 @@ final class RecipeMapControls {
                 recipeCount(entries.size())
         );
 
-        TextView empty = text(R.id.tv_map_empty);
-
-        empty.setText(R.string.map_empty);
-
-        empty.setVisibility(entries.isEmpty()
-                ? View.VISIBLE
-                : View.GONE);
+        showMapStatus(entries.isEmpty()
+                ? R.string.map_empty
+                : 0);
 
         text(R.id.tv_map_recipes_heading)
                 .setVisibility(showCards

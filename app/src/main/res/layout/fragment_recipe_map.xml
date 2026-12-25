@@ -157,6 +157,57 @@
                             android:layout_width="match_parent"
                             android:layout_height="match_parent" />
 
+                        <ProgressBar
+                            android:id="@+id/progress_map"
+                            style="?android:attr/progressBarStyleHorizontal"
+                            android:layout_width="match_parent"
+                            android:layout_height="6dp"
+                            android:layout_gravity="top"
+                            android:indeterminate="true"
+                            android:indeterminateTint="@color/app_primary"
+                            android:visibility="gone" />
+
+                        <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/card_map_status"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center"
+                            android:layout_marginHorizontal="24dp"
+                            android:visibility="gone"
+                            app:cardBackgroundColor="@color/app_surface"
+                            app:cardCornerRadius="18dp"
+                            app:cardElevation="3dp"
+                            app:strokeColor="@color/app_outline"
+                            app:strokeWidth="1dp">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="center"
+                                android:orientation="vertical"
+                                android:padding="20dp">
+
+                                <ImageView
+                                    android:id="@+id/iv_map_status"
+                                    android:layout_width="40dp"
+                                    android:layout_height="40dp"
+                                    android:layout_marginBottom="12dp"
+                                    android:importantForAccessibility="no"
+                                    android:src="@drawable/ic_recipe_map"
+                                    app:tint="@color/app_primary" />
+
+                                <TextView
+                                    android:id="@+id/tv_map_empty"
+                                    style="@style/AppEmptyDescription"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:accessibilityLiveRegion="polite"
+                                    android:text="@string/map_empty" />
+
+                            </LinearLayout>
+
+                        </com.google.android.material.card.MaterialCardView>
+
                         <TextView
                             android:id="@+id/tv_map_attribution"
                             android:layout_width="wrap_content"
@@ -204,16 +255,6 @@
                     android:layout_marginTop="8dp"
                     android:gravity="center"
                     tools:text="@string/map_choose_region" />
-
-                <TextView
-                    android:id="@+id/tv_map_empty"
-                    style="@style/AppEmptyDescription"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:padding="16dp"
-                    android:text="@string/map_empty"
-                    android:visibility="gone" />
 
                 <TextView
                     android:id="@+id/tv_map_recipes_heading"
