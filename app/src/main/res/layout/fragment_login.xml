@@ -7,7 +7,7 @@
     android:transitionGroup="true"
     tools:context=".ui.auth.LoginFragment">
 
-    <include layout="@layout/bg_circles_strong" />
+    <include layout="@layout/bg_food_icons" />
 
     <androidx.constraintlayout.widget.Guideline
         android:id="@+id/guideline_login_top"

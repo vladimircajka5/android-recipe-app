@@ -14,7 +14,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
-        <include layout="@layout/bg_circles_soft" />
+        <include layout="@layout/bg_food_icons" />
 
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbar_home"

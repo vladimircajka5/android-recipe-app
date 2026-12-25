@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <include layout="@layout/bg_circles_strong" />
+    <include layout="@layout/bg_food_icons" />
 
     <ScrollView
         android:layout_width="0dp"

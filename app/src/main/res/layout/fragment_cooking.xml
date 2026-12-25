@@ -6,7 +6,7 @@
     android:layout_height="match_parent"
     tools:context=".ui.cooking.CookingFragment">
 
-    <include layout="@layout/bg_circles_soft" />
+    <include layout="@layout/bg_food_icons" />
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/cooking_toolbar"

@@ -5,6 +5,11 @@
     android:layout_height="match_parent"
     android:background="@color/splash_background">
 
+    <include
+        layout="@layout/bg_food_icons"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
     <!-- Sadrzaj splash ekrana -->
     <FrameLayout
         android:layout_width="match_parent"
@@ -35,6 +40,8 @@
             android:layout_gravity="center"
             android:contentDescription="@string/splash_logo_description"
             android:scaleType="fitCenter" />
+
+        <include layout="@layout/bg_food_icons" />
 
     </FrameLayout>
 
