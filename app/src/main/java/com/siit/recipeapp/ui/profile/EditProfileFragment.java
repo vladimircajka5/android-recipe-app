@@ -224,8 +224,13 @@ public class EditProfileFragment extends Fragment {
                 }
             }
 
-            Location location = new Location(country, etRegion.getText().toString().trim(),
-                    etCity.getText().toString().trim(), currentProfile.latitude, currentProfile.longitude);
+            Location location = new Location(
+                    country,
+                    etRegion.getText().toString().trim(),
+                    etCity.getText().toString().trim(),
+                    null,
+                    null
+            );
             Profile profile = new Profile(etBio.getText().toString().trim(), location);
             if (!ProfileValidator.isValid(profile)) {
                 showError(tvError, R.string.edit_profile_invalid_data);

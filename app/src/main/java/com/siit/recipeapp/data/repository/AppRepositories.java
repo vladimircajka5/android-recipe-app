@@ -78,10 +78,15 @@ public final class AppRepositories {
     // ===== Profili =====
 
     public static ProfileService createProfileService(Context context) {
-        return new ProfileService(new RoomProfileRepository(
-                RecipeDatabase.getInstance(context), context),
-                new FirebaseProfileImageRepository(), new SupabaseProfilePhotos(context),
-                new FirebasePublicProfileRepository(context));
+        Context applicationContext = context.getApplicationContext();
+
+        return new ProfileService(
+                new RoomProfileRepository(RecipeDatabase.getInstance(context), context),
+                new FirebaseProfileImageRepository(),
+                new SupabaseProfilePhotos(context),
+                new FirebasePublicProfileRepository(context),
+                () -> new LocationGeocodingService(applicationContext)
+        );
     }
 
 
