@@ -22,6 +22,10 @@
         <item name="android:windowBackground">@color/app_background</item>
         <item name="android:colorBackground">@color/app_background</item>
 
+        <!-- Shared spinner style (framework and AppCompat) -->
+        <item name="android:spinnerStyle">@style/AppSpinner</item>
+        <item name="spinnerStyle">@style/AppSpinner</item>
+
         <!-- Default text colors -->
         <item name="android:textColorPrimary">@color/app_text</item>
         <item name="android:textColorSecondary">@color/app_text_secondary</item>

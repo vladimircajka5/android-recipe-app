@@ -9,7 +9,6 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -30,6 +29,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputLayout;
 import com.siit.recipeapp.R;
+import com.siit.recipeapp.ui.common.DropdownAdapter;
 import com.siit.recipeapp.data.model.account.CurrentProfile;
 import com.siit.recipeapp.data.model.catalog.Allergen;
 import com.siit.recipeapp.data.model.catalog.DietType;
@@ -56,6 +56,7 @@ import com.siit.recipeapp.ui.preview.IngredientPreviewCatalog;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -513,9 +514,7 @@ public class RecipeEditorFragment extends Fragment {
             if (Objects.equals(id.apply(value), selected)) position = i + 1;
         }
 
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(requireContext(),
-                android.R.layout.simple_spinner_item, names);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        DropdownAdapter<String> adapter = new DropdownAdapter<>(requireContext(), names);
         spinner.setAdapter(adapter);
         spinner.setSelection(position);
     }
@@ -545,8 +544,8 @@ public class RecipeEditorFragment extends Fragment {
             countries.add(locale.getDisplayCountry(Locale.ENGLISH));
         }
         Collections.sort(countries);
-        etOriginCountry.setAdapter(new ArrayAdapter<>(requireContext(),
-                android.R.layout.simple_dropdown_item_1line, countries));
+        etOriginCountry.setAdapter(new DropdownAdapter<>(requireContext(), countries, true));
+        etOriginCountry.setDropDownBackgroundResource(R.drawable.bg_dropdown);
         etOriginCountry.setThreshold(1);
         etOriginCountry.setOnClickListener(v -> etOriginCountry.showDropDown());
     }
@@ -586,8 +585,7 @@ public class RecipeEditorFragment extends Fragment {
             ingredientNames.add(ingredient.getName());
         }
 
-        ArrayAdapter<String> ingredientAdapter = new ArrayAdapter<String>(requireContext(),
-                android.R.layout.simple_spinner_item, ingredientNames) {
+        DropdownAdapter<String> ingredientAdapter = new DropdownAdapter<String>(requireContext(), ingredientNames) {
             @NonNull
             @Override
             public View getView(int position, @Nullable View convertView,
@@ -605,7 +603,6 @@ public class RecipeEditorFragment extends Fragment {
                 return view;
             }
         };
-        ingredientAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spIngredient.setAdapter(ingredientAdapter);
 
         List<String> unitNames = new ArrayList<>();
@@ -614,9 +611,7 @@ public class RecipeEditorFragment extends Fragment {
             unitNames.add(unit.toString());
         }
 
-        ArrayAdapter<String> unitAdapter = new ArrayAdapter<>(requireContext(),
-                android.R.layout.simple_spinner_item, unitNames);
-        unitAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        DropdownAdapter<String> unitAdapter = new DropdownAdapter<>(requireContext(), unitNames);
         spUnit.setAdapter(unitAdapter);
 
         spIngredient.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
@@ -777,9 +772,8 @@ public class RecipeEditorFragment extends Fragment {
         Button btnDown = row.findViewById(R.id.btn_recipe_step_down);
         Button btnRemove = row.findViewById(R.id.btn_recipe_step_remove);
 
-        ArrayAdapter<PreparationType> adapter = new ArrayAdapter<>(requireContext(),
-                android.R.layout.simple_spinner_item, PreparationType.values());
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        DropdownAdapter<PreparationType> adapter = new DropdownAdapter<>(requireContext(),
+                Arrays.asList(PreparationType.values()));
         spType.setAdapter(adapter);
         spType.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
