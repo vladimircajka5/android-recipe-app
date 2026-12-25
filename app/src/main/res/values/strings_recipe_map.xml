@@ -51,4 +51,14 @@
     <string name="map_attribution">
         <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
     </string>
+
+    <string name="map_loading">Loading recipes…</string>
+    <string name="map_load_error">Could not load recipes. Please try again.</string>
+    <string name="map_no_cache">No saved recipes are available offline.</string>
+    <string name="map_not_configured">Recipe service is unavailable.</string>
+    <string name="map_no_coordinates">Location coordinates are unavailable. You can still explore recipes below.</string>
+    <string name="map_partial_coordinates">Some recipes do not have map coordinates yet.</string>
+    <string name="map_loading_ratings">Loading ratings…</string>
+    <string name="map_rating_unavailable">Rating unavailable</string>
+    <string name="map_ratings_sign_in">Sign in with a verified account to filter by rating.</string>
 </resources>
