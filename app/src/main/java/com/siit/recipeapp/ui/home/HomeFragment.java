@@ -15,6 +15,7 @@ import com.bumptech.glide.Glide;
 import com.google.android.material.tabs.TabLayout;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.remote.UserDataSession;
+import com.siit.recipeapp.data.repository.AppRepositories;
 import com.siit.recipeapp.data.repository.AuthRepository;
 import com.siit.recipeapp.data.repository.firebase.FirebaseAuthRepository;
 import com.siit.recipeapp.ui.auth.LoginFragment;
@@ -78,7 +79,8 @@ public class HomeFragment extends Fragment {
                 Glide.with(this),
                 ReportUi.serviceIfConfigured(requireContext()),
                 UserDataSession.currentOwnerId(requireContext()),
-                false
+                false,
+                AppRepositories.createRecipeService(requireContext())
         );
         recipeList.setItemAnimator(null);
 

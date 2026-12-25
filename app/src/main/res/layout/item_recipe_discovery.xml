@@ -44,7 +44,7 @@
                 style="@style/AppStatusBadge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="end"
+                android:layout_gravity="start"
                 android:textColor="@color/app_text"
                 android:textSize="13sp"
                 android:visibility="gone"
@@ -145,6 +145,21 @@
             </LinearLayout>
 
         </LinearLayout>
+
+        <!-- Omiljeni recept -->
+        <com.siit.recipeapp.ui.animation.FavoriteImageButton
+            android:id="@+id/btn_recipe_card_favorite"
+            style="@style/RecipeCardFavoriteButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="@string/recipe_favorite_add"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="@drawable/bg_favorite_ripple"
+            android:defaultFocusHighlightEnabled="false"
+            app:layout_constraintTop_toTopOf="parent"
+            android:tint="?attr/colorPrimary"
+            app:layout_constraintEnd_toEndOf="parent" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 

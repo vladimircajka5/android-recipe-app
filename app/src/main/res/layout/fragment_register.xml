@@ -61,7 +61,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/spacing_large"
-                app:cardBackgroundColor="@color/app_background"
+                app:cardBackgroundColor="@color/app_translucent_background"
                 app:cardCornerRadius="20dp"
                 app:cardElevation="0dp"
                 app:layout_constraintWidth_max="340dp"

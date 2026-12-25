@@ -62,7 +62,7 @@ public class EditProfileFragment extends Fragment {
     private ProfileService profileService;
     private SaveViewModel saveViewModel;
     private ImageView ivAvatar;
-    private Button btnRemovePhoto;
+    private View btnRemovePhoto;
     private final ActivityResultLauncher<PickVisualMediaRequest> pickPhoto =
             registerForActivityResult(new ActivityResultContracts.PickVisualMedia(), this::onPhotoPicked);
 
@@ -95,7 +95,7 @@ public class EditProfileFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        TextView tvUsername = view.findViewById(R.id.tv_edit_profile_username);
+        TextInputEditText etUsername = view.findViewById(R.id.et_edit_profile_username);
         TextView tvError = view.findViewById(R.id.tv_edit_profile_error);
         ivAvatar = view.findViewById(R.id.iv_edit_profile_avatar);
         btnRemovePhoto = view.findViewById(R.id.btn_edit_profile_remove_photo);
@@ -142,7 +142,7 @@ public class EditProfileFragment extends Fragment {
             }
 
             if (currentProfile == null) {
-                tvUsername.setText(getString(R.string.edit_profile_username_value, profile.username));
+                etUsername.setText(profile.username);
                 if (savedInstanceState == null) {
                     etCountry.setText(findCountryOption(profile.country), false);
                     etRegion.setText(profile.region);
@@ -289,14 +289,26 @@ public class EditProfileFragment extends Fragment {
     }
 
     private void refreshPhotoPreview() {
-        if (ivAvatar == null || btnRemovePhoto == null) return;
-        String source = photoEdited ? (selectedPhoto == null ? "" : selectedPhoto.toString()) : imageUrl;
-        Glide.with(this).load(source.isEmpty() ? null : source)
-                .placeholder(R.drawable.ic_avatar_placeholder)
-                .fallback(R.drawable.ic_avatar_placeholder)
-                .error(R.drawable.ic_avatar_placeholder)
-                .centerCrop().into(ivAvatar);
-        btnRemovePhoto.setVisibility(source.isEmpty() ? View.GONE : View.VISIBLE);
+
+        if (ivAvatar == null || btnRemovePhoto == null) {
+            return;
+        }
+
+        String source = photoEdited
+                ? (selectedPhoto == null ? "" : selectedPhoto.toString())
+                : imageUrl;
+
+        Glide.with(this)
+                .load(source.isEmpty() ? null : source)
+                .placeholder(R.drawable.ic_profile_photo_placeholder)
+                .fallback(R.drawable.ic_profile_photo_placeholder)
+                .error(R.drawable.ic_profile_photo_placeholder)
+                .centerCrop()
+                .into(ivAvatar);
+
+        btnRemovePhoto.setVisibility(
+                source.isEmpty() ? View.GONE : View.VISIBLE);
+
         btnRemovePhoto.setEnabled(!saving);
     }
 

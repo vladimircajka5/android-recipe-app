@@ -39,6 +39,7 @@
     <string name="profile_region">test region</string>
     <string name="profile_bio">test bio</string>
     <string name="profile_recipe_count">Published recipes: %1$d</string>
+    <string name="profile_published_recipes">Published recipes</string>
     <string name="profile_recipes">My Recipes</string>
     <string name="profile_favorites">Favorites</string>
     <string name="profile_edit">Edit Profile</string>
@@ -72,6 +73,7 @@
     <string name="edit_profile_save_failed">Unable to save profile changes.</string>
     <string name="edit_profile_image_failed">Unable to save image URL. Check the link and connection.</string>
     <string name="edit_profile_success">Profile updated successfully!</string>
+    <string name="edit_profile_username">Username</string>
 
     <!-- Change password -->
     <string name="change_password_title">Change Password</string>
@@ -111,6 +113,8 @@
     <string name="recipe_list_view_details">View details</string>
     <string name="recipe_list_empty">No recipes yet.</string>
     <string name="recipe_list_empty_favorites">You do not have any favorite recipes yet.</string>
+    <string name="recipe_list_show_simple">Show simple recipe cards</string>
+    <string name="recipe_list_show_detailed">Show detailed recipe cards</string>
 
     <!-- Recipe Detail -->
     <string name="recipe_detail_title">Recipe Details</string>
