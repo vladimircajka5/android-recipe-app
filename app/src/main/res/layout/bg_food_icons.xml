@@ -1,14 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
-<View xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="0dp"
     android:layout_height="0dp"
-    android:alpha="0.065"
-    android:background="@drawable/bg_food_pattern"
-    android:importantForAccessibility="no"
+    android:importantForAccessibility="noHideDescendants"
     android:clickable="false"
     android:focusable="false"
     app:layout_constraintTop_toTopOf="parent"
     app:layout_constraintBottom_toBottomOf="parent"
     app:layout_constraintStart_toStartOf="parent"
-    app:layout_constraintEnd_toEndOf="parent" />
+    app:layout_constraintEnd_toEndOf="parent">
+
+    <include layout="@layout/bg_circles_soft" />
+
+    <com.siit.recipeapp.ui.common.AnimatedFoodBackground
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:alpha="0.065"
+        android:clickable="false"
+        android:focusable="false"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>
