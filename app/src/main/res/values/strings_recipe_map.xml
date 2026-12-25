@@ -61,4 +61,6 @@
     <string name="map_loading_ratings">Loading ratings…</string>
     <string name="map_rating_unavailable">Rating unavailable</string>
     <string name="map_ratings_sign_in">Sign in with a verified account to filter by rating.</string>
+    <string name="map_locating">Finding recipe locations…</string>
+
 </resources>

@@ -9,9 +9,29 @@ final class RecipeMapEntry {
     static final int AUTHOR = 1;
 
     private final Recipe recipe;
+    private final Location resolvedLocation;
+    private final int resolvedSource;
 
     RecipeMapEntry(Recipe recipe) {
+        this(recipe, null, -1);
+    }
+
+    private RecipeMapEntry(Recipe recipe, Location resolvedLocation, int resolvedSource) {
         this.recipe = recipe;
+        this.resolvedLocation = resolvedLocation;
+        this.resolvedSource = resolvedSource;
+    }
+
+    RecipeMapEntry withCoordinates(int source, double latitude, double longitude) {
+        Location location = new Location(
+                getCountry(source),
+                getRegion(source),
+                source == AUTHOR && !getRegion(source).isEmpty() ? "" : getCity(source),
+                latitude,
+                longitude
+        );
+
+        return new RecipeMapEntry(recipe, location, source);
     }
 
     Recipe getRecipe() {
@@ -67,9 +87,12 @@ final class RecipeMapEntry {
     }
 
     Location getLocation(int source) {
-        return source == AUTHOR
-                ? getAuthorLocation()
-                : getOrigin();
+        if (resolvedLocation != null
+                && resolvedSource == source) {
+            return resolvedLocation;
+        }
+
+        return source == AUTHOR ? getAuthorLocation() : getOrigin();
     }
 
     String getCountry(int source) {

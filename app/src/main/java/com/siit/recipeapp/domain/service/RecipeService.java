@@ -18,6 +18,8 @@ import com.siit.recipeapp.data.repository.firebase.FirebaseFavoriteRepository;
 import com.siit.recipeapp.data.repository.firebase.FirebaseRecipeCatalogRepository;
 import com.siit.recipeapp.data.repository.supabase.SupabaseRecipePhotos;
 import com.siit.recipeapp.domain.validation.RecipeValidator;
+import com.siit.recipeapp.data.model.location.Location;
+import com.siit.recipeapp.domain.service.LocationGeocodingService.Level;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,6 +28,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Supplier;
 
 public class RecipeService {
 
@@ -35,19 +39,92 @@ public class RecipeService {
     private final SupabaseRecipePhotos photos;
     private final FirebaseFavoriteRepository favorites;
     private final FirebaseRecipeCatalogRepository recipeCatalog;
-
+    private final Supplier<LocationGeocodingService> geocodingFactory;
 
     // Constructor
 
-    public RecipeService(RecipeRepository repository, SupabaseRecipePhotos photos,
-                         FirebaseFavoriteRepository favorites,
-                         FirebaseRecipeCatalogRepository recipeCatalog) {
+    public RecipeService(
+            RecipeRepository repository,
+            SupabaseRecipePhotos photos,
+            FirebaseFavoriteRepository favorites,
+            FirebaseRecipeCatalogRepository recipeCatalog,
+            Supplier<LocationGeocodingService> geocodingFactory) {
+
         this.repository = repository;
         this.photos = photos;
         this.favorites = favorites;
         this.recipeCatalog = recipeCatalog;
+        this.geocodingFactory = geocodingFactory;
     }
 
+
+    // ===== Geokodiranje =====
+
+    private void resolveRecipeLocations(Recipe recipe) throws InterruptedException {
+        Location origin = recipe.getOrigin();
+        Location authorLocation = recipe.getAuthorLocation();
+
+        boolean resolveOrigin = origin != null
+                && !LocationGeocodingService.hasCoordinates(origin);
+
+        boolean resolveAuthor = authorLocation != null
+                && !LocationGeocodingService.hasCoordinates(authorLocation);
+
+        if (!resolveOrigin && !resolveAuthor) {
+            return;
+        }
+
+        LocationGeocodingService geocodingService;
+
+        try {
+            geocodingService = geocodingFactory.get();
+        } catch (RuntimeException error) {
+            Log.w("RecipeService", "Geocoding service unavailable", error);
+            return;
+        }
+
+        if (!geocodingService.isAvailable()) {
+            return;
+        }
+
+        CompletableFuture<Location> originResult =
+                resolveOrigin
+                        ? resolveSafely(
+                        geocodingService,
+                        origin,
+                        Level.PLACE)
+                        : CompletableFuture.completedFuture(origin);
+
+        CompletableFuture<Location> authorResult =
+                resolveAuthor
+                        ? resolveSafely(
+                        geocodingService,
+                        authorLocation,
+                        Level.REGION)
+                        : CompletableFuture.completedFuture(authorLocation);
+
+        try {
+            recipe.setOrigin(originResult.get());
+            recipe.setAuthorLocation(authorResult.get());
+
+        } catch (java.util.concurrent.ExecutionException error) {
+            Log.w("RecipeService", "Could not resolve recipe locations", error);
+        }
+    }
+
+    private CompletableFuture<Location> resolveSafely(LocationGeocodingService service, Location location, Level level) {
+        try {
+            return service.resolve(location, level)
+                    .exceptionally(error -> {
+                        Log.w("RecipeService", "Could not resolve location", error);
+                        return location;
+                    });
+        } catch (RuntimeException error) {
+            Log.w("RecipeService", "Could not start geocoding", error);
+
+            return CompletableFuture.completedFuture(location);
+        }
+    }
 
     // ===== Citanje =====
 
@@ -227,7 +304,7 @@ public class RecipeService {
             if (error != null) {
                 throw new IllegalArgumentException(error);
             }
-
+            resolveRecipeLocations(recipe);
             repository.saveRecipe(recipe);
         } catch (Exception failure) {
             // Ako cuvanje ne uspe, uklanjamo samo novopostavljene fotografije.
