@@ -4,14 +4,17 @@ import android.content.Context;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
 import android.widget.LinearLayout;
-import android.widget.Spinner;
 import android.widget.TextView;
+import android.widget.ImageButton;
+import android.widget.HorizontalScrollView;
+import android.content.res.ColorStateList;
 
 import androidx.core.content.ContextCompat;
 
+import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.tabs.TabLayout;
+import com.siit.recipeapp.ui.common.DropdownAdapter;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputLayout;
@@ -36,6 +39,7 @@ final class RecipeMapControls {
     private final MaterialAutoCompleteTextView locationField;
     private final TextInputLayout locationInput;
     private final LinearLayout groups;
+    private final HorizontalScrollView groupScroll;
 
     RecipeMapControls(
             View root,
@@ -57,51 +61,62 @@ final class RecipeMapControls {
 
         groups = root.findViewById(
                 R.id.layout_map_groups);
+        groupScroll = root.findViewById(
+                R.id.scroll_map_groups
+        );
 
         setupSource();
         setupSearch();
     }
 
     private void setupSource() {
-        Spinner source = root.findViewById(
-                R.id.spinner_map_source);
 
-        ArrayAdapter<CharSequence> adapter =
-                ArrayAdapter.createFromResource(
-                        context,
-                        R.array.map_sources,
-                        android.R.layout.simple_spinner_item
-                );
-
-        adapter.setDropDownViewResource(
-                android.R.layout.simple_spinner_dropdown_item
+        TabLayout tabs = root.findViewById(
+                R.id.tabs_map_source
         );
 
-        source.setAdapter(adapter);
-        source.setSelection(filters.source);
+        String[] sources = context.getResources()
+                .getStringArray(R.array.map_sources);
 
-        source.setOnItemSelectedListener(
-                new AdapterView.OnItemSelectedListener() {
+        for (String label : sources) {
+            tabs.addTab(
+                    tabs.newTab().setText(label)
+            );
+        }
+
+        TabLayout.Tab selected = tabs.getTabAt(filters.source);
+
+        if (selected != null) {
+            selected.select();
+        }
+
+        tabs.addOnTabSelectedListener(
+                new TabLayout.OnTabSelectedListener() {
+
                     @Override
-                    public void onItemSelected(
-                            AdapterView<?> parent,
-                            View view,
-                            int position,
-                            long id) {
+                    public void onTabSelected(TabLayout.Tab tab) {
+
+                        int position = tab.getPosition();
 
                         if (filters.source == position) {
                             return;
                         }
+
                         filters.source = position;
                         filters.clearLocation();
+
                         onChanged.run();
                     }
 
                     @Override
-                    public void onNothingSelected(
-                            AdapterView<?> parent) {
+                    public void onTabUnselected(TabLayout.Tab tab) {
                     }
-                });
+
+                    @Override
+                    public void onTabReselected(TabLayout.Tab tab) {
+                    }
+                }
+        );
     }
 
     private void setupSearch() {
@@ -160,17 +175,20 @@ final class RecipeMapControls {
     }
 
     void refresh() {
+        groupScroll.scrollTo(0, 0);
         List<String> suggestions = new ArrayList<>();
 
         for (RecipeMapPlace place : mapService.places(filters.source)) {
             suggestions.add(place.label());
         }
 
-        locationField.setAdapter(new ArrayAdapter<>(
-                context,
-                android.R.layout.simple_dropdown_item_1line,
-                suggestions
-        ));
+        locationField.setAdapter(
+                new DropdownAdapter<>(
+                        context,
+                        suggestions,
+                        true
+                )
+        );
 
         String selected = new RecipeMapPlace(
                 filters.country,
@@ -193,20 +211,42 @@ final class RecipeMapControls {
         }
 
         text(R.id.tv_map_path).setText(
-                String.join(" › ", path));
+                String.join(" › ", path)
+        );
 
         int active = filters.count();
 
-        MaterialButton filterButton = root.findViewById(
-                R.id.btn_map_filters);
+        MaterialToolbar toolbar = root.findViewById(
+                R.id.toolbar_recipe_map
+        );
 
-        filterButton.setText(active == 0
-                ? context.getString(R.string.map_filters)
-                : context.getString(
-                R.string.map_filters_count, active));
+        toolbar.setSubtitle(
+                active == 0
+                        ? context.getString(R.string.map_subtitle)
+                        : context.getString(
+                        R.string.map_active_filters,
+                        active
+                )
+        );
 
-        root.findViewById(R.id.btn_map_clear)
-                .setEnabled(active > 0);
+        ImageButton filterButton = root.findViewById(
+                R.id.btn_map_filters
+        );
+
+        filterButton.setColorFilter(
+                color(active == 0
+                        ? R.color.app_text
+                        : R.color.app_primary)
+        );
+
+        filterButton.setContentDescription(
+                active == 0
+                        ? context.getString(R.string.map_filters)
+                        : context.getString(
+                        R.string.map_filters_count,
+                        active
+                )
+        );
 
         root.findViewById(R.id.btn_map_up)
                 .setVisibility(canGoUp()
@@ -214,7 +254,46 @@ final class RecipeMapControls {
                         : View.GONE);
     }
 
+    private void showMapStatus(int resource) {
+
+        View statusCard = root.findViewById(
+                R.id.card_map_status
+        );
+
+        View progress = root.findViewById(
+                R.id.progress_map
+        );
+
+        View icon = root.findViewById(
+                R.id.iv_map_status
+        );
+
+        boolean loading = resource == R.string.map_loading
+                || resource == R.string.map_loading_ratings;
+
+        progress.setVisibility(loading
+                ? View.VISIBLE
+                : View.GONE);
+
+        if (resource == 0) {
+            statusCard.setVisibility(View.GONE);
+            return;
+        }
+
+        icon.setVisibility(loading
+                ? View.GONE
+                : View.VISIBLE);
+
+        text(R.id.tv_map_empty).setText(resource);
+
+        statusCard.setVisibility(View.VISIBLE);
+    }
+
     void showLocating() {
+
+        root.findViewById(R.id.progress_map)
+                .setVisibility(View.VISIBLE);
+
         TextView hint = text(R.id.tv_map_hint);
 
         hint.setVisibility(View.VISIBLE);
@@ -222,18 +301,20 @@ final class RecipeMapControls {
     }
 
     void showMessage(int resource) {
+
         groups.removeAllViews();
 
+        groupScroll.setVisibility(View.GONE);
+
         text(R.id.tv_map_count).setText("");
-        text(R.id.tv_map_hint).setVisibility(View.GONE);
 
-        TextView message = text(R.id.tv_map_empty);
-
-        message.setText(resource);
-        message.setVisibility(View.VISIBLE);
+        text(R.id.tv_map_hint)
+                .setVisibility(View.GONE);
 
         text(R.id.tv_map_recipes_heading)
                 .setVisibility(View.GONE);
+
+        showMapStatus(resource);
     }
 
     void showResults(
@@ -243,18 +324,15 @@ final class RecipeMapControls {
             RecipeMapCluster.Level level) {
 
         groups.removeAllViews();
+        groupScroll.setVisibility(View.GONE);
 
         text(R.id.tv_map_count).setText(
                 recipeCount(entries.size())
         );
 
-        TextView empty = text(R.id.tv_map_empty);
-
-        empty.setText(R.string.map_empty);
-
-        empty.setVisibility(entries.isEmpty()
-                ? View.VISIBLE
-                : View.GONE);
+        showMapStatus(entries.isEmpty()
+                ? R.string.map_empty
+                : 0);
 
         text(R.id.tv_map_recipes_heading)
                 .setVisibility(showCards
@@ -301,6 +379,10 @@ final class RecipeMapControls {
             );
         }
 
+        groupScroll.setVisibility(
+                hasGroups ? View.VISIBLE : View.GONE
+        );
+
         if (coordinates == 0) {
             hint.setText(R.string.map_no_coordinates);
         } else if (level == RecipeMapCluster.Level.RECIPE && !showCards) {
@@ -330,36 +412,64 @@ final class RecipeMapControls {
     }
 
     private void addGroup(String label, Runnable action) {
+
         MaterialButton button = new MaterialButton(context);
 
         button.setText(label);
         button.setAllCaps(false);
+        button.setTextSize(13);
+        button.setMinWidth(0);
+        button.setMinHeight(dp(48));
+
         button.setTextColor(color(R.color.app_text));
+
         button.setBackgroundTintList(
-                android.content.res.ColorStateList.valueOf(
-                        color(R.color.app_surface)));
+                ColorStateList.valueOf(
+                        color(R.color.app_surface)
+                )
+        );
 
         button.setStrokeColor(
-                android.content.res.ColorStateList.valueOf(
-                        color(R.color.app_outline)));
+                ColorStateList.valueOf(
+                        color(R.color.app_outline)
+                )
+        );
 
         button.setStrokeWidth(dp(1));
         button.setCornerRadius(dp(24));
-        button.setMinHeight(dp(48));
+        button.setElevation(0f);
 
         button.setIconResource(R.drawable.ic_recipe_map);
 
+        button.setIconSize(dp(18));
+        button.setIconPadding(dp(6));
+
         button.setIconTint(
-                android.content.res.ColorStateList.valueOf(
-                        color(R.color.app_primary)));
+                ColorStateList.valueOf(
+                        color(R.color.app_primary)
+                )
+        );
+
+        button.setPaddingRelative(
+                dp(14),
+                dp(4),
+                dp(14),
+                dp(4)
+        );
 
         button.setOnClickListener(v -> action.run());
 
-        groups.addView(
-                button,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-        );
+        LinearLayout.LayoutParams params =
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                );
+
+        if (groups.getChildCount() > 0) {
+            params.setMarginStart(dp(8));
+        }
+
+        groups.addView(button, params);
     }
 
     boolean canGoUp() {

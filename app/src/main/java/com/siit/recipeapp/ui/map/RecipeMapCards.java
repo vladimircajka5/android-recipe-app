@@ -59,40 +59,51 @@ final class RecipeMapCards {
     }
 
     private void addRecipe(RecipeMapEntry entry) {
+
         View card = LayoutInflater.from(context).inflate(
-                R.layout.item_map_recipe,
+                R.layout.item_recipe_discovery,
                 container,
                 false
         );
 
         TextView title = card.findViewById(
-                R.id.tv_map_recipe_title);
-
-        TextView author = card.findViewById(
-                R.id.tv_map_recipe_author);
+                R.id.search_result_title
+        );
 
         TextView meta = card.findViewById(
-                R.id.tv_map_recipe_meta);
+                R.id.search_result_meta
+        );
 
         TextView origin = card.findViewById(
-                R.id.tv_map_recipe_origin);
+                R.id.search_result_summary
+        );
 
         TextView rating = card.findViewById(
-                R.id.tv_map_recipe_rating);
+                R.id.search_result_rating
+        );
+
+        TextView duration = card.findViewById(
+                R.id.tv_home_recipe_time
+        );
+
+        TextView servings = card.findViewById(
+                R.id.tv_home_recipe_servings
+        );
 
         ImageView photo = card.findViewById(
-                R.id.iv_map_recipe);
+                R.id.search_result_photo
+        );
+
+        card.findViewById(R.id.search_result_allergens)
+                .setVisibility(View.GONE);
+
+        card.findViewById(R.id.search_result_availability)
+                .setVisibility(View.GONE);
+
+        card.findViewById(R.id.btn_recipe_card_favorite)
+                .setVisibility(View.GONE);
 
         title.setText(entry.getTitle());
-
-        author.setText(context.getString(
-                R.string.map_recipe_author,
-                entry.getAuthor()
-        ));
-
-        author.setVisibility(entry.getAuthor().isEmpty()
-                ? View.GONE
-                : View.VISIBLE);
 
         List<String> details = new ArrayList<>();
 
@@ -104,27 +115,51 @@ final class RecipeMapCards {
             details.add(entry.getMealType());
         }
 
-        details.add(context.getString(
-                R.string.search_result_duration,
-                entry.getPreparationMinutes()
-        ));
+        List<String> lines = new ArrayList<>();
 
-        meta.setText(String.join(" · ", details));
+        if (!entry.getAuthor().isEmpty()) {
+            lines.add(context.getString(
+                    R.string.map_recipe_author,
+                    entry.getAuthor()
+            ));
+        }
+
+        if (!details.isEmpty()) {
+            lines.add(String.join(" · ", details));
+        }
+
+        meta.setText(String.join("\n", lines));
+
+        meta.setVisibility(lines.isEmpty()
+                ? View.GONE
+                : View.VISIBLE);
 
         origin.setText(context.getString(
                 R.string.map_recipe_origin,
                 locationName(context, entry.getOrigin())
         ));
 
+        origin.setVisibility(View.VISIBLE);
+
+        duration.setText(context.getString(
+                R.string.search_result_duration,
+                entry.getPreparationMinutes()
+        ));
+
+        int servingCount = entry.getRecipe().getServings();
+
+        servings.setText(
+                context.getResources().getQuantityString(
+                        R.plurals.search_detail_servings,
+                        servingCount,
+                        servingCount
+                )
+        );
+
         bindPhoto(photo, entry);
         bindRating(rating, entry);
 
         card.setOnClickListener(v -> onClick.accept(entry));
-
-        LinearLayout.LayoutParams params =
-                (LinearLayout.LayoutParams) card.getLayoutParams();
-
-        params.bottomMargin = dp(12);
 
         container.addView(card);
     }

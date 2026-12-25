@@ -64,4 +64,6 @@
     <string name="map_locating">Finding recipe locations…</string>
     <string name="map_choose_result">Select a location or recipe</string>
     <string name="map_no_recipes_in_view">No recipes in this area. Move the map or zoom out to explore more.</string>
+    <string name="map_subtitle">Explore recipes worldwide</string>
+    <string name="map_active_filters">Active filters (%1$d)</string>
 </resources>
