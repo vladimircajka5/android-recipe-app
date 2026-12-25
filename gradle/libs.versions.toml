@@ -15,6 +15,7 @@ room = "2.6.1"
 googleServicesPlugin = "4.4.2"
 googleServices = "4.4.2"
 glide = "4.16.0"
+osmdroid = "6.1.20"
 
 [libraries]
 drawerlayout = { module = "androidx.drawerlayout:drawerlayout", version.ref = "drawerlayout" }
@@ -38,6 +39,7 @@ firebase-storage = { module = "com.google.firebase:firebase-storage" }
 room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
 glide = { module = "com.github.bumptech.glide:glide", version.ref = "glide" }
+osmdroid-android = { module = "org.osmdroid:osmdroid-android", version.ref = "osmdroid" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
