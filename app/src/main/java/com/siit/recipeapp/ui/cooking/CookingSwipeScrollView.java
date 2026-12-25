@@ -5,12 +5,13 @@ import android.util.AttributeSet;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
-import android.widget.ScrollView;
+import android.view.ViewGroup;
+import androidx.core.widget.NestedScrollView;
 
 import com.siit.recipeapp.R;
 
-// Razdvaja horizontalnu navigaciju od vertikalnog skrolovanja i galerije.
-public class CookingSwipeScrollView extends ScrollView {
+// Razdvaja horizontalnu navigaciju od vertikalnog skrolovanja.
+public class CookingSwipeScrollView extends NestedScrollView {
 
     private final int touchSlop;
     private final float swipeDistance;
@@ -33,6 +34,47 @@ public class CookingSwipeScrollView extends ScrollView {
     }
 
 
+    // ===== Dimenzije =====
+
+    @Override
+    protected void onMeasure(int widthSpec, int heightSpec) {
+        View card = findViewById(R.id.card_cooking_step);
+        View content = findViewById(R.id.ll_cooking_content);
+
+        if (card == null || content == null || content.getVisibility() != VISIBLE
+                || MeasureSpec.getMode(heightSpec) == MeasureSpec.UNSPECIFIED) {
+            super.onMeasure(widthSpec, heightSpec);
+            return;
+        }
+
+        // Prvo izmeri prirodnu visinu svih kartica.
+        setCardHeight(card, content, ViewGroup.LayoutParams.WRAP_CONTENT);
+        super.onMeasure(widthSpec, heightSpec);
+
+        View container = getChildAt(0);
+        int otherHeight = content.getMeasuredHeight() - card.getMeasuredHeight()
+                + container.getPaddingTop() + container.getPaddingBottom()
+                + getPaddingTop() + getPaddingBottom();
+        int available = MeasureSpec.getSize(heightSpec) - otherHeight;
+        // Na malim ekranima spoljasnji scroll ostaje rezervna opcija.
+        int minimum = Math.round(132 * getResources().getDisplayMetrics().density);
+        int limit = Math.max(minimum, available);
+
+        if (card.getMeasuredHeight() > limit) {
+            setCardHeight(card, content, limit);
+            super.onMeasure(widthSpec, heightSpec);
+        }
+    }
+
+    private void setCardHeight(View card, View content, int height) {
+        if (card.getLayoutParams().height == height) return;
+        card.getLayoutParams().height = height;
+        card.forceLayout();
+        content.forceLayout();
+        getChildAt(0).forceLayout();
+    }
+
+
     // ===== Pokreti =====
 
     @Override
@@ -41,7 +83,7 @@ public class CookingSwipeScrollView extends ScrollView {
             case MotionEvent.ACTION_DOWN:
                 startX = event.getX();
                 startY = event.getY();
-                tracking = !startsInScrollableGallery(event);
+                tracking = true;
                 verticalGesture = false;
                 break;
             case MotionEvent.ACTION_POINTER_DOWN:
@@ -80,17 +122,4 @@ public class CookingSwipeScrollView extends ScrollView {
         return dx >= swipeDistance && dx > dy * 1.5f;
     }
 
-    // Ako galerija ima vise fotografija, njen horizontalni pokret ima prednost.
-    private boolean startsInScrollableGallery(MotionEvent event) {
-        View gallery = findViewById(R.id.scroll_cooking_photos);
-        if (gallery == null || !gallery.isShown()) return false;
-        if (!gallery.canScrollHorizontally(-1) && !gallery.canScrollHorizontally(1)) return false;
-
-        int[] location = new int[2];
-        gallery.getLocationOnScreen(location);
-        float x = event.getRawX();
-        float y = event.getRawY();
-        return x >= location[0] && x < location[0] + gallery.getWidth()
-                && y >= location[1] && y < location[1] + gallery.getHeight();
-    }
 }

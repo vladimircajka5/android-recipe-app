@@ -38,6 +38,8 @@ import com.siit.recipeapp.data.remote.UserDataSession;
 import com.siit.recipeapp.data.repository.AppRepositories;
 import com.siit.recipeapp.ui.animation.FavoriteMotion;
 import com.siit.recipeapp.ui.cooking.CookingFragment;
+import com.siit.recipeapp.ui.cooking.CookingIntroFragment;
+import com.siit.recipeapp.ui.cooking.CookingSessionStore;
 import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData;
 import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData.Amount;
 import com.siit.recipeapp.ui.report.ReportFormFragment;
@@ -562,19 +564,41 @@ public class RecipeDetailFragment extends Fragment {
     // ===== Rezim kuvanja =====
 
     private void bindCooking(View root, Recipe recipe) {
-        View button = root.findViewById(R.id.btn_recipe_detail_cook);
+
+        TextView button = root.findViewById(R.id.btn_recipe_detail_cook);
+
         boolean available = recipe != null && recipe.getSteps() != null
                 && !recipe.getSteps().isEmpty();
+
         button.setVisibility(available ? View.VISIBLE : View.GONE);
         button.setOnClickListener(null);
+
         if (!available) return;
 
+        CookingSessionStore session =
+                new CookingSessionStore(requireContext(), recipe.getId());
+
+        button.setText(session.exists()
+                ? R.string.recipe_detail_continue_cooking
+                : R.string.recipe_detail_cook);
+
         button.setOnClickListener(v -> {
-            boolean saved = getArguments() != null && getArguments().containsKey(ARG_SAVED_ID);
+
+            boolean saved = getArguments() != null
+                    && getArguments().containsKey(ARG_SAVED_ID);
+
+            Fragment fragment;
+
+            if (session.exists()) {
+                fragment = CookingFragment.newInstance(recipe.getId(), saved);
+            } else {
+                fragment = CookingIntroFragment.newInstance(
+                        recipe.getId(), saved, displayedServings(recipe));
+            }
+
             getParentFragmentManager().beginTransaction()
                     .setReorderingAllowed(true)
-                    .replace(R.id.fragment_container, CookingFragment.newInstance(
-                            recipe.getId(), saved, displayedServings(recipe)))
+                    .replace(R.id.fragment_container, fragment)
                     .addToBackStack(null)
                     .commit();
         });

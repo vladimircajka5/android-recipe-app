@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cooking_minimize">Minimize Cooking</string>
+    <string name="cooking_stop">Stop Cooking</string>
+    <string name="cooking_stop_title">Stop Cooking?</string>
+    <string name="cooking_stop_message">All timers for this cooking session will be cancelled and its progress discarded.</string>
+    <string name="cooking_finish_short">Finish</string>
+    <string name="cooking_previous_photo">Previous photo</string>
+    <string name="cooking_next_photo">Next photo</string>
+    <string name="recipe_detail_continue_cooking">Continue Cooking</string>
+    <string name="cooking_stopped">Cooking stopped</string>
+    <string name="cooking_finished">Cooking finished</string>
+</resources>

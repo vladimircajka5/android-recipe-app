@@ -10,14 +10,10 @@ import android.hardware.SensorManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.text.SpannableStringBuilder;
-import android.text.Spanned;
-import android.text.style.ForegroundColorSpan;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ImageView;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
+import androidx.core.widget.NestedScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -32,18 +28,14 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.bumptech.glide.Glide;
-import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.siit.recipeapp.R;
-import com.siit.recipeapp.data.model.ingredient.IngredientKind;
 import com.siit.recipeapp.data.model.media.MediaAsset;
 import com.siit.recipeapp.data.model.recipe.Recipe;
-import com.siit.recipeapp.data.model.recipe.RecipeIngredient;
 import com.siit.recipeapp.data.model.recipe.RecipeStep;
 import com.siit.recipeapp.ui.recipe.RecipeDetailViewModel;
 import com.siit.recipeapp.domain.service.CookingTimerService;
 
-import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -53,18 +45,14 @@ public class CookingFragment extends Fragment implements SensorEventListener {
 
     private static final String ARG_RECIPE_ID = "recipe_id";
     private static final String ARG_SAVED = "saved_recipe";
-    private static final String ARG_SERVINGS = "servings";
-    private static final String STATE_PAGE = "cooking_page";
-    private static final String STATE_TIMERS = "cooking_timers";
     private static final float MIN_LIGHT_BASELINE = 10f;
     private static final float LIGHT_NEAR_RATIO = 0.25f;
     private static final float LIGHT_FAR_RATIO = 0.60f;
     private static final long MIN_LIGHT_GESTURE_NS = 200_000_000L;
     private static final long LONG_PROXIMITY_NS = 3_000_000_000L;
 
-    // Nula je lista namirnica, od jedan pocinju koraci
-    private int page;
-    private int servings;
+    // Koraci pocinju od jedan
+    private int page = 1;
     private Recipe recipe;
     private final List<RecipeStep> steps = new ArrayList<>();
 
@@ -80,6 +68,10 @@ public class CookingFragment extends Fragment implements SensorEventListener {
     private AlertDialog exitDialog;
     private boolean finishConfirmation;
     private boolean closing;
+    private CookingSessionStore sessionStore;
+    private RecipeDetailViewModel model;
+    private final List<String> photoUrls = new ArrayList<>();
+    private int photoIndex;
 
     // Tajmeri koraka; negativan rok oznacava rucno otkazan tajmer.
     private CookingTimerService timerService;
@@ -103,12 +95,11 @@ public class CookingFragment extends Fragment implements SensorEventListener {
         super(R.layout.fragment_cooking);
     }
 
-    public static CookingFragment newInstance(String recipeId, boolean saved, int servings) {
+    public static CookingFragment newInstance(String recipeId, boolean saved) {
         CookingFragment fragment = new CookingFragment();
         Bundle arguments = new Bundle();
         arguments.putString(ARG_RECIPE_ID, recipeId);
         arguments.putBoolean(ARG_SAVED, saved);
-        arguments.putInt(ARG_SERVINGS, servings);
         fragment.setArguments(arguments);
         return fragment;
     }
@@ -119,42 +110,39 @@ public class CookingFragment extends Fragment implements SensorEventListener {
     @Override
     public void onViewCreated(@NonNull View root, @Nullable Bundle state) {
         super.onViewCreated(root, state);
-        if (state != null) {
-            page = state.getInt(STATE_PAGE, 0);
-            Bundle restored = state.getBundle(STATE_TIMERS);
-            if (restored != null) timers = restored;
-        }
+        Bundle arguments = requireArguments();
+        String recipeId = arguments.getString(ARG_RECIPE_ID);
+        boolean saved = arguments.getBoolean(ARG_SAVED);
+        sessionStore = new CookingSessionStore(requireContext(), recipeId);
+        Bundle session = sessionStore.load();
+        page = session.getInt("page", 1);
+        timers = session.getBundle("timers");
         timerService = new CookingTimerService(requireContext());
         root.findViewById(R.id.btn_cooking_timer_start).setOnClickListener(v -> startCurrentTimer());
         root.findViewById(R.id.btn_cooking_timer_cancel).setOnClickListener(v -> cancelCurrentTimer());
 
-        Bundle arguments = requireArguments();
-        servings = arguments.getInt(ARG_SERVINGS);
-        String recipeId = arguments.getString(ARG_RECIPE_ID);
-        boolean saved = arguments.getBoolean(ARG_SAVED);
-
         CookingSwipeScrollView scroll = root.findViewById(R.id.scroll_cooking_content);
         scroll.setSwipeActions(this::nextPage, this::previousPage);
 
-        MaterialToolbar toolbar = root.findViewById(R.id.cooking_toolbar);
-        toolbar.setNavigationOnClickListener(v -> confirmExit());
+        root.findViewById(R.id.btn_cooking_minimize).setOnClickListener(v -> minimizeCooking());
+        root.findViewById(R.id.btn_cooking_stop).setOnClickListener(v -> confirmExit());
+        root.findViewById(R.id.btn_cooking_finish).setOnClickListener(v -> confirmFinish());
+        root.findViewById(R.id.btn_cooking_photo_previous).setOnClickListener(v -> changePhoto(-1));
+        root.findViewById(R.id.btn_cooking_photo_next).setOnClickListener(v -> changePhoto(1));
         requireActivity().getOnBackPressedDispatcher().addCallback(getViewLifecycleOwner(),
                 new OnBackPressedCallback(true) {
                     @Override
                     public void handleOnBackPressed() {
-                        confirmExit();
+                        minimizeCooking();
                     }
                 });
 
         root.findViewById(R.id.btn_cooking_previous).setOnClickListener(v -> previousPage());
-        root.findViewById(R.id.btn_cooking_next).setOnClickListener(v -> {
-            if (recipe == null) return;
-            if (page == steps.size()) confirmFinish();
-            else nextPage();
-        });
+        root.findViewById(R.id.btn_cooking_next).setOnClickListener(v -> nextPage());
 
-        RecipeDetailViewModel model = new ViewModelProvider(this).get(RecipeDetailViewModel.class);
+        model = new ViewModelProvider(this).get(RecipeDetailViewModel.class);
         model.state().observe(getViewLifecycleOwner(), detail -> {
+            if (closing) return;
             if (detail.notice != 0 || detail.recipe == null) {
                 recipe = null;
                 steps.clear();
@@ -174,8 +162,8 @@ public class CookingFragment extends Fragment implements SensorEventListener {
                 showNotice(root, R.string.cooking_no_steps);
                 return;
             }
-            model.recordCookingStart(recipe);
-            page = Math.max(0, Math.min(page, steps.size()));
+            page = Math.max(1, Math.min(page, steps.size()));
+            saveSession();
             renderPage();
         });
         model.load(saved ? recipeId : null, saved ? null : recipeId, null);
@@ -223,13 +211,6 @@ public class CookingFragment extends Fragment implements SensorEventListener {
     }
 
     @Override
-    public void onSaveInstanceState(@NonNull Bundle state) {
-        super.onSaveInstanceState(state);
-        state.putInt(STATE_PAGE, page);
-        state.putBundle(STATE_TIMERS, timers);
-    }
-
-    @Override
     public void onDestroyView() {
         timerHandler.removeCallbacks(timerTick);
         if (exitDialog != null) {
@@ -265,9 +246,10 @@ public class CookingFragment extends Fragment implements SensorEventListener {
     }
 
     private void previousPage() {
-        if (!canNavigate() || page == 0) return;
+        if (!canNavigate() || page <= 1) return;
         proximityStart = -1;
         page--;
+        saveSession();
         renderPage();
         scrollToTop();
     }
@@ -276,41 +258,44 @@ public class CookingFragment extends Fragment implements SensorEventListener {
         if (!canNavigate() || page >= steps.size()) return;
         proximityStart = -1;
         page++;
+        saveSession();
         renderPage();
         scrollToTop();
     }
 
     private void scrollToTop() {
-        ScrollView scroll = requireView().findViewById(R.id.scroll_cooking_content);
+        CookingSwipeScrollView scroll = requireView().findViewById(R.id.scroll_cooking_content);
         scroll.scrollTo(0, 0);
+        NestedScrollView stepScroll = requireView().findViewById(R.id.scroll_cooking_step);
+        stepScroll.scrollTo(0, 0);
     }
 
     private void confirmExit() {
         if (exitDialog != null && exitDialog.isShowing()) return;
         proximityStart = -1;
         if (recipe == null) {
-            closeCooking();
+            closeCooking(R.string.cooking_stopped);
             return;
         }
         exitDialog = new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.cooking_exit_title)
-                .setMessage(hasActiveTimers() ? R.string.cooking_timer_exit_message : R.string.cooking_exit_message)
+                .setTitle(R.string.cooking_stop_title)
+                .setMessage(R.string.cooking_stop_message)
                 .setNegativeButton(R.string.cooking_exit_cancel, null)
-                .setPositiveButton(R.string.cooking_exit_confirm, (dialog, which) -> closeCooking())
+                .setPositiveButton(R.string.cooking_stop, (dialog, which) -> closeCooking(R.string.cooking_stopped))
                 .create();
         exitDialog.setOnDismissListener(dialog -> exitDialog = null);
         exitDialog.show();
     }
 
     private void confirmFinish() {
-        if (!canNavigate() || page != steps.size()) return;
+        if (!canNavigate()) return;
         proximityStart = -1;
         finishConfirmation = true;
         exitDialog = new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.cooking_timer_finish_title)
                 .setMessage(R.string.cooking_timer_finish_message)
                 .setNegativeButton(R.string.cooking_timer_finish_cancel, null)
-                .setPositiveButton(R.string.cooking_timer_finish_confirm, (dialog, which) -> closeCooking())
+                .setPositiveButton(R.string.cooking_timer_finish_confirm, (dialog, which) -> finishCooking())
                 .create();
         exitDialog.setOnDismissListener(dialog -> {
             finishConfirmation = false;
@@ -320,11 +305,41 @@ public class CookingFragment extends Fragment implements SensorEventListener {
         exitDialog.show();
     }
 
-    private void closeCooking() {
-        if (closing) return;
+    private void saveSession() {
+        sessionStore.save(page, timers);
+    }
+
+    // Privremeni izlaz; AlarmManager i dalje izvrsava zakazane tajmere.
+    private void minimizeCooking() {
+        if (closing || getParentFragmentManager().isStateSaved()) return;
         closing = true;
         proximityStart = -1;
+        getParentFragmentManager().popBackStack();
+    }
+
+    // Upis u postojecu istoriju tek kada korisnik potvrdi zavrsetak.
+    // Upis u istoriju nakon zavrsetka kuvanja
+    private void finishCooking() {
+
+        if (closing || recipe == null || getParentFragmentManager().isStateSaved()) return;
+
+        model.recordCookingStart(recipe);
+
+        closeCooking(R.string.cooking_finished);
+    }
+
+    private void closeCooking(int message) {
+
+        if (closing || getParentFragmentManager().isStateSaved()) return;
+
+        closing = true;
+        proximityStart = -1;
+
         cancelAllTimers();
+        sessionStore.remove();
+
+        Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
+
         getParentFragmentManager().popBackStack();
     }
 
@@ -460,6 +475,7 @@ public class CookingFragment extends Fragment implements SensorEventListener {
             timer.putInt("page", page);
             timer.putLong("deadline", deadline);
             timers.putBundle(key, timer);
+            saveSession();
             renderTimers();
             Toast.makeText(requireContext(), getString(R.string.cooking_timer_started, page),
                     Toast.LENGTH_SHORT).show();
@@ -488,6 +504,7 @@ public class CookingFragment extends Fragment implements SensorEventListener {
         if (timer == null || timerService.remainingMillis(timer.getLong("deadline")) == 0) return;
         timerService.cancel(timer.getString("id"));
         timer.putLong("deadline", -1L);
+        saveSession();
         renderTimers();
     }
 
@@ -531,14 +548,6 @@ public class CookingFragment extends Fragment implements SensorEventListener {
         text(root, R.id.tv_cooking_active_timers).setText(active);
     }
 
-    private boolean hasActiveTimers() {
-        for (String key : timers.keySet()) {
-            Bundle timer = timers.getBundle(key);
-            if (timer != null && timerService.remainingMillis(timer.getLong("deadline")) > 0) return true;
-        }
-        return false;
-    }
-
     private String formatTimer(long millis) {
         long seconds = (millis + 999L) / 1000L;
         return String.format(Locale.ROOT, "%02d:%02d", seconds / 60, seconds % 60);
@@ -553,6 +562,7 @@ public class CookingFragment extends Fragment implements SensorEventListener {
         root.findViewById(R.id.tv_cooking_notice).setVisibility(View.VISIBLE);
         root.findViewById(R.id.ll_cooking_content).setVisibility(View.GONE);
         root.findViewById(R.id.ll_cooking_navigation).setVisibility(View.GONE);
+        root.findViewById(R.id.btn_cooking_finish).setEnabled(false);
         renderTimers();
     }
 
@@ -563,62 +573,12 @@ public class CookingFragment extends Fragment implements SensorEventListener {
         root.findViewById(R.id.ll_cooking_navigation).setVisibility(View.VISIBLE);
         text(root, R.id.tv_cooking_recipe_name).setText(recipe.getTitle());
 
-        boolean ingredients = page == 0;
-        root.findViewById(R.id.ll_cooking_ingredients).setVisibility(
-                ingredients ? View.VISIBLE : View.GONE);
-        root.findViewById(R.id.ll_cooking_step).setVisibility(
-                ingredients ? View.GONE : View.VISIBLE);
+        bindStep(root, steps.get(page - 1));
 
-        if (ingredients) {
-            clearPhotos(root);
-            bindIngredients(root);
-        } else {
-            bindStep(root, steps.get(page - 1));
-        }
-
-        root.findViewById(R.id.btn_cooking_previous).setEnabled(page > 0);
-        Button next = root.findViewById(R.id.btn_cooking_next);
-        next.setText(ingredients ? R.string.cooking_start_steps
-                : page == steps.size() ? R.string.cooking_finish : R.string.cooking_next);
+        root.findViewById(R.id.btn_cooking_finish).setEnabled(true);
+        root.findViewById(R.id.btn_cooking_previous).setVisibility(page > 1 ? View.VISIBLE : View.INVISIBLE);
+        root.findViewById(R.id.btn_cooking_next).setVisibility(page < steps.size() ? View.VISIBLE : View.INVISIBLE);
         renderTimers();
-    }
-
-    private void bindIngredients(View root) {
-        int original = recipe.getServings();
-        int selected = servings > 0 ? servings : original;
-        double factor = original > 0 && selected > 0 ? (double) selected / original : 1.0;
-        text(root, R.id.tv_cooking_servings).setText(getResources().getQuantityString(
-                R.plurals.search_detail_servings, selected, selected));
-
-        NumberFormat format = NumberFormat.getNumberInstance();
-        format.setMaximumFractionDigits(6);
-        SpannableStringBuilder rows = new SpannableStringBuilder();
-        if (recipe.getIngredients() != null) {
-            for (RecipeIngredient ingredient : recipe.getIngredients()) {
-                if (ingredient == null || ingredient.getIngredient() == null) continue;
-                if (rows.length() > 0) rows.append('\n');
-                int start = rows.length();
-                String name = ingredient.getIngredient().getName();
-                if (ingredient.getQuantity() == null) {
-                    rows.append(name);
-                } else if (ingredient.getUnit() == null) {
-                    rows.append(name).append(" (")
-                            .append(format.format(ingredient.getQuantity() * factor)).append(")");
-                } else {
-                    rows.append(getString(R.string.recipe_detail_saved_ingredient, name,
-                            format.format(ingredient.getQuantity() * factor),
-                            ingredient.getUnit().getAbbreviation()));
-                }
-                if (ingredient.getIngredient().getKind() == IngredientKind.BRANDED
-                        && rows.length() > start) {
-                    rows.setSpan(new ForegroundColorSpan(requireContext().getColor(R.color.app_primary)),
-                            start, rows.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                }
-            }
-        }
-        TextView ingredients = text(root, R.id.tv_cooking_ingredients);
-        if (rows.length() == 0) ingredients.setText(R.string.cooking_no_ingredients);
-        else ingredients.setText(rows);
     }
 
     private void bindStep(View root, RecipeStep step) {
@@ -633,7 +593,7 @@ public class CookingFragment extends Fragment implements SensorEventListener {
         } else {
             String name = step.getPreparationType().name().replace('_', ' ').toLowerCase(Locale.ROOT);
             name = name.substring(0, 1).toUpperCase(Locale.ROOT) + name.substring(1);
-            type.setText(getString(R.string.recipe_detail_step_type, name));
+            type.setText(name);
             type.setVisibility(View.VISIBLE);
         }
 
@@ -641,46 +601,51 @@ public class CookingFragment extends Fragment implements SensorEventListener {
         if (step.getDurationMinutes() == null) {
             duration.setVisibility(View.GONE);
         } else {
-            duration.setText(getString(R.string.recipe_detail_step_duration, step.getDurationMinutes()));
+            duration.setText(getString(R.string.search_result_duration, step.getDurationMinutes()));
             duration.setVisibility(View.VISIBLE);
         }
+        root.findViewById(R.id.card_cooking_metadata).setVisibility(
+                step.getPreparationType() == null && step.getDurationMinutes() == null ? View.GONE : View.VISIBLE);
         bindPhotos(root, step);
     }
 
     private void bindPhotos(View root, RecipeStep step) {
         clearPhotos(root);
-        LinearLayout photos = root.findViewById(R.id.ll_cooking_photos);
         if (step.getPhotos() != null) {
             for (MediaAsset photo : step.getPhotos()) {
                 if (photo == null || photo.getUri() == null || photo.getUri().isBlank()) continue;
-                ImageView image = new ImageView(requireContext());
-                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(240), dp(200));
-                params.setMarginEnd(dp(8));
-                image.setLayoutParams(params);
-                image.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                image.setContentDescription(getString(R.string.cooking_photo_description));
-                photos.addView(image);
-                Glide.with(this).load(photo.getUri()).into(image);
+                photoUrls.add(photo.getUri());
             }
         }
-        root.findViewById(R.id.scroll_cooking_photos).setVisibility(
-                photos.getChildCount() == 0 ? View.GONE : View.VISIBLE);
+        boolean hasPhotos = !photoUrls.isEmpty();
+        root.findViewById(R.id.scroll_cooking_photos).setVisibility(hasPhotos ? View.VISIBLE : View.GONE);
+        root.findViewById(R.id.cooking_step_divider).setVisibility(hasPhotos ? View.GONE : View.VISIBLE);
+        int arrows = photoUrls.size() > 1 ? View.VISIBLE : View.GONE;
+        root.findViewById(R.id.btn_cooking_photo_previous).setVisibility(arrows);
+        root.findViewById(R.id.btn_cooking_photo_next).setVisibility(arrows);
+        if (hasPhotos) showPhoto(root);
+    }
+
+    private void changePhoto(int direction) {
+        if (photoUrls.size() < 2 || getView() == null) return;
+        photoIndex = (photoIndex + direction + photoUrls.size()) % photoUrls.size();
+        showPhoto(requireView());
+    }
+
+    private void showPhoto(View root) {
+        ImageView image = root.findViewById(R.id.iv_cooking_step_photo);
+        Glide.with(this).load(photoUrls.get(photoIndex)).into(image);
     }
 
     private void clearPhotos(View root) {
-        LinearLayout photos = root.findViewById(R.id.ll_cooking_photos);
-        for (int i = 0; i < photos.getChildCount(); i++) {
-            Glide.with(this).clear(photos.getChildAt(i));
-        }
-        photos.removeAllViews();
-        root.findViewById(R.id.scroll_cooking_photos).scrollTo(0, 0);
+        ImageView image = root.findViewById(R.id.iv_cooking_step_photo);
+        Glide.with(this).clear(image);
+        photoUrls.clear();
+        photoIndex = 0;
     }
 
     private TextView text(View root, int id) {
         return root.findViewById(id);
     }
 
-    private int dp(int value) {
-        return Math.round(value * getResources().getDisplayMetrics().density);
-    }
 }
