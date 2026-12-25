@@ -31,6 +31,7 @@ import com.siit.recipeapp.ui.auth.LoginFragment;
 import com.siit.recipeapp.ui.auth.RegisterFragment;
 import com.siit.recipeapp.ui.auth.ForgotPasswordFragment;
 import com.siit.recipeapp.ui.cooking.CookingFragment;
+import com.siit.recipeapp.ui.cooking.CookingIntroFragment;
 import com.siit.recipeapp.ui.home.HomeFragment;
 import com.siit.recipeapp.ui.map.RecipeMapFragment;
 import com.siit.recipeapp.ui.notifications.NotificationsFragment;
@@ -158,7 +159,9 @@ public class MainActivity extends AppCompatActivity {
                                         || fragment instanceof RegisterFragment
                                         || fragment instanceof ForgotPasswordFragment;
 
-                        boolean showNavigation = !isAuthScreen && !(fragment instanceof CookingFragment);
+                        boolean showNavigation = !isAuthScreen
+                                && !(fragment instanceof CookingFragment)
+                                && !(fragment instanceof CookingIntroFragment);
                         updateNavigationVisibility(showNavigation);
 
                         ViewCompat.requestApplyInsets(findViewById(R.id.main));

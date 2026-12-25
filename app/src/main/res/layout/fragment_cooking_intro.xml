@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:context=".ui.cooking.CookingIntroFragment">
+
+    <include layout="@layout/bg_food_icons" />
+
+    <ScrollView
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:fillViewport="true"
+        app:layout_constraintWidth_max="@dimen/screen_content_max_width"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toTopOf="@id/ll_cooking_intro_navigation"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="@dimen/screen_padding"
+            android:paddingVertical="@dimen/spacing_large">
+
+            <TextView
+                android:id="@+id/tv_cooking_intro_notice"
+                style="@style/AppText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="@string/cooking_loading" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_cooking_intro"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                app:cardBackgroundColor="@color/app_translucent_background"
+                app:cardCornerRadius="20dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/app_outline"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        style="@style/AppTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="@string/cooking_title" />
+
+                    <FrameLayout
+                        android:id="@+id/cooking_intro_gallery"
+                        android:layout_width="match_parent"
+                        android:layout_height="180dp"
+                        android:layout_marginTop="16dp"
+                        android:visibility="gone">
+
+                        <com.google.android.material.imageview.ShapeableImageView
+                            android:id="@+id/iv_cooking_intro_photo"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:scaleType="centerCrop"
+                            android:contentDescription="@string/recipe_detail_photo_description" />
+
+                        <androidx.appcompat.widget.AppCompatImageButton
+                            android:id="@+id/btn_cooking_intro_photo_previous"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:layout_gravity="center_vertical|start"
+                            android:layout_marginStart="8dp"
+                            android:background="@drawable/ic_recipe_favorite_background"
+                            android:backgroundTint="@color/app_surface"
+                            android:padding="12dp"
+                            android:scaleType="fitCenter"
+                            android:contentDescription="@string/cooking_previous"
+                            android:visibility="gone"
+                            app:srcCompat="@drawable/ic_report_back"
+                            app:tint="@color/app_primary" />
+
+                        <androidx.appcompat.widget.AppCompatImageButton
+                            android:id="@+id/btn_cooking_intro_photo_next"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:layout_gravity="center_vertical|end"
+                            android:layout_marginEnd="8dp"
+                            android:background="@drawable/ic_recipe_favorite_background"
+                            android:backgroundTint="@color/app_surface"
+                            android:padding="12dp"
+                            android:scaleType="fitCenter"
+                            android:rotation="180"
+                            android:contentDescription="@string/cooking_next"
+                            android:visibility="gone"
+                            app:srcCompat="@drawable/ic_report_back"
+                            app:tint="@color/app_primary" />
+
+                    </FrameLayout>
+
+                    <TextView
+                        android:id="@+id/tv_cooking_intro_recipe_name"
+                        style="@style/AppSubtitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:gravity="center"
+                        android:textSize="24sp"
+                        tools:text="Homemade Pasta" />
+
+                    <TextView
+                        style="@style/AppSubtitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="24dp"
+                        android:gravity="center_vertical"
+                        android:drawablePadding="8dp"
+                        android:text="@string/recipe_detail_ingredients_title"
+                        app:drawableStartCompat="@drawable/ic_cooking_ingredients"
+                        app:drawableTint="@color/app_primary" />
+
+                    <LinearLayout
+                        android:id="@+id/ll_cooking_ingredient_rows"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="vertical" />
+
+                    <TextView
+                        android:id="@+id/tv_cooking_ingredients_empty"
+                        style="@style/AppTextSecondary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/cooking_no_ingredients"
+                        android:visibility="gone" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginTop="16dp"
+                        android:background="@color/app_outline"
+                        android:alpha="0.6" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            style="@style/AppSubtitle"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center_vertical"
+                            android:drawablePadding="8dp"
+                            android:text="@string/recipe_detail_servings_title"
+                            app:drawableStartCompat="@drawable/ic_nav_profile"
+                            app:drawableTint="@color/app_primary" />
+
+                        <TextView
+                            android:id="@+id/tv_cooking_servings"
+                            style="@style/AppSubtitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textColor="@color/app_primary"
+                            tools:text="4" />
+
+                    </LinearLayout>
+
+                </LinearLayout>
+
+            </com.google.android.material.card.MaterialCardView>
+
+        </LinearLayout>
+
+    </ScrollView>
+
+    <LinearLayout
+        android:id="@+id/ll_cooking_intro_navigation"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingHorizontal="24dp"
+        android:paddingVertical="16dp"
+        app:layout_constraintWidth_max="520dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_cooking_intro_back"
+            style="@style/SecondaryButton"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:padding="0dp"
+            android:contentDescription="@string/report_back"
+            app:cornerRadius="14dp"
+            app:icon="@drawable/ic_report_back"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:iconSize="26dp"
+            app:iconTint="@color/app_primary" />
+
+        <Space
+            android:id="@+id/space_cooking_intro_navigation"
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_cooking_intro_play"
+            style="@style/PrimaryButton"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:padding="0dp"
+            android:contentDescription="@string/cooking_start_steps"
+            android:enabled="false"
+            app:cornerRadius="14dp"
+            app:icon="@drawable/ic_cooking_play"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:iconSize="26dp"
+            app:iconTint="@color/app_on_primary" />
+
+    </LinearLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>
