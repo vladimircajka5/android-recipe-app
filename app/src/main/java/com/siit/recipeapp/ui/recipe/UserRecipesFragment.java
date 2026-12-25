@@ -5,13 +5,13 @@ import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
-import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
@@ -20,9 +20,12 @@ import com.siit.recipeapp.data.model.account.PublicProfile;
 import com.siit.recipeapp.data.model.location.Location;
 import com.siit.recipeapp.data.model.recipe.Recipe;
 import com.siit.recipeapp.data.repository.AppRepositories;
+import com.siit.recipeapp.data.remote.UserDataSession;
 import com.siit.recipeapp.domain.service.ProfileService;
 import com.siit.recipeapp.domain.service.ReportService;
 import com.siit.recipeapp.ui.profile.CountryFlag;
+import com.siit.recipeapp.ui.profile.ProfileFragment;
+import com.siit.recipeapp.ui.profile.PublicProfileFragment;
 import com.siit.recipeapp.ui.report.ReportUi;
 
 import java.util.ArrayList;
@@ -48,7 +51,7 @@ public class UserRecipesFragment extends Fragment {
     // Veze
 
     private ProfileService profileService;
-    private RecipeCardAdapter adapter;
+    private RecipeListPresentation presentation;
     private ReportService reportService;
     private Runnable stopRecipes;
     private Runnable stopModeration;
@@ -90,10 +93,11 @@ public class UserRecipesFragment extends Fragment {
         fromCache = false;
 
         RecyclerView rvRecipes = view.findViewById(R.id.rv_user_recipes);
-        adapter = new RecipeCardAdapter(this::openRecipe, reportService,
-                AppRepositories.createRecipeService(requireContext()));
-        rvRecipes.setLayoutManager(new LinearLayoutManager(requireContext()));
-        rvRecipes.setAdapter(adapter);
+        ImageButton btnViewMode = view.findViewById(R.id.btn_recipe_list_view_mode);
+
+        presentation = new RecipeListPresentation(
+                rvRecipes, btnViewMode, Glide.with(this), reportService,
+                AppRepositories.createRecipeService(requireContext()), this::openRecipe);
         showListMessage(view, R.string.user_recipes_loading);
 
         Bundle args = getArguments();
@@ -116,9 +120,11 @@ public class UserRecipesFragment extends Fragment {
         if (stopModeration != null) stopModeration.run();
         stopRecipes = null;
         stopModeration = null;
-        RecyclerView rvRecipes = requireView().findViewById(R.id.rv_user_recipes);
-        rvRecipes.setAdapter(null);
-        adapter = null;
+        if (presentation != null) {
+            presentation.dispose();
+        }
+
+        presentation = null;
         super.onDestroyView();
     }
 
@@ -128,24 +134,23 @@ public class UserRecipesFragment extends Fragment {
     private void bindProfile(PublicProfile profile, View view) {
         TextView tvUsername = view.findViewById(R.id.tv_user_recipes_username);
         TextView tvRegion = view.findViewById(R.id.tv_user_recipes_region);
-        TextView tvBiography = view.findViewById(R.id.tv_user_recipes_biography);
         ImageView ivAvatar = view.findViewById(R.id.iv_user_recipes_avatar);
+        View cardAuthor = view.findViewById(R.id.card_user_recipes_author);
 
         tvUsername.setText(profile.username);
-        tvBiography.setText(profile.biography);
-        tvBiography.setVisibility(profile.biography == null || profile.biography.isBlank()
-                ? View.GONE : View.VISIBLE);
 
         List<String> parts = new ArrayList<>();
         Location location = profile.location;
-        if (location.getCountry() != null && !location.getCountry().isBlank()) {
-            parts.add(CountryFlag.format(location.getCountry()));
-        }
-        if (location.getRegion() != null && !location.getRegion().isBlank()) {
-            parts.add(location.getRegion().trim());
-        }
-        if (location.getCity() != null && !location.getCity().isBlank()) {
-            parts.add(location.getCity().trim());
+        if (location != null) {
+            if (location.getCountry() != null && !location.getCountry().isBlank()) {
+                parts.add(CountryFlag.format(location.getCountry()));
+            }
+            if (location.getRegion() != null && !location.getRegion().isBlank()) {
+                parts.add(location.getRegion().trim());
+            }
+            if (location.getCity() != null && !location.getCity().isBlank()) {
+                parts.add(location.getCity().trim());
+            }
         }
         tvRegion.setText(parts.isEmpty() ? getString(R.string.profile_region_empty)
                 : TextUtils.join(", ", parts));
@@ -157,6 +162,9 @@ public class UserRecipesFragment extends Fragment {
                 .error(R.drawable.ic_avatar_placeholder)
                 .centerCrop()
                 .into(ivAvatar);
+
+        cardAuthor.setEnabled(true);
+        cardAuthor.setOnClickListener(v -> openProfile(profile));
     }
 
     private void showUnavailable(View view) {
@@ -207,10 +215,7 @@ public class UserRecipesFragment extends Fragment {
 
         RecyclerView rvRecipes = view.findViewById(R.id.rv_user_recipes);
         TextView tvEmpty = view.findViewById(R.id.tv_user_recipes_empty);
-        TextView tvCount = view.findViewById(R.id.tv_user_recipes_count);
-        adapter.setRecipes(visible);
-        tvCount.setText(getString(R.string.user_recipes_count, visible.size()));
-        tvCount.setVisibility(View.VISIBLE);
+        presentation.setRecipes(visible);
         tvEmpty.setText(R.string.user_recipes_empty);
         tvEmpty.setVisibility(visible.isEmpty() ? View.VISIBLE : View.GONE);
         rvRecipes.setVisibility(visible.isEmpty() ? View.GONE : View.VISIBLE);
@@ -223,12 +228,29 @@ public class UserRecipesFragment extends Fragment {
     }
 
     private void showListMessage(View view, int message) {
-        adapter.setRecipes(new ArrayList<>());
+        presentation.setRecipes(new ArrayList<>());
         view.findViewById(R.id.rv_user_recipes).setVisibility(View.GONE);
-        view.findViewById(R.id.tv_user_recipes_count).setVisibility(View.GONE);
         TextView tvEmpty = view.findViewById(R.id.tv_user_recipes_empty);
         tvEmpty.setText(message);
         tvEmpty.setVisibility(View.VISIBLE);
+    }
+
+    // Otvaranje profila autora
+    private void openProfile(PublicProfile profile) {
+
+        String ownerId = UserDataSession.currentOwnerId(requireContext());
+        Fragment fragment;
+
+        if (ownerId != null && ownerId.equals(profile.userId)) {
+            fragment = new ProfileFragment();
+        } else {
+            fragment = PublicProfileFragment.newInstance(profile.userId, profile.username);
+        }
+
+        getParentFragmentManager().beginTransaction()
+                .replace(R.id.fragment_container, fragment)
+                .addToBackStack(null)
+                .commit();
     }
 
     private void openRecipe(Recipe recipe) {
@@ -239,6 +261,6 @@ public class UserRecipesFragment extends Fragment {
     }
 
     private boolean isCurrentView(View view) {
-        return isAdded() && getView() == view && adapter != null;
+        return isAdded() && getView() == view && presentation != null;
     }
 }
