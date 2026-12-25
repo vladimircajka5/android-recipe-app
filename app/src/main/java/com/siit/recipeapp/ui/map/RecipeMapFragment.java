@@ -122,9 +122,6 @@ public class RecipeMapFragment extends Fragment {
         view.findViewById(R.id.btn_map_filters)
                 .setOnClickListener(v -> showFilters());
 
-        view.findViewById(R.id.btn_map_clear)
-                .setOnClickListener(v -> controls.clearFilters());
-
         controls.refresh();
         controls.showMessage(R.string.map_loading);
 
@@ -454,7 +451,7 @@ public class RecipeMapFragment extends Fragment {
             labels[i] = getClusterLabel(clusters.get(i));
         }
 
-        markerDialog = new MaterialAlertDialogBuilder(requireContext())
+        markerDialog = new MaterialAlertDialogBuilder(requireContext(), R.style.AppDialogTheme)
                 .setTitle(R.string.map_choose_result)
                 .setItems(labels, (dialog, position) ->
                         openCluster(clusters.get(position)))

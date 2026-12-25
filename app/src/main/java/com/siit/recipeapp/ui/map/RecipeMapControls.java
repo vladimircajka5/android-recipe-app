@@ -4,14 +4,15 @@ import android.content.Context;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
 import android.widget.LinearLayout;
-import android.widget.Spinner;
 import android.widget.TextView;
+import android.widget.ImageButton;
 
 import androidx.core.content.ContextCompat;
 
+import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.tabs.TabLayout;
+import com.siit.recipeapp.ui.common.DropdownAdapter;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputLayout;
@@ -63,45 +64,53 @@ final class RecipeMapControls {
     }
 
     private void setupSource() {
-        Spinner source = root.findViewById(
-                R.id.spinner_map_source);
 
-        ArrayAdapter<CharSequence> adapter =
-                ArrayAdapter.createFromResource(
-                        context,
-                        R.array.map_sources,
-                        android.R.layout.simple_spinner_item
-                );
-
-        adapter.setDropDownViewResource(
-                android.R.layout.simple_spinner_dropdown_item
+        TabLayout tabs = root.findViewById(
+                R.id.tabs_map_source
         );
 
-        source.setAdapter(adapter);
-        source.setSelection(filters.source);
+        String[] sources = context.getResources()
+                .getStringArray(R.array.map_sources);
 
-        source.setOnItemSelectedListener(
-                new AdapterView.OnItemSelectedListener() {
+        for (String label : sources) {
+            tabs.addTab(
+                    tabs.newTab().setText(label)
+            );
+        }
+
+        TabLayout.Tab selected = tabs.getTabAt(filters.source);
+
+        if (selected != null) {
+            selected.select();
+        }
+
+        tabs.addOnTabSelectedListener(
+                new TabLayout.OnTabSelectedListener() {
+
                     @Override
-                    public void onItemSelected(
-                            AdapterView<?> parent,
-                            View view,
-                            int position,
-                            long id) {
+                    public void onTabSelected(TabLayout.Tab tab) {
+
+                        int position = tab.getPosition();
 
                         if (filters.source == position) {
                             return;
                         }
+
                         filters.source = position;
                         filters.clearLocation();
+
                         onChanged.run();
                     }
 
                     @Override
-                    public void onNothingSelected(
-                            AdapterView<?> parent) {
+                    public void onTabUnselected(TabLayout.Tab tab) {
                     }
-                });
+
+                    @Override
+                    public void onTabReselected(TabLayout.Tab tab) {
+                    }
+                }
+        );
     }
 
     private void setupSearch() {
@@ -160,17 +169,20 @@ final class RecipeMapControls {
     }
 
     void refresh() {
+
         List<String> suggestions = new ArrayList<>();
 
         for (RecipeMapPlace place : mapService.places(filters.source)) {
             suggestions.add(place.label());
         }
 
-        locationField.setAdapter(new ArrayAdapter<>(
-                context,
-                android.R.layout.simple_dropdown_item_1line,
-                suggestions
-        ));
+        locationField.setAdapter(
+                new DropdownAdapter<>(
+                        context,
+                        suggestions,
+                        true
+                )
+        );
 
         String selected = new RecipeMapPlace(
                 filters.country,
@@ -193,20 +205,42 @@ final class RecipeMapControls {
         }
 
         text(R.id.tv_map_path).setText(
-                String.join(" › ", path));
+                String.join(" › ", path)
+        );
 
         int active = filters.count();
 
-        MaterialButton filterButton = root.findViewById(
-                R.id.btn_map_filters);
+        MaterialToolbar toolbar = root.findViewById(
+                R.id.toolbar_recipe_map
+        );
 
-        filterButton.setText(active == 0
-                ? context.getString(R.string.map_filters)
-                : context.getString(
-                R.string.map_filters_count, active));
+        toolbar.setSubtitle(
+                active == 0
+                        ? context.getString(R.string.map_subtitle)
+                        : context.getString(
+                        R.string.map_active_filters,
+                        active
+                )
+        );
 
-        root.findViewById(R.id.btn_map_clear)
-                .setEnabled(active > 0);
+        ImageButton filterButton = root.findViewById(
+                R.id.btn_map_filters
+        );
+
+        filterButton.setColorFilter(
+                color(active == 0
+                        ? R.color.app_text
+                        : R.color.app_primary)
+        );
+
+        filterButton.setContentDescription(
+                active == 0
+                        ? context.getString(R.string.map_filters)
+                        : context.getString(
+                        R.string.map_filters_count,
+                        active
+                )
+        );
 
         root.findViewById(R.id.btn_map_up)
                 .setVisibility(canGoUp()
