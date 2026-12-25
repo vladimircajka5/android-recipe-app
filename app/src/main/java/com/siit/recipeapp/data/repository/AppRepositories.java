@@ -22,6 +22,7 @@ import com.siit.recipeapp.data.repository.room.RoomNotificationRepository;
 import com.siit.recipeapp.domain.service.NotificationService;
 import com.siit.recipeapp.data.repository.firebase.FirebaseCategoryProposalRepository;
 import com.siit.recipeapp.domain.service.CategoryProposalService;
+import com.siit.recipeapp.domain.service.LocationGeocodingService;
 
 public final class AppRepositories {
 
@@ -63,10 +64,15 @@ public final class AppRepositories {
     }
 
     public static RecipeService createRecipeService(Context context) {
-        return new RecipeService(createRecipeRepository(context),
+        Context applicationContext = context.getApplicationContext();
+
+        return new RecipeService(
+                createRecipeRepository(context),
                 new SupabaseRecipePhotos(context),
                 new FirebaseFavoriteRepository(context),
-                FirebaseRecipeCatalogRepository.createIfConfigured(context));
+                FirebaseRecipeCatalogRepository.createIfConfigured(context),
+                () -> new LocationGeocodingService(applicationContext)
+        );
     }
 
     // ===== Profili =====
