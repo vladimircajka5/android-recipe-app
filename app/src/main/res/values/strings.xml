@@ -17,7 +17,7 @@
     <string name="login_success">Successfully logged in!</string>
 
     <!-- Register Fragment -->
-    <string name="register_title">You will need account</string>
+    <string name="register_title">You will need an account</string>
     <string name="register_subtitle">Register to continue</string>
     <string name="register_back">Back</string>
     <string name="register_sumbit">Register</string>
