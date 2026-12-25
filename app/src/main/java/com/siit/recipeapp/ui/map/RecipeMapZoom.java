@@ -1,11 +1,17 @@
 package com.siit.recipeapp.ui.map;
 
 import com.siit.recipeapp.data.model.map.RecipeMapCluster.Level;
+import com.siit.recipeapp.data.model.location.Location;
+import com.siit.recipeapp.data.model.map.RecipeMapEntry;
 
 import org.osmdroid.events.MapListener;
 import org.osmdroid.events.ScrollEvent;
 import org.osmdroid.events.ZoomEvent;
 import org.osmdroid.views.MapView;
+import org.osmdroid.util.BoundingBox;
+
+import java.util.ArrayList;
+import java.util.List;
 
 final class RecipeMapZoom implements MapListener {
 
@@ -22,6 +28,10 @@ final class RecipeMapZoom implements MapListener {
         this.onZoomChanged = onZoomChanged;
 
         mapView.addMapListener(this);
+        mapView.addOnFirstLayoutListener(
+                (view, left, top, right, bottom) ->
+                        scheduleUpdate()
+        );
     }
 
     Level resolveLevel(Level minimumLevel) {
@@ -59,20 +69,55 @@ final class RecipeMapZoom implements MapListener {
 
     @Override
     public boolean onZoom(ZoomEvent event) {
+        scheduleUpdate();
+        return false;
+    }
 
+    @Override
+    public boolean onScroll(ScrollEvent event) {
+        scheduleUpdate();
+        return false;
+    }
+
+    private void scheduleUpdate() {
         mapView.removeCallbacks(onZoomChanged);
 
         mapView.postDelayed(
                 onZoomChanged,
                 UPDATE_DELAY_MS
         );
-
-        return false;
     }
 
-    @Override
-    public boolean onScroll(ScrollEvent event) {
-        return false;
+    List<RecipeMapEntry> recipesInView(
+            List<RecipeMapEntry> entries,
+            int source) {
+
+        if (!mapView.isLayoutOccurred()) {
+            return entries;
+        }
+
+        BoundingBox bounds = mapView.getBoundingBox();
+
+        List<RecipeMapEntry> visible = new ArrayList<>();
+
+        for (RecipeMapEntry entry : entries) {
+
+            if (!entry.hasCoordinates(source)) {
+                visible.add(entry);
+                continue;
+            }
+
+            Location location = entry.getLocation(source);
+
+            if (bounds.contains(
+                    location.getLatitude(),
+                    location.getLongitude())) {
+
+                visible.add(entry);
+            }
+        }
+
+        return visible;
     }
 
     void cancel() {

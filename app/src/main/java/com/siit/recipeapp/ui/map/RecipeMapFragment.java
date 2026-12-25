@@ -54,6 +54,7 @@ public class RecipeMapFragment extends Fragment {
     private RecipeMapMarkers<RecipeMapCluster> markers;
     private RecipeMapZoom mapZoom;
     private List<RecipeMapEntry> resolvedRecipes = List.of();
+    private List<RecipeMapEntry> displayedCards = List.of();
     private RecipeMapCluster.Level displayedLevel;
     private boolean locating;
 
@@ -263,6 +264,7 @@ public class RecipeMapFragment extends Fragment {
                 result -> resolveLocations(result, focusMap),
                 () -> {
                     geocoder.cancel();
+                    resetZoomResults();
                     markers.clear();
                     cards.clear();
                     controls.showMessage(R.string.map_rating_unavailable);
@@ -307,6 +309,7 @@ public class RecipeMapFragment extends Fragment {
     private void resetZoomResults() {
         mapZoom.cancel();
         resolvedRecipes = List.of();
+        displayedCards = List.of();
         displayedLevel = null;
         locating = false;
     }
@@ -327,12 +330,40 @@ public class RecipeMapFragment extends Fragment {
         RecipeMapCluster.Level nextLevel =
                 mapZoom.resolveLevel(minimumLevel);
 
-        if (nextLevel == displayedLevel) {
+        if (nextLevel != displayedLevel) {
+            showResults(resolvedRecipes, false);
             return;
         }
 
-        showResults(resolvedRecipes, false);
+        if (nextLevel == RecipeMapCluster.Level.RECIPE) {
+            showRecipesInView(false);
+        }
     }
+
+    private void showRecipesInView(boolean forceUpdate) {
+
+        List<RecipeMapEntry> visible =
+                mapZoom.recipesInView(
+                        resolvedRecipes,
+                        filters.source
+                );
+
+        if (!forceUpdate && displayedCards.equals(visible)) {
+            return;
+        }
+
+        displayedCards = List.copyOf(visible);
+
+        controls.showResults(
+                resolvedRecipes,
+                List.of(),
+                !visible.isEmpty(),
+                RecipeMapCluster.Level.RECIPE
+        );
+
+        cards.render(visible);
+    }
+
     private void showResults(List<RecipeMapEntry> entries, boolean focusMap) {
         if (mapView == null) {
             return;
@@ -364,7 +395,11 @@ public class RecipeMapFragment extends Fragment {
                 focusMap,
                 mapZoom.maxAutoZoom(level)
         );
-
+        if (level == RecipeMapCluster.Level.RECIPE) {
+            showRecipesInView(true);
+            return;
+        }
+        displayedCards = List.of();
         List<RecipeMapEntry> visibleCards = new ArrayList<>();
 
         for (RecipeMapCluster cluster : clusters) {

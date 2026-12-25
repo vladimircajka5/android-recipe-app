@@ -303,6 +303,8 @@ final class RecipeMapControls {
 
         if (coordinates == 0) {
             hint.setText(R.string.map_no_coordinates);
+        } else if (level == RecipeMapCluster.Level.RECIPE && !showCards) {
+            hint.setText(R.string.map_no_recipes_in_view);
         } else if (coordinates < entries.size()) {
             hint.setText(R.string.map_partial_coordinates);
         } else if (!hasGroups) {
