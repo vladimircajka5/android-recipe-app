@@ -69,7 +69,7 @@
     <style name="AppEditText">
         <item name="android:textColor">@color/app_text</item>
         <item name="android:textColorHint">@color/app_text</item>
-        <item name="android:textSize">16sp</item>
+        <item name="android:textSize">14sp</item>
     </style>
 
     <!-- Material outlined input container -->

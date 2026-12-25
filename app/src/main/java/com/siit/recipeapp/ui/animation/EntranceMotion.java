@@ -18,7 +18,7 @@ public final class EntranceMotion {
     };
 
     private static final int[] LOGIN_IDS = {
-            R.id.tv_login_title,
+            R.id.layout_login_brand,
             R.id.tv_login_subtitle,
             R.id.til_login_identifier,
             R.id.til_login_password,
@@ -29,13 +29,13 @@ public final class EntranceMotion {
     };
 
     private static final int[] REGISTER_IDS = {
-            R.id.tv_register_title,
+            R.id.layout_register_brand,
             R.id.tv_register_subtitle,
             R.id.til_register_username,
             R.id.til_register_email,
             R.id.til_register_password,
-            R.id.btn_register_back,
-            R.id.btn_register_sumbit
+            R.id.btn_register_sumbit,
+            R.id.btn_register_back
     };
 
     private EntranceMotion() {

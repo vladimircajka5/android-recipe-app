@@ -3,7 +3,7 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/splash_background">
+    android:background="@color/app_background">
 
     <include
         layout="@layout/bg_food_icons"
@@ -17,8 +17,6 @@
         android:layout_gravity="center">
 
         <!-- Naslov aplikacije -->
-
-        <!-- Animirana ikonica -->
         <TextView
             android:id="@+id/tv_splash_wordmark"
             android:translationX="45dp"
@@ -29,10 +27,11 @@
             android:fontFamily="sans-serif-medium"
             android:gravity="start"
             android:text="@string/splash_wordmark"
-            android:textColor="@color/splash_text"
+            android:textColor="@color/app_primary"
             android:textSize="32sp"
             android:textStyle="bold" />
 
+        <!-- Animirana ikonica -->
         <ImageView
             android:id="@+id/iv_splash_logo"
             android:layout_width="160dp"
@@ -40,8 +39,6 @@
             android:layout_gravity="center"
             android:contentDescription="@string/splash_logo_description"
             android:scaleType="fitCenter" />
-
-        <include layout="@layout/bg_food_icons" />
 
     </FrameLayout>
 
@@ -53,7 +50,8 @@
         android:layout_gravity="bottom|center_horizontal"
         android:layout_marginBottom="40dp"
         android:text="@string/splash_credit"
-        android:textColor="@color/splash_text"
+        android:textColor="@color/app_text_secondary"
         android:textSize="13sp"
         android:gravity="center" />
+
 </FrameLayout>
