@@ -18,6 +18,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import com.bumptech.glide.Glide;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.local.RecipeDatabase;
@@ -53,12 +54,13 @@ public class ProfileFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         // ===== Povezivanje =====
-        Button btnGrantAdmin = view.findViewById(R.id.btn_profile_grant_admin);
-        Button btnLogout = view.findViewById(R.id.btn_profile_logout);
-        Button btnEdit = view.findViewById(R.id.btn_profile_edit);
-        Button btnChangePassword = view.findViewById(R.id.btn_profile_change_password);
-        Button btnRecipes = view.findViewById(R.id.btn_profile_recipes);
-        Button btnFavorites = view.findViewById(R.id.btn_profile_favorites);
+
+        View btnGrantAdmin = view.findViewById(R.id.btn_profile_grant_admin);
+        View btnLogout = view.findViewById(R.id.btn_profile_logout);
+        View btnEdit = view.findViewById(R.id.btn_profile_edit);
+        View btnChangePassword = view.findViewById(R.id.btn_profile_change_password);
+        View cardRecipes = view.findViewById(R.id.card_profile_recipes);
+
         ImageView ivAvatar = view.findViewById(R.id.iv_profile_avatar);
 
         // ===== Navigacija =====
@@ -96,30 +98,6 @@ public class ProfileFragment extends Fragment {
                     .commit();
         });
 
-        // My Recipes
-        btnRecipes.setOnClickListener(v -> {
-            getParentFragmentManager()
-                    .beginTransaction()
-                    .replace(R.id.fragment_container, new RecipeListFragment())
-                    .addToBackStack(null)
-                    .commit();
-        });
-
-        // Favorites
-        btnFavorites.setOnClickListener(v -> {
-            RecipeListFragment fragment = new RecipeListFragment();
-
-            Bundle args = new Bundle();
-            args.putBoolean(RecipeListFragment.ARG_FAVORITES, true);
-            fragment.setArguments(args);
-
-            getParentFragmentManager()
-                    .beginTransaction()
-                    .replace(R.id.fragment_container, fragment)
-                    .addToBackStack(null)
-                    .commit();
-        });
-
         // Administratorske funkcionalnosti
         btnGrantAdmin.setOnClickListener(v -> {
             getParentFragmentManager()
@@ -127,6 +105,15 @@ public class ProfileFragment extends Fragment {
                     .replace(R.id.fragment_container, new AdminRoleFragment())
                     .addToBackStack(null)
                     .commit();
+        });
+
+        // My Recipes
+        cardRecipes.setOnClickListener(v -> {
+
+            BottomNavigationView bottomNavigation =
+                    requireActivity().findViewById(R.id.bottom_navigation);
+
+            bottomNavigation.setSelectedItemId(R.id.nav_recipes);
         });
 
 
@@ -227,7 +214,7 @@ public class ProfileFragment extends Fragment {
 
         recipeService.observeOwnRecipes().observe(getViewLifecycleOwner(), recipes -> {
             if (recipes != null) {
-                tvCount.setText(getString(R.string.profile_recipe_count, recipes.size()));
+                tvCount.setText(String.valueOf(recipes.size()));
             }
         });
     }

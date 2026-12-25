@@ -39,6 +39,7 @@
     <string name="profile_region">test region</string>
     <string name="profile_bio">test bio</string>
     <string name="profile_recipe_count">Published recipes: %1$d</string>
+    <string name="profile_published_recipes">Published recipes</string>
     <string name="profile_recipes">My Recipes</string>
     <string name="profile_favorites">Favorites</string>
     <string name="profile_edit">Edit Profile</string>
