@@ -239,7 +239,8 @@ final class RecipeMapControls {
     void showResults(
             List<RecipeMapEntry> entries,
             List<RecipeMapCluster> clusters,
-            boolean showCards) {
+            boolean showCards,
+            RecipeMapCluster.Level level) {
 
         groups.removeAllViews();
 
@@ -290,7 +291,10 @@ final class RecipeMapControls {
             addGroup(
                     context.getString(
                             R.string.map_group,
-                            cluster.getLabel(),
+                            level == RecipeMapCluster.Level.REGION
+                                    && !filters.hasCountry()
+                                    ? cluster.getPlace().label()
+                                    : cluster.getLabel(),
                             recipeCount(cluster.getCount())
                     ),
                     () -> selectCluster(cluster)
@@ -303,7 +307,7 @@ final class RecipeMapControls {
             hint.setText(R.string.map_partial_coordinates);
         } else if (!hasGroups) {
             hint.setText(R.string.map_choose_recipe);
-        } else if (!filters.hasCountry()) {
+        } else if (level == RecipeMapCluster.Level.COUNTRY) {
             hint.setText(R.string.map_choose_country);
         } else {
             hint.setText(R.string.map_choose_region);

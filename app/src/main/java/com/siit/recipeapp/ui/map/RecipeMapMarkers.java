@@ -20,7 +20,7 @@ import java.util.function.BiConsumer;
 final class RecipeMapMarkers<T> {
 
     private static final double SINGLE_LOCATION_ZOOM = 10.0;
-    private static final double MAX_AUTO_ZOOM = 14.0;
+    private double maxAutoZoom = 14.0;
     private static final double MAX_LATITUDE = 85.05112878;
 
     private final MapView mapView;
@@ -49,12 +49,14 @@ final class RecipeMapMarkers<T> {
             List<T> entries,
             Function<T, Location> locationProvider,
             Consumer<List<T>> onMarkerClick,
-            boolean focusMap) {
+            boolean focusMap,
+            double maxAutoZoom) {
+
+        this.maxAutoZoom = maxAutoZoom;
 
         clear();
 
-        Map<Pair<Double, Double>, List<T>> groups =
-                new LinkedHashMap<>();
+        Map<Pair<Double, Double>, List<T>> groups = new LinkedHashMap<>();
 
         for (T entry : entries) {
             Location location = locationProvider.apply(entry);
@@ -130,7 +132,7 @@ final class RecipeMapMarkers<T> {
 
         if (markers.size() == 1) {
             mapView.getController().setZoom(
-                    SINGLE_LOCATION_ZOOM
+                    Math.min(SINGLE_LOCATION_ZOOM, maxAutoZoom)
             );
 
             mapView.getController().setCenter(
@@ -152,7 +154,7 @@ final class RecipeMapMarkers<T> {
                 bounds,
                 false,
                 mapPadding,
-                MAX_AUTO_ZOOM,
+                maxAutoZoom,
                 null
         );
     }
