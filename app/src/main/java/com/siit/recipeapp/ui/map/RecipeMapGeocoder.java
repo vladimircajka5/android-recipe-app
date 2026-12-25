@@ -1,55 +1,36 @@
 package com.siit.recipeapp.ui.map;
 
 import android.content.Context;
-import android.location.Address;
-import android.location.Geocoder;
-import android.os.Handler;
-import android.os.Looper;
 import android.os.SystemClock;
 
-import org.osmdroid.util.GeoPoint;
+import com.siit.recipeapp.data.model.location.Location;
+import com.siit.recipeapp.domain.service.LocationGeocodingService;
+import com.siit.recipeapp.domain.service.LocationGeocodingService.Level;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 import java.util.function.BiConsumer;
 
 final class RecipeMapGeocoder {
 
-    private static final long TIMEOUT_MS = 8000L;
     private static final long RETRY_DELAY_MS = 60000L;
-    private final Handler mainHandler = new Handler(Looper.getMainLooper());
-    private final Map<String, GeoPoint> cache = new HashMap<>();
+    private final LocationGeocodingService service;
+    private final Executor mainExecutor;
+    private final Map<String, Location> cache = new HashMap<>();
     private final Map<String, Long> failedQueries = new HashMap<>();
-    private final Map<String, String> pending = new LinkedHashMap<>();
-    private final Map<String, String> countryCodes = new HashMap<>();
-    private final Geocoder geocoder;
+    private final Map<String, Location> pending = new LinkedHashMap<>();
+    private CompletableFuture<Location> activeRequest;
     private Runnable onComplete;
-    private Runnable timeout;
-    private String activeQuery;
-    private int requestVersion;
-
+    private Level currentLevel = Level.PLACE;
     RecipeMapGeocoder(Context context) {
-        geocoder = Geocoder.isPresent()
-                ? new Geocoder(
-                context.getApplicationContext(),
-                Locale.ENGLISH)
-                : null;
-
-        for (String code : Locale.getISOCountries()) {
-            Locale locale = new Locale.Builder()
-                    .setRegion(code)
-                    .build();
-
-            String name = locale.getDisplayCountry(Locale.ENGLISH);
-
-            countryCodes.put(name.toLowerCase(Locale.ROOT), code);
-        }
+        service = new LocationGeocodingService(context);
+        mainExecutor = context.getMainExecutor();
     }
-
     void resolve(
             List<RecipeMapEntry> entries,
             int source,
@@ -60,7 +41,9 @@ final class RecipeMapGeocoder {
 
         List<RecipeMapEntry> snapshot = List.copyOf(entries);
 
-        if (geocoder == null || snapshot.isEmpty()) {
+        currentLevel = source == RecipeMapEntry.AUTHOR ? Level.REGION : Level.PLACE;
+
+        if (!service.isAvailable() || snapshot.isEmpty()) {
             callback.accept(snapshot, false);
             return;
         }
@@ -71,7 +54,9 @@ final class RecipeMapGeocoder {
                 continue;
             }
 
-            String query = buildQuery(entry, source);
+            Location location = entry.getLocation(source);
+
+            String query = LocationGeocodingService.buildQuery(location, currentLevel);
 
             if (query.isEmpty()
                     || cache.containsKey(query)
@@ -79,15 +64,21 @@ final class RecipeMapGeocoder {
                 continue;
             }
 
-            pending.put(query, entry.getCountry(source));
+            pending.put(query, location);
         }
 
         if (pending.isEmpty()) {
-            callback.accept(applyCoordinates(snapshot, source), false);
+            callback.accept(
+                    applyCoordinates(snapshot, source),
+                    false
+            );
             return;
         }
 
-        callback.accept(applyCoordinates(snapshot, source), true);
+        callback.accept(
+                applyCoordinates(snapshot, source),
+                true
+        );
 
         onComplete = () -> callback.accept(
                 applyCoordinates(snapshot, source),
@@ -97,43 +88,8 @@ final class RecipeMapGeocoder {
         processNext();
     }
 
-    private String buildQuery(RecipeMapEntry entry, int source) {
-
-        List<String> parts = new ArrayList<>();
-
-        String city = entry.getCity(source);
-        String region = entry.getRegion(source);
-        String country = entry.getCountry(source);
-
-        if (source == RecipeMapEntry.ORIGIN || region.isEmpty()) {
-            addPart(parts, city);
-        }
-
-        addPart(parts, region);
-        addPart(parts, country);
-
-        return String.join(", ", parts).toLowerCase(Locale.ROOT);
-    }
-
-    private void addPart(List<String> parts, String value) {
-
-        if (value == null || value.isBlank()) {
-            return;
-        }
-
-        String normalized = value.trim().replaceAll("\\s+", " ");
-
-        for (String part : parts) {
-            if (part.equalsIgnoreCase(normalized)) {
-                return;
-            }
-        }
-
-        parts.add(normalized);
-    }
-
     private void processNext() {
-        if (activeQuery != null) {
+        if (activeRequest != null) {
             return;
         }
 
@@ -148,111 +104,43 @@ final class RecipeMapGeocoder {
             return;
         }
 
-        Map.Entry<String, String> next = pending.entrySet().iterator().next();
+        Map.Entry<String, Location> next = pending.entrySet().iterator().next();
 
         String query = next.getKey();
-        String country = next.getValue();
+        Location location = next.getValue();
 
-        activeQuery = query;
+        CompletableFuture<Location> request = service.resolve(location, currentLevel);
 
-        int request = ++requestVersion;
+        activeRequest = request;
 
-        timeout = () -> finish(request, query, null);
+        request.whenCompleteAsync(
+                (resolved, error) -> {
 
-        mainHandler.postDelayed(timeout, TIMEOUT_MS);
-
-        try {
-            geocoder.getFromLocationName(
-                    query,
-                    3,
-                    new Geocoder.GeocodeListener() {
-
-                        @Override
-                        public void onGeocode(List<Address> addresses) {
-
-                            mainHandler.post(() -> {
-                                GeoPoint point = findPoint(addresses, country);
-
-                                finish(request, query, point);
-                            });
-                        }
-
-                        @Override
-                        public void onError(String errorMessage) {
-
-                            mainHandler.post(() ->
-                                    finish(request, query, null));
-                        }
+                    if (activeRequest != request) {
+                        return;
                     }
-            );
-        } catch (IllegalArgumentException
-                 | IllegalStateException
-                 | SecurityException error) {
 
-            mainHandler.post(() -> finish(request, query, null));
-        }
-    }
+                    if (error == null
+                            && LocationGeocodingService
+                            .hasCoordinates(resolved)) {
 
-    private GeoPoint findPoint(
-            List<Address> addresses,
-            String country) {
+                        cache.put(query, resolved);
+                        failedQueries.remove(query);
 
-        if (addresses == null || addresses.isEmpty()) {
-            return null;
-        }
+                    } else {
+                        failedQueries.put(
+                                query,
+                                SystemClock.elapsedRealtime()
+                        );
+                    }
 
-        String expectedCode = countryCodes.get(country.toLowerCase(Locale.ROOT));
+                    pending.remove(query);
+                    activeRequest = null;
 
-        for (Address address : addresses) {
-
-            if (!address.hasLatitude() || !address.hasLongitude()) {
-                continue;
-            }
-
-            if (expectedCode != null
-                    && address.getCountryCode() != null
-                    && !expectedCode.equalsIgnoreCase(
-                    address.getCountryCode())) {
-                continue;
-            }
-
-            double latitude = address.getLatitude();
-            double longitude = address.getLongitude();
-
-            if (Double.isFinite(latitude)
-                    && Double.isFinite(longitude)
-                    && Math.abs(latitude) <= 85.05112878
-                    && Math.abs(longitude) <= 180.0) {
-
-                return new GeoPoint(latitude, longitude);
-            }
-        }
-
-        return null;
-    }
-
-    private void finish(int request, String query, GeoPoint point) {
-
-        if (request != requestVersion || !query.equals(activeQuery)) {
-            return;
-        }
-
-        if (timeout != null) {
-            mainHandler.removeCallbacks(timeout);
-            timeout = null;
-        }
-
-        if (point != null) {
-            cache.put(query, point);
-            failedQueries.remove(query);
-        } else {
-            failedQueries.put(query, SystemClock.elapsedRealtime());
-        }
-
-        pending.remove(query);
-        activeQuery = null;
-
-        processNext();
+                    processNext();
+                },
+                mainExecutor
+        );
     }
 
     private List<RecipeMapEntry> applyCoordinates(
@@ -261,6 +149,10 @@ final class RecipeMapGeocoder {
 
         List<RecipeMapEntry> result = new ArrayList<>();
 
+        Level level = source == RecipeMapEntry.AUTHOR
+                ? Level.REGION
+                : Level.PLACE;
+
         for (RecipeMapEntry entry : entries) {
 
             if (entry.hasCoordinates(source)) {
@@ -268,15 +160,20 @@ final class RecipeMapGeocoder {
                 continue;
             }
 
-            GeoPoint point = cache.get(buildQuery(entry, source));
+            String query = LocationGeocodingService.buildQuery(
+                    entry.getLocation(source),
+                    level
+            );
 
-            if (point == null) {
+            Location location = cache.get(query);
+
+            if (location == null) {
                 result.add(entry);
             } else {
                 result.add(entry.withCoordinates(
                         source,
-                        point.getLatitude(),
-                        point.getLongitude()
+                        location.getLatitude(),
+                        location.getLongitude()
                 ));
             }
         }
@@ -293,15 +190,14 @@ final class RecipeMapGeocoder {
     }
 
     void cancel() {
-        requestVersion++;
+        if (activeRequest != null) {
+            CompletableFuture<Location> request = activeRequest;
 
-        if (timeout != null) {
-            mainHandler.removeCallbacks(timeout);
-            timeout = null;
+            activeRequest = null;
+            request.cancel(false);
         }
 
         pending.clear();
-        activeQuery = null;
         onComplete = null;
     }
 }
