@@ -7,6 +7,8 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.ImageButton;
+import android.widget.HorizontalScrollView;
+import android.content.res.ColorStateList;
 
 import androidx.core.content.ContextCompat;
 
@@ -37,6 +39,7 @@ final class RecipeMapControls {
     private final MaterialAutoCompleteTextView locationField;
     private final TextInputLayout locationInput;
     private final LinearLayout groups;
+    private final HorizontalScrollView groupScroll;
 
     RecipeMapControls(
             View root,
@@ -58,6 +61,9 @@ final class RecipeMapControls {
 
         groups = root.findViewById(
                 R.id.layout_map_groups);
+        groupScroll = root.findViewById(
+                R.id.scroll_map_groups
+        );
 
         setupSource();
         setupSearch();
@@ -169,7 +175,7 @@ final class RecipeMapControls {
     }
 
     void refresh() {
-
+        groupScroll.scrollTo(0, 0);
         List<String> suggestions = new ArrayList<>();
 
         for (RecipeMapPlace place : mapService.places(filters.source)) {
@@ -257,7 +263,7 @@ final class RecipeMapControls {
 
     void showMessage(int resource) {
         groups.removeAllViews();
-
+        groupScroll.setVisibility(View.GONE);
         text(R.id.tv_map_count).setText("");
         text(R.id.tv_map_hint).setVisibility(View.GONE);
 
@@ -277,6 +283,7 @@ final class RecipeMapControls {
             RecipeMapCluster.Level level) {
 
         groups.removeAllViews();
+        groupScroll.setVisibility(View.GONE);
 
         text(R.id.tv_map_count).setText(
                 recipeCount(entries.size())
@@ -335,6 +342,10 @@ final class RecipeMapControls {
             );
         }
 
+        groupScroll.setVisibility(
+                hasGroups ? View.VISIBLE : View.GONE
+        );
+
         if (coordinates == 0) {
             hint.setText(R.string.map_no_coordinates);
         } else if (level == RecipeMapCluster.Level.RECIPE && !showCards) {
@@ -364,36 +375,64 @@ final class RecipeMapControls {
     }
 
     private void addGroup(String label, Runnable action) {
+
         MaterialButton button = new MaterialButton(context);
 
         button.setText(label);
         button.setAllCaps(false);
+        button.setTextSize(13);
+        button.setMinWidth(0);
+        button.setMinHeight(dp(48));
+
         button.setTextColor(color(R.color.app_text));
+
         button.setBackgroundTintList(
-                android.content.res.ColorStateList.valueOf(
-                        color(R.color.app_surface)));
+                ColorStateList.valueOf(
+                        color(R.color.app_surface)
+                )
+        );
 
         button.setStrokeColor(
-                android.content.res.ColorStateList.valueOf(
-                        color(R.color.app_outline)));
+                ColorStateList.valueOf(
+                        color(R.color.app_outline)
+                )
+        );
 
         button.setStrokeWidth(dp(1));
         button.setCornerRadius(dp(24));
-        button.setMinHeight(dp(48));
+        button.setElevation(0f);
 
         button.setIconResource(R.drawable.ic_recipe_map);
 
+        button.setIconSize(dp(18));
+        button.setIconPadding(dp(6));
+
         button.setIconTint(
-                android.content.res.ColorStateList.valueOf(
-                        color(R.color.app_primary)));
+                ColorStateList.valueOf(
+                        color(R.color.app_primary)
+                )
+        );
+
+        button.setPaddingRelative(
+                dp(14),
+                dp(4),
+                dp(14),
+                dp(4)
+        );
 
         button.setOnClickListener(v -> action.run());
 
-        groups.addView(
-                button,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-        );
+        LinearLayout.LayoutParams params =
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                );
+
+        if (groups.getChildCount() > 0) {
+            params.setMarginStart(dp(8));
+        }
+
+        groups.addView(button, params);
     }
 
     boolean canGoUp() {

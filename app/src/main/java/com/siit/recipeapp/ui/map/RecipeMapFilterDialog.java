@@ -3,7 +3,6 @@ package com.siit.recipeapp.ui.map;
 import android.content.Context;
 import android.view.View;
 import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Spinner;
@@ -12,6 +11,8 @@ import android.widget.TextView;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 
+import android.view.LayoutInflater;
+import com.siit.recipeapp.ui.common.DropdownAdapter;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.map.RecipeMapFilters;
@@ -45,9 +46,13 @@ final class RecipeMapFilterDialog {
 
         LinearLayout form = new LinearLayout(context);
         form.setOrientation(LinearLayout.VERTICAL);
-        form.setPadding(dp(24), dp(8), dp(24), dp(8));
+        form.setPadding(dp(24), 0, dp(24), dp(16));
 
         ScrollView scroll = new ScrollView(context);
+
+        scroll.setClipToPadding(false);
+        scroll.setVerticalScrollBarEnabled(true);
+
         scroll.addView(form);
 
         List<String> dishes = mapService.types(true);
@@ -171,6 +176,8 @@ final class RecipeMapFilterDialog {
 
         rating.setEnabled(canReadRatings);
 
+        rating.setAlpha(canReadRatings ? 1.0f : 0.55f);
+
         if (!canReadRatings) {
             TextView hint = new TextView(context);
             hint.setText(R.string.map_ratings_sign_in);
@@ -183,7 +190,7 @@ final class RecipeMapFilterDialog {
             form.addView(hint);
         }
 
-        dialog = new MaterialAlertDialogBuilder(context)
+        dialog = new MaterialAlertDialogBuilder(context, R.style.AppDialogTheme)
                 .setTitle(R.string.map_filters)
                 .setView(scroll)
                 .setNegativeButton(R.string.map_cancel, null)
@@ -267,36 +274,37 @@ final class RecipeMapFilterDialog {
             List<String> labels,
             int selection) {
 
-        TextView label = new TextView(context);
-
-        label.setText(labelResource);
-        label.setTextColor(ContextCompat.getColor(
-                context, R.color.app_text));
-        label.setTextSize(14);
-
-        LinearLayout.LayoutParams params =
-                new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
+        View field = LayoutInflater.from(context)
+                .inflate(
+                        R.layout.item_map_filter,
+                        form,
+                        false
                 );
 
-        params.topMargin = dp(12);
-
-        form.addView(label, params);
-
-        Spinner spinner = new Spinner(
-                context, Spinner.MODE_DIALOG);
-
-        spinner.setPrompt(context.getString(labelResource));
-        spinner.setMinimumHeight(dp(48));
-
-        configureSpinner(spinner, labels, selection);
-
-        form.addView(
-                spinner,
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
+        TextView label = field.findViewById(
+                R.id.tv_map_filter_label
         );
+
+        Spinner spinner = field.findViewById(
+                R.id.spinner_map_filter
+        );
+
+        spinner.setId(View.generateViewId());
+
+        label.setText(labelResource);
+        label.setLabelFor(spinner.getId());
+
+        spinner.setPrompt(
+                context.getString(labelResource)
+        );
+
+        configureSpinner(
+                spinner,
+                labels,
+                selection
+        );
+
+        form.addView(field);
 
         return spinner;
     }
@@ -306,15 +314,11 @@ final class RecipeMapFilterDialog {
             List<String> labels,
             int selection) {
 
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(
-                context,
-                android.R.layout.simple_spinner_item,
-                labels
-        );
-
-        adapter.setDropDownViewResource(
-                android.R.layout.simple_spinner_dropdown_item
-        );
+        DropdownAdapter<String> adapter =
+                new DropdownAdapter<>(
+                        context,
+                        labels
+                );
 
         spinner.setAdapter(adapter);
         spinner.setSelection(selection);
