@@ -27,19 +27,12 @@
             android:paddingVertical="@dimen/spacing_large">
 
             <com.google.android.material.card.MaterialCardView
+                style="@style/AppTranslucentCard"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:cardBackgroundColor="@color/app_translucent_background"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/app_outline"
-                app:strokeWidth="1dp">
+                android:layout_height="wrap_content">
 
                 <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="20dp">
+                    style="@style/AppPanelContent">
 
                     <!-- ==================== PHOTO ==================== -->
 
@@ -95,7 +88,7 @@
                                 android:importantForAccessibility="no"
                                 android:padding="7dp"
                                 android:src="@drawable/ic_action_clear"
-                                android:tint="?attr/colorError" />
+                                app:tint="?attr/colorError" />
 
                         </FrameLayout>
 
@@ -106,9 +99,7 @@
 
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/til_edit_profile_username"
-                        style="@style/AppInput"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
+                        style="@style/AppFormInput"
                         android:hint="@string/edit_profile_username"
                         app:endIconMode="custom"
                         app:endIconDrawable="@drawable/ic_action_lock"
@@ -117,9 +108,7 @@
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/et_edit_profile_username"
-                            style="@style/AppEditText"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
+                            style="@style/AppFormEditText"
                             android:enabled="false"
                             android:focusable="false"
                             android:cursorVisible="false"
@@ -136,18 +125,13 @@
 
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/til_edit_profile_country"
-                        style="@style/AppInput"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
+                        style="@style/AppSpacedFormInput"
                         android:hint="@string/edit_profile_country"
                         app:endIconMode="dropdown_menu">
 
                         <com.google.android.material.textfield.MaterialAutoCompleteTextView
                             android:id="@+id/et_edit_profile_country"
-                            style="@style/AppEditText"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
+                            style="@style/AppFormEditText"
                             android:inputType="text"
                             android:singleLine="true" />
 
@@ -155,33 +139,23 @@
 
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/til_edit_profile_region"
-                        style="@style/AppInput"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
+                        style="@style/AppSpacedFormInput"
                         android:hint="@string/edit_profile_region">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/et_edit_profile_region"
-                            style="@style/AppEditText"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content" />
+                            style="@style/AppFormEditText" />
 
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/til_edit_profile_city"
-                        style="@style/AppInput"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
+                        style="@style/AppSpacedFormInput"
                         android:hint="@string/edit_profile_city">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/et_edit_profile_city"
-                            style="@style/AppEditText"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content" />
+                            style="@style/AppFormEditText" />
 
                     </com.google.android.material.textfield.TextInputLayout>
 
@@ -190,17 +164,12 @@
 
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/til_edit_profile_bio"
-                        style="@style/AppInput"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
+                        style="@style/AppSpacedFormInput"
                         android:hint="@string/edit_profile_bio">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/et_edit_profile_bio"
-                            style="@style/AppEditText"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
+                            style="@style/AppFormEditText"
                             android:gravity="top|start"
                             android:inputType="textMultiLine"
                             android:minLines="3" />
@@ -212,26 +181,17 @@
 
                     <TextView
                         android:id="@+id/tv_edit_profile_error"
-                        style="@style/AppErrorText"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_medium"
-                        android:visibility="gone" />
+                        style="@style/AppFormError" />
 
                     <Button
                         android:id="@+id/btn_edit_profile_save"
-                        style="@style/PrimaryButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
+                        style="@style/AppFormPrimaryButton"
                         android:layout_marginTop="@dimen/spacing_large"
                         android:text="@string/edit_profile_save" />
 
                     <Button
                         android:id="@+id/btn_edit_profile_cancel"
-                        style="@style/SecondaryButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        style="@style/AppFormSecondaryButton"
                         android:text="@string/edit_profile_cancel" />
 
                 </LinearLayout>

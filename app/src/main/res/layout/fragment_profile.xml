@@ -37,19 +37,12 @@
                 android:text="@string/profile_title" />
 
             <com.google.android.material.card.MaterialCardView
+                style="@style/AppTranslucentCard"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:cardBackgroundColor="@color/app_translucent_background"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/app_outline"
-                app:strokeWidth="1dp">
+                android:layout_height="wrap_content">
 
                 <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="20dp">
+                    style="@style/AppPanelContent">
 
                     <!-- Avatar, username and region -->
                     <LinearLayout
@@ -125,7 +118,6 @@
                         tools:text="A passionate cook exploring new recipes." />
 
 
-
                 </LinearLayout>
 
             </com.google.android.material.card.MaterialCardView>
@@ -135,16 +127,12 @@
 
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/card_profile_recipes"
+                style="@style/AppTranslucentCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/spacing_medium"
                 android:clickable="true"
-                android:focusable="true"
-                app:cardBackgroundColor="@color/app_translucent_background"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/app_outline"
-                app:strokeWidth="1dp">
+                android:focusable="true">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -158,7 +146,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:layout_marginEnd="12dp"
+                        android:layout_marginEnd="@dimen/spacing_medium"
                         android:text="@string/profile_published_recipes"
                         android:textSize="18sp" />
 
@@ -199,13 +187,9 @@
                 android:text="@string/profile_settings_section" />
 
             <com.google.android.material.card.MaterialCardView
+                style="@style/AppTranslucentCard"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:cardBackgroundColor="@color/app_translucent_background"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/app_outline"
-                app:strokeWidth="1dp">
+                android:layout_height="wrap_content">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -216,32 +200,14 @@
                     <!-- Edit Profile -->
                     <LinearLayout
                         android:id="@+id/btn_profile_edit"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:minHeight="58dp"
-                        android:background="?attr/selectableItemBackground"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
+                        style="@style/ProfileSettingActionRow">
 
                         <ImageView
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:background="@drawable/bg_circle"
-                            android:backgroundTint="@color/app_surface"
-                            android:importantForAccessibility="no"
-                            android:padding="9dp"
-                            android:src="@drawable/ic_action_edit"
-                            app:tint="@color/app_primary" />
+                            style="@style/ProfileSettingIcon"
+                            android:src="@drawable/ic_action_edit" />
 
                         <TextView
-                            style="@style/AppText"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:layout_marginStart="12dp"
-                            android:textSize="14sp"
+                            style="@style/ProfileSettingLabel"
                             android:text="@string/profile_edit" />
 
                     </LinearLayout>
@@ -249,32 +215,14 @@
                     <!-- Change Password -->
                     <LinearLayout
                         android:id="@+id/btn_profile_change_password"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:minHeight="58dp"
-                        android:background="?attr/selectableItemBackground"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
+                        style="@style/ProfileSettingActionRow">
 
                         <ImageView
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:background="@drawable/bg_circle"
-                            android:backgroundTint="@color/app_surface"
-                            android:importantForAccessibility="no"
-                            android:padding="9dp"
-                            android:src="@drawable/ic_action_security"
-                            app:tint="@color/app_primary" />
+                            style="@style/ProfileSettingIcon"
+                            android:src="@drawable/ic_action_security" />
 
                         <TextView
-                            style="@style/AppText"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:layout_marginStart="12dp"
-                            android:textSize="14sp"
+                            style="@style/ProfileSettingLabel"
                             android:text="@string/profile_change_password" />
 
                     </LinearLayout>
@@ -282,64 +230,31 @@
                     <!-- Grant Administrator Role -->
                     <LinearLayout
                         android:id="@+id/btn_profile_grant_admin"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:minHeight="58dp"
-                        android:background="?attr/selectableItemBackground"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
+                        style="@style/ProfileSettingActionRow"
                         android:visibility="gone"
                         tools:visibility="visible">
 
                         <ImageView
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:background="@drawable/bg_circle"
-                            android:backgroundTint="@color/app_surface"
-                            android:importantForAccessibility="no"
-                            android:padding="9dp"
-                            android:src="@drawable/ic_action_upgrade"
-                            app:tint="@color/app_primary" />
+                            style="@style/ProfileSettingIcon"
+                            android:src="@drawable/ic_action_upgrade" />
 
                         <TextView
-                            style="@style/AppText"
-                            android:layout_width="0dp"
-                            android:textSize="14sp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:layout_marginStart="12dp"
+                            style="@style/ProfileSettingLabel"
                             android:text="@string/admin_grant_title" />
 
                     </LinearLayout>
 
                     <!-- Application theme -->
                     <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:minHeight="58dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
+                        style="@style/ProfileSettingRow">
 
                         <ImageView
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:background="@drawable/bg_circle"
-                            android:backgroundTint="@color/app_surface"
-                            android:importantForAccessibility="no"
-                            android:padding="9dp"
-                            android:src="@drawable/ic_action_theme"
-                            app:tint="@color/app_primary" />
+                            style="@style/ProfileSettingIcon"
+                            android:src="@drawable/ic_action_theme" />
 
                         <com.google.android.material.materialswitch.MaterialSwitch
                             android:id="@+id/switch_profile_theme"
-                            style="@style/AppText"
-                            android:layout_width="0dp"
-                            android:textSize="14sp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:layout_marginStart="12dp"
+                            style="@style/ProfileSettingLabel"
                             android:minHeight="@dimen/min_touch_target"
                             android:text="@string/profile_light_theme" />
 
@@ -348,32 +263,15 @@
                     <!-- Logout -->
                     <LinearLayout
                         android:id="@+id/btn_profile_logout"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:minHeight="58dp"
-                        android:background="?attr/selectableItemBackground"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
+                        style="@style/ProfileSettingActionRow">
 
                         <ImageView
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:background="@drawable/bg_circle"
-                            android:backgroundTint="@color/app_surface"
-                            android:importantForAccessibility="no"
-                            android:padding="9dp"
+                            style="@style/ProfileSettingIcon"
                             android:src="@drawable/ic_action_logout"
                             app:tint="?attr/colorError" />
 
                         <TextView
-                            style="@style/AppText"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:textSize="14sp"
-                            android:layout_marginStart="12dp"
+                            style="@style/ProfileSettingLabel"
                             android:text="@string/profile_logout"
                             android:textColor="?attr/colorError" />
 

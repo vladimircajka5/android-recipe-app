@@ -29,19 +29,12 @@
             <!-- ==================== PROFILE ==================== -->
 
             <com.google.android.material.card.MaterialCardView
+                style="@style/AppTranslucentCard"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:cardBackgroundColor="@color/app_translucent_background"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/app_outline"
-                app:strokeWidth="1dp">
+                android:layout_height="wrap_content">
 
                 <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="20dp">
+                    style="@style/AppPanelContent">
 
                     <!-- Avatar, username and region -->
                     <LinearLayout
@@ -117,7 +110,6 @@
                         tools:text="A passionate cook exploring new recipes." />
 
 
-
                 </LinearLayout>
 
             </com.google.android.material.card.MaterialCardView>
@@ -127,16 +119,12 @@
 
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/card_profile_recipes"
+                style="@style/AppTranslucentCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/spacing_medium"
                 android:clickable="true"
-                android:focusable="true"
-                app:cardBackgroundColor="@color/app_translucent_background"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/app_outline"
-                app:strokeWidth="1dp">
+                android:focusable="true">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -150,7 +138,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:layout_marginEnd="12dp"
+                        android:layout_marginEnd="@dimen/spacing_medium"
                         android:text="@string/profile_published_recipes"
                         android:textSize="18sp" />
 

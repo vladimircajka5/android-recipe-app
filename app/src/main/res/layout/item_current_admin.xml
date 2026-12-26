@@ -18,14 +18,14 @@
         android:minHeight="64dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingVertical="8dp">
+        android:paddingVertical="@dimen/spacing_small">
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:orientation="vertical"
-            android:layout_marginEnd="8dp">
+            android:layout_marginEnd="@dimen/spacing_small">
 
             <TextView
                 android:id="@+id/tv_current_admin_username"
@@ -45,11 +45,11 @@
 
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/btn_current_admin_revoke"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="@dimen/min_touch_target"
+            android:layout_height="@dimen/min_touch_target"
             android:background="@drawable/bg_favorite_ripple"
             android:contentDescription="@string/admin_revoke_title"
-            android:padding="8dp"
+            android:padding="@dimen/spacing_small"
             android:rotation="180"
             android:scaleType="fitCenter"
             app:srcCompat="@drawable/ic_action_upgrade"

@@ -14,4 +14,11 @@
     <!-- Touch targets -->
     <dimen name="min_touch_target">48dp</dimen>
 
+
+    <!-- Cards and forms -->
+    <dimen name="panel_padding">20dp</dimen>
+    <dimen name="panel_radius">20dp</dimen>
+    <dimen name="form_field_gap">16dp</dimen>
+    <dimen name="form_secondary_gap">10dp</dimen>
+
 </resources>

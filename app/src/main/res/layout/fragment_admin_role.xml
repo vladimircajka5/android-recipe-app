@@ -31,58 +31,39 @@
                 android:text="@string/admin_grant_title" />
 
             <com.google.android.material.card.MaterialCardView
+                style="@style/AppTranslucentCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_medium"
-                app:cardBackgroundColor="@color/app_translucent_background"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/app_outline"
-                app:strokeWidth="1dp">
+                android:layout_marginTop="@dimen/spacing_medium">
 
                 <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="20dp">
+                    style="@style/AppPanelContent">
 
                     <com.google.android.material.textfield.TextInputLayout
-                        style="@style/AppInput"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
+                        style="@style/AppFormInput"
                         android:hint="@string/admin_grant_username">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/et_admin_username"
-                            style="@style/AppEditText"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
+                            style="@style/AppFormEditText"
                             android:inputType="text" />
 
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <TextView
                         android:id="@+id/tv_admin_error"
-                        style="@style/AppErrorText"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:visibility="gone" />
+                        style="@style/AppFormError" />
 
                     <Button
                         android:id="@+id/btn_admin_grant"
-                        style="@style/PrimaryButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="24dp"
+                        style="@style/AppFormPrimaryButton"
+                        android:layout_marginTop="@dimen/spacing_large"
                         android:text="@string/admin_grant_submit" />
 
                     <Button
                         android:id="@+id/btn_admin_back"
-                        style="@style/SecondaryButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
+                        style="@style/AppFormSecondaryButton"
+                        android:layout_marginTop="@dimen/spacing_medium"
                         android:text="@string/admin_grant_back" />
 
                 </LinearLayout>
@@ -101,20 +82,16 @@
                 android:text="@string/admin_list_title" />
 
             <com.google.android.material.card.MaterialCardView
+                style="@style/AppTranslucentCard"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:cardBackgroundColor="@color/app_translucent_background"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/app_outline"
-                app:strokeWidth="1dp">
+                android:layout_height="wrap_content">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
                     android:paddingHorizontal="16dp"
-                    android:paddingVertical="8dp">
+                    android:paddingVertical="@dimen/spacing_small">
 
                     <TextView
                         android:id="@+id/tv_current_admins_status"
@@ -122,7 +99,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:gravity="center"
-                        android:padding="12dp"
+                        android:padding="@dimen/spacing_medium"
                         android:text="@string/admin_list_loading" />
 
                     <LinearLayout
