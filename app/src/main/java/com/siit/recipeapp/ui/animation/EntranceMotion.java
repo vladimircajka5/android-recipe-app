@@ -6,10 +6,10 @@ import android.view.animation.DecelerateInterpolator;
 
 import com.siit.recipeapp.R;
 
+// S1 Pokrece i zaustavlja ulazne animacije autentifikacionih ekrana.
 public final class EntranceMotion {
 
-    // ===== Elementi =====
-
+    // Konstante
     private static final int[] CIRCLE_IDS = {
             R.id.view_register_circle_1,
             R.id.view_register_circle_2,
@@ -38,10 +38,12 @@ public final class EntranceMotion {
             R.id.btn_register_back
     };
 
+    // Constructor
     private EntranceMotion() {
     }
 
-    // ===== Funkcionalnosti =====
+
+    // ===== Animacije ekrana =====
 
     // Animacija Login ekrana
     public static void playLogin(View root) {
@@ -62,24 +64,21 @@ public final class EntranceMotion {
         stop(root, REGISTER_IDS);
     }
 
-    // ===== Privatne metode =====
+
+    // ===== Zajednicke pomocne metode =====
 
     // Pokretanje animacija ekrana
     private static void play(View root, int[] contentIds) {
 
         // Postuj sistemsko iskljucivanje animacija
-        if (!ValueAnimator.areAnimatorsEnabled()) {
-            return;
-        }
+        if (!ValueAnimator.areAnimatorsEnabled()) return;
 
-        // Krugovi - zoom in i fade in
+        // Postepeno uvecavanje i prikaz krugova
         for (int i = 0; i < CIRCLE_IDS.length; i++) {
 
             View circle = root.findViewById(CIRCLE_IDS[i]);
 
-            if (circle == null) {
-                continue;
-            }
+            if (circle == null) continue;
 
             float originalAlpha = circle.getAlpha();
 
@@ -97,17 +96,14 @@ public final class EntranceMotion {
                     .start();
         }
 
-        // Komponente - fade in i blagi pomak nagore
-        float offset = 14f * root.getResources()
-                .getDisplayMetrics().density;
+        // Postepeni prikaz elemenata i blagi pomak nagore
+        float offset = 14f * root.getResources().getDisplayMetrics().density;
 
         for (int i = 0; i < contentIds.length; i++) {
 
             View element = root.findViewById(contentIds[i]);
 
-            if (element == null) {
-                continue;
-            }
+            if (element == null) continue;
 
             element.setAlpha(0f);
             element.setTranslationY(offset);
@@ -125,15 +121,14 @@ public final class EntranceMotion {
     // Zaustavljanje animacija pri zatvaranju ekrana
     private static void stop(View root, int[] contentIds) {
 
-        for (int id : CIRCLE_IDS) {
-            View circle = root.findViewById(id);
+        cancelAnimations(root, CIRCLE_IDS);
+        cancelAnimations(root, contentIds);
+    }
 
-            if (circle != null) {
-                circle.animate().cancel();
-            }
-        }
+    // Zaustavljanje animacija zadatih elemenata
+    private static void cancelAnimations(View root, int[] ids) {
 
-        for (int id : contentIds) {
+        for (int id : ids) {
             View element = root.findViewById(id);
 
             if (element != null) {

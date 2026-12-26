@@ -17,10 +17,10 @@ import com.bumptech.glide.Glide;
 import com.siit.recipeapp.MainActivity;
 import com.siit.recipeapp.R;
 
+// S1 Prikazuje pocetnu animaciju aplikacije.
 public class SplashFragment extends Fragment {
 
-    // ===== Elementi =====
-
+    // Svojstva
     private View splashView;
     private ImageView logo;
     private TextView title;
@@ -31,40 +31,36 @@ public class SplashFragment extends Fragment {
     // Zavrsavanje splash ekrana
     private final Runnable finishRunnable = () -> {
 
-        if (!isAdded() || getView() == null) {
-            return;
-        }
+        if (!isAdded() || getView() == null) return;
 
         ((MainActivity) requireActivity()).finishSplash();
     };
 
+
     // Constructor
     public SplashFragment() {
-        // Required empty public constructor
+        // Prazan konstruktor potreban FragmentManager-u.
     }
 
-    @Override
-    public View onCreateView(LayoutInflater inflater, ViewGroup container,
-                             Bundle savedInstanceState) {
 
+    // ===== Zivotni ciklus =====
+
+    @Override
+    public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         return inflater.inflate(R.layout.fragment_splash, container, false);
     }
 
     @Override
-    public void onViewCreated(@NonNull View view,
-                              @Nullable Bundle savedInstanceState) {
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
 
         super.onViewCreated(view, savedInstanceState);
 
-        // ===== Povezivanje =====
-
+        // Povezivanje elemenata ekrana
         splashView = view;
         logo = view.findViewById(R.id.iv_splash_logo);
         title = view.findViewById(R.id.tv_splash_wordmark);
         credit = view.findViewById(R.id.tv_splash_credit);
         restored = savedInstanceState != null;
-
-        // ===== GIF =====
 
         // Ucitavanje animirane ikonice
         Glide.with(this)
@@ -85,10 +81,50 @@ public class SplashFragment extends Fragment {
             return;
         }
 
-        // ===== Animacije =====
+        playAnimation();
+    }
 
-        float density = getResources()
-                .getDisplayMetrics().density;
+    @Override
+    public void onPause() {
+
+        // Uklanjanje zakazanog zavrsetka i prekid animacija
+        splashView.removeCallbacks(finishRunnable);
+
+        logo.animate().cancel();
+        title.animate().cancel();
+        credit.animate().cancel();
+
+        // Vracanje pocetnog polozaja i providnosti
+        logo.setTranslationX(0f);
+
+        title.setTranslationX(45f * getResources().getDisplayMetrics().density);
+        title.setAlpha(0f);
+
+        credit.setAlpha(0f);
+
+        super.onPause();
+    }
+
+    @Override
+    public void onDestroyView() {
+
+        // Oslobadjanje GIF-a i referenci na elemente
+        Glide.with(this).clear(logo);
+
+        splashView = null;
+        logo = null;
+        title = null;
+        credit = null;
+
+        super.onDestroyView();
+    }
+
+
+    // ===== Animacija =====
+
+    private void playAnimation() {
+
+        float density = getResources().getDisplayMetrics().density;
 
         // GIF radi u centru 1 sekundu, pa se pomera ulevo
         logo.animate()
@@ -109,41 +145,5 @@ public class SplashFragment extends Fragment {
 
         // Zavrsavanje splash ekrana nakon 3 sekunde
         splashView.postDelayed(finishRunnable, 3000);
-    }
-
-    @Override
-    public void onPause() {
-
-        // ===== Zaustavljanje animacija =====
-
-        splashView.removeCallbacks(finishRunnable);
-
-        logo.animate().cancel();
-        title.animate().cancel();
-        credit.animate().cancel();
-
-        // Vrati pocetne pozicije
-        logo.setTranslationX(0f);
-
-        title.setTranslationX(45f * getResources().getDisplayMetrics().density);
-        title.setAlpha(0f);
-
-        credit.setAlpha(0f);
-
-        super.onPause();
-    }
-
-    @Override
-    public void onDestroyView() {
-
-        // Oslobodi GIF i reference na elemente
-        Glide.with(this).clear(logo);
-
-        splashView = null;
-        logo = null;
-        title = null;
-        credit = null;
-
-        super.onDestroyView();
     }
 }
