@@ -21,10 +21,7 @@ public final class RecipeValidator {
 
     // ===== Validacija recepta =====
 
-    // Provera ispravnosti recepta
-    public static boolean isValid(Recipe recipe) {
-        return getValidationError(recipe) == null;
-    }
+
 
     // Pronalazenje prve greske u podacima recepta
     public static String getValidationError(Recipe recipe) {
@@ -162,10 +159,6 @@ public final class RecipeValidator {
 
     // ===== Validacija koraka =====
 
-    public static boolean areStepsValid(List<RecipeStep> steps) {
-        return areStepsValid(steps, false);
-    }
-
     private static boolean areStepsValid(List<RecipeStep> steps, boolean draft) {
 
         if (steps == null || steps.isEmpty()) {
@@ -187,10 +180,6 @@ public final class RecipeValidator {
         }
 
         return true;
-    }
-
-    public static boolean isStepValid(RecipeStep step) {
-        return isStepValid(step, false);
     }
 
     private static boolean isStepValid(RecipeStep step, boolean draft) {
@@ -221,11 +210,6 @@ public final class RecipeValidator {
 
 
     // ===== Validacija medija =====
-
-    private static boolean arePhotosValid(
-            List<MediaAsset> photos, MediaPurpose purpose) {
-        return arePhotosValid(photos, purpose, false);
-    }
 
     private static boolean arePhotosValid(
             List<MediaAsset> photos, MediaPurpose purpose, boolean draft) {

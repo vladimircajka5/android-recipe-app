@@ -46,17 +46,6 @@ public final class RoomRecipeRepository implements RecipeRepository {
 
     // ===== Citanje =====
 
-    // Ucitavanje sopstvenih recepata
-    @Override
-    public List<Recipe> getOwnRecipes() {
-
-        if (!isActiveOwner()) {
-            return new ArrayList<>();
-        }
-
-        return mapRecipes(recipeDao.getOwnRecipes(ownerId));
-    }
-
     // Pronalazenje lokalno sacuvanog recepta
     @Override
     public Recipe findRecipe(String id) {
@@ -73,18 +62,6 @@ public final class RoomRecipeRepository implements RecipeRepository {
 
         return EntityMapper.recipe(entity);
     }
-
-    // Broj sopstvenih recepata
-    @Override
-    public int countOwnRecipes() {
-
-        if (!isActiveOwner()) {
-            return 0;
-        }
-
-        return recipeDao.countOwnRecipes(ownerId);
-    }
-
 
     // ===== Posmatranje =====
 

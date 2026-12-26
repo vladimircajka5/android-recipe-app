@@ -9,18 +9,11 @@ public interface ProfileImageRepository {
         void onError(String message);
     }
 
-    interface SaveCallback {
-        void onSuccess();
-        void onError(String message);
-    }
-
     // ===== Funkcionalnosti =====
 
     // Citanje URL-a profilne slike
     void loadImageUrl(String userId, LoadCallback callback);
 
-    // Cuvanje URL-a profilne slike
-    void saveImageUrl(String imageUrl, SaveCallback callback);
 
     // Zamena URL-a uz vracanje prethodne vrednosti nakon potvrde servera.
     String replaceImageUrl(String ownerId, String imageUrl) throws Exception;

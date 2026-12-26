@@ -5,6 +5,7 @@ import com.siit.recipeapp.data.model.media.MediaAsset;
 import java.util.ArrayList;
 import java.util.List;
 
+// S1 Predstavlja pojedinacni korak pripreme recepta.
 public class RecipeStep {
 
     // Svojstva
@@ -88,5 +89,4 @@ public class RecipeStep {
     public void setPhotos(List<MediaAsset> photos) {
         this.photos = photos;
     }
-
 }

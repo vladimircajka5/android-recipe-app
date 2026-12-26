@@ -33,36 +33,6 @@ public class FirebaseProfileImageRepository implements ProfileImageRepository {
                 });
     }
 
-    // Cuvanje URL-a slike
-    @Override
-    public void saveImageUrl(String imageUrl, SaveCallback callback) {
-
-        FirebaseUser user = auth.getCurrentUser();
-
-        if (user == null || !user.isEmailVerified()) {
-            callback.onError("NO_USER");
-            return;
-        }
-
-        String url = imageUrl.trim();
-
-        // Prazan URL znaci uklanjanje profilne slike
-        if (!url.isEmpty() && !isValidImageUrl(url)) {
-            callback.onError("INVALID_URL");
-            return;
-        }
-
-        firestore.collection("users")
-                .document(user.getUid())
-                .update("profileImageUrl", url)
-                .addOnSuccessListener(unused -> {
-                    callback.onSuccess();
-                })
-                .addOnFailureListener(error -> {
-                    callback.onError("IMAGE_SAVE_FAILED");
-                });
-    }
-
     // Upis novog URL-a i citanje prethodnog u jednoj Firestore transakciji.
     // Poziva se van UI niti.
     @Override

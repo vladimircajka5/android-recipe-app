@@ -1,11 +1,16 @@
 package com.siit.recipeapp.data.model.location;
 
+// Predstavlja geografsku lokaciju sa adresnim podacima i koordinatama
 public class Location {
+
+    // Svojstva
+
     private String country;
     private String region;
     private String city;
     private Double latitude;
     private Double longitude;
+
 
     // Constructor
 
@@ -18,7 +23,8 @@ public class Location {
     }
 
 
-    // Getters
+    // ===== Getters =====
+
     public String getCountry() {
         return country;
     }
@@ -40,7 +46,8 @@ public class Location {
     }
 
 
-    // Setters
+    // ===== Setters =====
+
     public void setCountry(String country) {
         this.country = country;
     }
@@ -61,8 +68,4 @@ public class Location {
         this.longitude = longitude;
     }
 
-    // Helpers
-    public boolean hasValidRegion() {
-        return region != null && !region.trim().isEmpty();
-    }
 }

@@ -24,10 +24,6 @@ public interface RecipeDao {
             "WHERE ownerId = :ownerId AND id = :id LIMIT 1")
     RecipeEntity findRecipe(String ownerId, String id);
 
-    @Query("SELECT COUNT(*) FROM recipes " +
-            "WHERE ownerId = :ownerId AND authorId = :ownerId")
-    int countOwnRecipes(String ownerId);
-
 
     // ===== Posmatranje =====
 

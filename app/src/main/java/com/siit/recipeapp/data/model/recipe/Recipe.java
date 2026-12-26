@@ -11,6 +11,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+// S1 Predstavlja recept sa podacima, sastojcima i koracima pripreme.
 public class Recipe {
 
     // Svojstva
@@ -227,5 +228,4 @@ public class Recipe {
     public void setAllergens(List<Allergen> allergens) {
         this.allergens = allergens;
     }
-
 }
