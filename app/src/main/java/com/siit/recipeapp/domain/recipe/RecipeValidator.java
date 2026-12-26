@@ -1,5 +1,6 @@
 package com.siit.recipeapp.domain.recipe;
 
+import com.siit.recipeapp.data.model.location.Location;
 import com.siit.recipeapp.data.model.media.MediaAsset;
 import com.siit.recipeapp.data.model.media.MediaPurpose;
 import com.siit.recipeapp.data.model.media.MediaType;
@@ -12,6 +13,7 @@ import com.siit.recipeapp.domain.location.LocationValidator;
 import java.net.URI;
 import java.util.List;
 
+// S1 Proverava podatke recepta, sastojaka, koraka pripreme i medija.
 public final class RecipeValidator {
 
     // Constructor
@@ -21,8 +23,6 @@ public final class RecipeValidator {
 
 
     // ===== Validacija recepta =====
-
-
 
     // Pronalazenje prve greske u podacima recepta
     public static String getValidationError(Recipe recipe) {
@@ -36,9 +36,8 @@ public final class RecipeValidator {
 
     private static String getValidationError(Recipe recipe, boolean draft) {
 
-        if (recipe == null) {
-            return "Recipe does not exist.";
-        }
+        // Postojanje recepta i osnovni identifikatori
+        if (recipe == null) return "Recipe does not exist.";
 
         if (isBlank(recipe.getId())
                 || isBlank(recipe.getAuthorId())
@@ -47,17 +46,12 @@ public final class RecipeValidator {
             return "Invalid recipe information.";
         }
 
-        if (isBlank(recipe.getTitle())) {
-            return "Enter a recipe title.";
-        }
+        // Osnovni podaci
+        if (isBlank(recipe.getTitle())) return "Enter a recipe title.";
 
-        if (recipe.getServings() <= 0) {
-            return "Enter a valid number of servings.";
-        }
+        if (recipe.getServings() <= 0) return "Enter a valid number of servings.";
 
-        if (recipe.getPreparationMinutes() < 0) {
-            return "Enter a valid preparation time.";
-        }
+        if (recipe.getPreparationMinutes() < 0) return "Enter a valid preparation time.";
 
         if (recipe.getDishType() == null
                 || recipe.getMealType() == null
@@ -65,51 +59,42 @@ public final class RecipeValidator {
             return "Select all recipe types.";
         }
 
+        // Lokacije autora i porekla recepta
         if (recipe.getOrigin() != null
                 && !LocationValidator.isValid(recipe.getOrigin())) {
             return "Invalid recipe origin.";
         }
 
-        if (recipe.getAuthorLocation() != null
-                && !LocationValidator.areCoordinatesValid(
-                recipe.getAuthorLocation().getLatitude(),
-                recipe.getAuthorLocation().getLongitude())) {
+        Location authorLocation = recipe.getAuthorLocation();
+        if (authorLocation != null && !LocationValidator.areCoordinatesValid(
+                authorLocation.getLatitude(),
+                authorLocation.getLongitude())) {
             return "Invalid author location.";
         }
 
+        // Fotografije i video
         if (!isPhotoValid(recipe.getMainPhoto(), MediaPurpose.RECIPE_MAIN_PHOTO, draft)) {
             return "Select a valid main photo.";
         }
 
-        if (!arePhotosValid(recipe.getAdditionalPhotos(),
-                MediaPurpose.RECIPE_ADDITIONAL_PHOTO, draft)) {
+        if (!arePhotosValid(recipe.getAdditionalPhotos(), MediaPurpose.RECIPE_ADDITIONAL_PHOTO, draft)) {
             return "Invalid additional photos.";
         }
 
         if (recipe.getVideo() != null
-                && !isMediaValid(
-                recipe.getVideo(),
-                MediaType.VIDEO,
-                MediaPurpose.RECIPE_VIDEO)) {
+                && !isMediaValid(recipe.getVideo(), MediaType.VIDEO, MediaPurpose.RECIPE_VIDEO)) {
             return "Invalid recipe video.";
         }
 
-        if (!areIngredientsValid(recipe.getIngredients())) {
-            return "Invalid recipe ingredients.";
-        }
+        // Sastojci, koraci i alergeni
+        if (!areIngredientsValid(recipe.getIngredients())) return "Invalid recipe ingredients.";
 
-        if (!areStepsValid(recipe.getSteps(), draft)) {
-            return "Invalid preparation steps.";
-        }
+        if (!areStepsValid(recipe.getSteps(), draft)) return "Invalid preparation steps.";
 
-        if (recipe.getAllergens() == null
-                || recipe.getAllergens().contains(null)) {
-            return "Invalid recipe allergens.";
-        }
+        if (recipe.getAllergens() == null || recipe.getAllergens().contains(null)) return "Invalid recipe allergens.";
 
-        if (recipe.getId().equals(recipe.getOriginalRecipeId())) {
-            return "Recipe cannot be its own original.";
-        }
+        // Veza sa originalnim receptom
+        if (recipe.getId().equals(recipe.getOriginalRecipeId())) return "Recipe cannot be its own original.";
 
         return null;
     }
@@ -117,25 +102,18 @@ public final class RecipeValidator {
 
     // ===== Validacija namirnica =====
 
-    public static boolean areIngredientsValid(
-            List<RecipeIngredient> ingredients) {
+    public static boolean areIngredientsValid(List<RecipeIngredient> ingredients) {
 
-        if (ingredients == null) {
-            return false;
-        }
+        if (ingredients == null) return false;
 
         for (RecipeIngredient ingredient : ingredients) {
-
-            if (!isIngredientValid(ingredient)) {
-                return false;
-            }
+            if (!isIngredientValid(ingredient)) return false;
         }
 
         return true;
     }
 
-    public static boolean isIngredientValid(
-            RecipeIngredient ingredient) {
+    public static boolean isIngredientValid(RecipeIngredient ingredient) {
 
         if (ingredient == null
                 || ingredient.getIngredient() == null
@@ -146,9 +124,7 @@ public final class RecipeValidator {
         Double quantity = ingredient.getQuantity();
 
         // Kolicina moze biti opciona
-        if (quantity == null) {
-            return true;
-        }
+        if (quantity == null) return true;
 
         return quantity > 0
                 && !Double.isNaN(quantity)
@@ -162,22 +138,16 @@ public final class RecipeValidator {
 
     private static boolean areStepsValid(List<RecipeStep> steps, boolean draft) {
 
-        if (steps == null || steps.isEmpty()) {
-            return false;
-        }
+        if (steps == null || steps.isEmpty()) return false;
 
         for (int i = 0; i < steps.size(); i++) {
 
             RecipeStep step = steps.get(i);
 
-            if (!isStepValid(step, draft)) {
-                return false;
-            }
+            if (!isStepValid(step, draft)) return false;
 
             // Redosled koraka pocinje od 1
-            if (step.getPosition() != i + 1) {
-                return false;
-            }
+            if (step.getPosition() != i + 1) return false;
         }
 
         return true;
@@ -185,20 +155,13 @@ public final class RecipeValidator {
 
     private static boolean isStepValid(RecipeStep step, boolean draft) {
 
-        if (step == null || step.getPreparationType() == null) {
-            return false;
-        }
+        if (step == null || step.getPreparationType() == null) return false;
 
-        if (step.getPosition() <= 0) {
-            return false;
-        }
+        if (step.getPosition() <= 0) return false;
 
-        if (!arePhotosValid(
-                step.getPhotos(),
-                MediaPurpose.RECIPE_STEP_PHOTO, draft)) {
-            return false;
-        }
+        if (!arePhotosValid(step.getPhotos(), MediaPurpose.RECIPE_STEP_PHOTO, draft)) return false;
 
+        // Trajanje je opciono samo za pripremu bez toplote i ostale tipove.
         Integer duration = step.getDurationMinutes();
 
         if (duration == null) {
@@ -212,33 +175,33 @@ public final class RecipeValidator {
 
     // ===== Validacija medija =====
 
-    private static boolean arePhotosValid(
-            List<MediaAsset> photos, MediaPurpose purpose, boolean draft) {
+    private static boolean arePhotosValid(List<MediaAsset> photos, MediaPurpose purpose, boolean draft) {
 
-        if (photos == null) {
-            return false;
-        }
+        if (photos == null) return false;
 
         for (MediaAsset photo : photos) {
-
-            if (!isPhotoValid(photo, purpose, draft)) {
-                return false;
-            }
+            if (!isPhotoValid(photo, purpose, draft)) return false;
         }
 
         return true;
     }
 
     private static boolean isPhotoValid(MediaAsset photo, MediaPurpose purpose, boolean draft) {
-        if (isMediaValid(photo, MediaType.IMAGE, purpose)) {
-            return true;
-        }
-        return draft && photo != null && photo.getMediaType() == MediaType.IMAGE
-                && photo.getPurpose() == purpose && isLocalPhoto(photo.getUri());
+
+        // Sacuvana fotografija mora imati udaljeni HTTPS URL.
+        if (isMediaValid(photo, MediaType.IMAGE, purpose)) return true;
+
+        // Lokalni URI je dozvoljen samo pre postavljanja fotografije.
+        return draft && photo != null
+                && photo.getMediaType() == MediaType.IMAGE
+                && photo.getPurpose() == purpose
+                && isLocalPhoto(photo.getUri());
     }
 
     private static boolean isLocalPhoto(String value) {
+
         if (isBlank(value)) return false;
+
         try {
             URI uri = URI.create(value);
             return "content".equals(uri.getScheme()) && uri.getAuthority() != null;
@@ -247,8 +210,7 @@ public final class RecipeValidator {
         }
     }
 
-    private static boolean isMediaValid(
-            MediaAsset media, MediaType type, MediaPurpose purpose) {
+    private static boolean isMediaValid(MediaAsset media, MediaType type, MediaPurpose purpose) {
 
         return media != null
                 && media.getMediaType() == type
@@ -258,25 +220,18 @@ public final class RecipeValidator {
 
     private static boolean isSharedUrl(String value) {
 
-        if (isBlank(value)) {
-            return false;
-        }
+        if (isBlank(value)) return false;
 
         try {
-
             URI uri = URI.create(value);
-
-            return "https".equalsIgnoreCase(uri.getScheme())
-                    && uri.getHost() != null;
-
+            return "https".equalsIgnoreCase(uri.getScheme()) && uri.getHost() != null;
         } catch (IllegalArgumentException e) {
-
             return false;
         }
     }
 
 
-    // ===== Pomocne metode =====
+    // ===== Zajednicke pomocne metode =====
 
     private static boolean isBlank(String value) {
 
