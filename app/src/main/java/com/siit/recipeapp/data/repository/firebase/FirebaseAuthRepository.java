@@ -199,8 +199,16 @@ public class FirebaseAuthRepository implements AuthRepository {
                             auth.signOut();
                             callback.onError("LOGIN_FAILED");
                         } else if (!user.isEmailVerified()) {
-                            auth.signOut();
-                            callback.onError("EMAIL_NOT_VERIFIED");
+                            // Ponovi slanje aktivacionog mejla i odjavi neverifikovanog korisnika.
+                            user.sendEmailVerification().addOnCompleteListener(emailTask -> {
+                                auth.signOut();
+
+                                if (emailTask.isSuccessful()) {
+                                    callback.onError("VERIFICATION_RESENT");
+                                } else {
+                                    callback.onError("VERIFICATION_SEND_FAILED");
+                                }
+                            });
                         } else {
                             callback.onSuccess();
                         }

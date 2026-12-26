@@ -177,8 +177,10 @@ public class LoginFragment extends Fragment {
 
         if ("INVALID_DATA".equals(message)) {
             tvError.setText(R.string.login_invalid_data);
-        } else if ("EMAIL_NOT_VERIFIED".equals(message)) {
-            tvError.setText(R.string.login_email_not_verified);
+        } else if ("VERIFICATION_RESENT".equals(message)) {
+            tvError.setText(R.string.login_verification_resent);
+        } else if ("VERIFICATION_SEND_FAILED".equals(message)) {
+            tvError.setText(R.string.login_verification_send_failed);
         } else {
             tvError.setText(R.string.login_failed);
         }

@@ -109,7 +109,7 @@ public class RecipeService {
         ListenerRegistration listener = recipeCatalog.observeModifications(
                 originalRecipeId,
                 catalogObserver(onLoaded, onError));
-        return listener::remove;
+        return () -> listener.remove();
     }
 
     public Runnable observePublicRecipe(
@@ -121,7 +121,7 @@ public class RecipeService {
             return () -> {};
         }
         ListenerRegistration listener = recipeCatalog.observeRecipe(recipeId, catalogObserver(onLoaded, onError));
-        return listener::remove;
+        return () -> listener.remove();
     }
 
 
