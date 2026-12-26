@@ -1,5 +1,7 @@
 package com.siit.recipeapp.data.repository.firebase;
 
+import com.google.android.gms.tasks.Task;
+import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.auth.AuthCredential;
 import com.google.firebase.auth.EmailAuthProvider;
 import com.google.firebase.auth.FirebaseAuth;
@@ -11,11 +13,14 @@ import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FirebaseFirestoreException;
 import com.google.firebase.firestore.Source;
+import com.siit.recipeapp.data.model.account.AdminAccount;
 import com.siit.recipeapp.data.model.account.UserRole;
 import com.siit.recipeapp.data.repository.AuthRepository;
 import com.siit.recipeapp.domain.validation.AuthValidator;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -408,6 +413,79 @@ public class FirebaseAuthRepository implements AuthRepository {
     }
 
 
+    // Citanje administratora i njihovih profila
+    @Override
+    public void getAdmins(AdminListCallback callback) {
 
+        if (!hasVerifiedSession()) {
+            callback.onError("NO_USER");
+            return;
+        }
 
+        firestore.collection("roles")
+                .whereEqualTo("role", "ADMIN")
+                .get(Source.SERVER)
+                .addOnSuccessListener(roles -> {
+
+                    List<Task<DocumentSnapshot>> requests = new ArrayList<>();
+
+                    for (DocumentSnapshot role : roles.getDocuments()) {
+                        requests.add(firestore.collection("users")
+                                .document(role.getId()).get(Source.SERVER));
+                    }
+
+                    Tasks.whenAllSuccess(requests)
+                            .addOnSuccessListener(results -> {
+
+                                List<AdminAccount> admins = new ArrayList<>();
+
+                                for (Object result : results) {
+                                    DocumentSnapshot profile = (DocumentSnapshot) result;
+
+                                    String username = profile.getString("username");
+                                    String email = profile.getString("email");
+
+                                    admins.add(new AdminAccount(profile.getId(),
+                                            username == null ? profile.getId() : username,
+                                            email == null ? "" : email));
+                                }
+
+                                admins.sort((first, second) ->
+                                        first.username.compareToIgnoreCase(second.username));
+
+                                callback.onSuccess(admins);
+                            })
+                            .addOnFailureListener(error -> callback.onError("ADMIN_LIST_FAILED"));
+                })
+                .addOnFailureListener(error -> callback.onError("ADMIN_LIST_FAILED"));
+    }
+
+    // Brisanje administratorske uloge, bez brisanja korisnika
+    @Override
+    public void revokeAdmin(String userId, AdminCallback callback) {
+
+        FirebaseUser currentUser = auth.getCurrentUser();
+
+        if (currentUser == null || !currentUser.isEmailVerified()) {
+            callback.onError("NO_USER");
+            return;
+        }
+
+        if (userId == null || userId.isBlank() || userId.contains("/")) {
+            callback.onError("USER_NOT_FOUND");
+            return;
+        }
+
+        if (currentUser.getUid().equals(userId)) {
+            callback.onError("SELF_ASSIGNMENT");
+            return;
+        }
+
+        // Firestore pravila proveravaju administratorsku ulogu i ciljni nalog.
+        firestore.collection("roles")
+                .document(userId)
+                .delete()
+                .addOnSuccessListener(unused -> callback.onSuccess())
+                .addOnFailureListener(error -> callback.onError("REVOKE_FAILED"));
+    }
 }
