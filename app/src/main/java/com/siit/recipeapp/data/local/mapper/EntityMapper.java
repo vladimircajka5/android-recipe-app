@@ -16,6 +16,7 @@ import com.siit.recipeapp.data.model.shopping.ShoppingList;
 import com.siit.recipeapp.data.model.shopping.ShoppingListItem;
 import com.siit.recipeapp.data.model.shopping.ShoppingListStatus;
 
+// Pretvara lokalne Room entitete u modele aplikacije i obrnuto.
 public final class EntityMapper {
     private EntityMapper() {}
 
@@ -92,6 +93,7 @@ public final class EntityMapper {
     // Pretvaranje entiteta u model
     public static Recipe recipe(RecipeEntity value) {
 
+        // Osnovni podaci iz kolona Room tabele
         Recipe recipe = new Recipe(
                 value.id,
                 value.title,
@@ -102,22 +104,24 @@ public final class EntityMapper {
                 value.authorUsername
         );
 
+        // Opcioni podaci i veza sa originalnim receptom
         recipe.setDescription(value.description);
         recipe.setStory(value.story);
         recipe.setOriginalRecipeId(value.originalRecipeId);
         recipe.setModificationDescription(value.modificationDescription);
 
+        // Sastojci, koraci, lokacije i mediji se obnavljaju iz JSON kolone.
         RecipeDetailsMapper.fromJson(recipe, value.detailsJson);
 
         return recipe;
     }
 
     // Pretvaranje modela u entitet
-    public static RecipeEntity recipe(
-            Recipe value, String ownerId, SyncState state) {
+    public static RecipeEntity recipe(Recipe value, String ownerId, SyncState state) {
 
         RecipeEntity entity = new RecipeEntity();
 
+        // Osnovni podaci se cuvaju u zasebnim kolonama.
         entity.id = value.getId();
         entity.title = value.getTitle();
         entity.description = value.getDescription();
@@ -126,6 +130,7 @@ public final class EntityMapper {
         entity.preparationMinutes = value.getPreparationMinutes();
         entity.createdAt = value.getCreatedAt();
 
+        // ownerId odredjuje cija je lokalna kopija, a authorId ko je autor recepta.
         entity.ownerId = ownerId;
         entity.authorId = value.getAuthorId();
         entity.authorUsername = value.getAuthorUsername();
@@ -133,8 +138,10 @@ public final class EntityMapper {
         entity.originalRecipeId = value.getOriginalRecipeId();
         entity.modificationDescription = value.getModificationDescription();
 
+        // Slozeni podaci se cuvaju zajedno u jednoj JSON koloni.
         entity.detailsJson = RecipeDetailsMapper.toJson(value);
 
+        // Stanje i vreme izmene koriste se pri sinhronizaciji sa serverom.
         entity.syncState = state.name();
         entity.updatedAt = System.currentTimeMillis();
 
