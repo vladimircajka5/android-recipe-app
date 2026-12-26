@@ -1,4 +1,4 @@
-package com.siit.recipeapp.data.local;
+package com.siit.recipeapp.data.local.mapper;
 
 
 import com.siit.recipeapp.data.model.catalog.Allergen;

@@ -7,7 +7,7 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.Transformations;
 
 import com.siit.recipeapp.RecipeApplication;
-import com.siit.recipeapp.data.local.EntityMapper;
+import com.siit.recipeapp.data.local.mapper.EntityMapper;
 import com.siit.recipeapp.data.local.RecipeDatabase;
 import com.siit.recipeapp.data.local.SyncState;
 import com.siit.recipeapp.data.local.dao.RecipeDao;

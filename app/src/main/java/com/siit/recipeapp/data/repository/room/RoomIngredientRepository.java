@@ -3,7 +3,7 @@ package com.siit.recipeapp.data.repository.room;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.Transformations;
 
-import com.siit.recipeapp.data.local.EntityMapper;
+import com.siit.recipeapp.data.local.mapper.EntityMapper;
 import com.siit.recipeapp.data.local.LocalDataSeeder;
 import com.siit.recipeapp.data.local.RecipeDatabase;
 import com.siit.recipeapp.data.local.entity.IngredientEntity;

@@ -3,7 +3,7 @@ package com.siit.recipeapp.data.repository.room;
 import android.content.Context;
 
 import com.siit.recipeapp.RecipeApplication;
-import com.siit.recipeapp.data.local.EntityMapper;
+import com.siit.recipeapp.data.local.mapper.EntityMapper;
 import com.siit.recipeapp.data.local.RecipeDatabase;
 import com.siit.recipeapp.data.local.SyncState;
 import com.siit.recipeapp.data.local.entity.ShoppingListEntity;
