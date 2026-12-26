@@ -7,8 +7,11 @@ import androidx.room.PrimaryKey;
 
 import java.util.UUID;
 
+// S1 Predstavlja lokalno sacuvan korisnicki profil.
 @Entity(tableName = "user_profiles")
 public final class UserProfileEntity {
+
+    // Svojstva
 
     @PrimaryKey
     @NonNull
@@ -35,6 +38,9 @@ public final class UserProfileEntity {
     @NonNull
     @ColumnInfo(defaultValue = "''")
     public String localRevision = UUID.randomUUID().toString();
+
+
+    // Constructor
 
     public UserProfileEntity() {
     }

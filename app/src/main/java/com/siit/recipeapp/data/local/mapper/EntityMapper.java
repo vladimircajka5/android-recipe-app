@@ -1,5 +1,6 @@
-package com.siit.recipeapp.data.local;
+package com.siit.recipeapp.data.local.mapper;
 
+import com.siit.recipeapp.data.local.SyncState;
 import com.siit.recipeapp.data.local.entity.IngredientEntity;
 import com.siit.recipeapp.data.local.entity.PantryEntity;
 import com.siit.recipeapp.data.local.entity.ProductEntity;

@@ -5,7 +5,7 @@ import android.util.Log;
 
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.QuerySnapshot;
-import com.siit.recipeapp.data.local.EntityMapper;
+import com.siit.recipeapp.data.local.mapper.EntityMapper;
 import com.siit.recipeapp.data.local.RecipeDatabase;
 import com.siit.recipeapp.data.local.entity.RecipeEntity;
 import com.siit.recipeapp.data.local.entity.SyncTombstoneEntity;

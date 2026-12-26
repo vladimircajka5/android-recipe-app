@@ -9,29 +9,16 @@ import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.siit.recipeapp.data.repository.ProfileImageRepository;
 
+// S1 Cuva referencu profilne fotografije u Firestore bazi.
 public class FirebaseProfileImageRepository implements ProfileImageRepository {
     // Veze
+
     private final FirebaseAuth auth = FirebaseAuth.getInstance();
     private final FirebaseFirestore firestore = FirebaseFirestore.getInstance();
 
-    // ===== Funkcionalnosti =====
 
-    // Citanje URL-a slike
-    @Override
-    public void loadImageUrl(String userId, LoadCallback callback) {
 
-        firestore.collection("users")
-                .document(userId)
-                .get()
-                .addOnSuccessListener(document -> {
-
-                    String imageUrl = document.getString("profileImageUrl");
-                    callback.onSuccess(imageUrl);
-                })
-                .addOnFailureListener(error -> {
-                    callback.onError("IMAGE_LOAD_FAILED");
-                });
-    }
+    // ===== Zamena fotografije =====
 
     // Upis novog URL-a i citanje prethodnog u jednoj Firestore transakciji.
     // Poziva se van UI niti.

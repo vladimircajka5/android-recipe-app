@@ -4,6 +4,7 @@ import android.content.Context;
 
 import com.siit.recipeapp.data.local.RecipeDatabase;
 import com.siit.recipeapp.data.repository.firebase.FirebaseCatalogRepository;
+import com.siit.recipeapp.data.repository.firebase.FirebaseAuthRepository;
 import com.siit.recipeapp.data.repository.firebase.FirebaseFavoriteRepository;
 import com.siit.recipeapp.data.repository.firebase.FirebaseProfileImageRepository;
 import com.siit.recipeapp.data.repository.firebase.FirebasePublicProfileRepository;
@@ -14,6 +15,7 @@ import com.siit.recipeapp.data.repository.room.RoomProfileRepository;
 import com.siit.recipeapp.data.repository.supabase.SupabaseRecipePhotos;
 import com.siit.recipeapp.data.repository.supabase.SupabaseProfilePhotos;
 import com.siit.recipeapp.domain.service.IngredientService;
+import com.siit.recipeapp.domain.service.AuthService;
 import com.siit.recipeapp.domain.service.ProfileService;
 import com.siit.recipeapp.domain.service.CatalogService;
 import com.siit.recipeapp.domain.service.RecipeService;
@@ -74,6 +76,13 @@ public final class AppRepositories {
                 () -> new LocationGeocodingService(applicationContext)
         );
     }
+
+    // ===== Autentifikacija =====
+
+    public static AuthService createAuthService() {
+        return new AuthService(new FirebaseAuthRepository());
+    }
+
 
     // ===== Profili =====
 

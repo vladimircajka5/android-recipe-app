@@ -11,22 +11,17 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 
 import com.bumptech.glide.Glide;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.account.PublicProfile;
 import com.siit.recipeapp.data.model.location.Location;
-import com.siit.recipeapp.data.model.recipe.Recipe;
-import com.siit.recipeapp.data.repository.AppRepositories;
-import com.siit.recipeapp.domain.service.ProfileService;
-import com.siit.recipeapp.domain.service.ReportService;
-import com.siit.recipeapp.ui.report.ReportUi;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 
-// Prikaz javnih podataka korisnika
+// S1 Prikazuje javne podatke i broj objavljenih recepata korisnika.
 public class PublicProfileFragment extends Fragment {
 
     // Argumenti
@@ -35,27 +30,14 @@ public class PublicProfileFragment extends Fragment {
     private static final String ARG_USERNAME = "username";
 
 
-    // Svojstva
-
-    private List<Recipe> recipes;
-    private Set<String> removedRecipeIds;
-    private boolean fromCache;
-    private boolean countFailed;
-
-
     // Veze
 
-    private ProfileService profileService;
-    private ReportService reportService;
-
-    private Runnable stopRecipes;
-    private Runnable stopModeration;
+    private PublicProfileViewModel model;
 
 
     // Constructor
 
     public PublicProfileFragment() {
-        // Required empty public constructor
     }
 
     public static PublicProfileFragment newInstance(String userId, String username) {
@@ -72,11 +54,10 @@ public class PublicProfileFragment extends Fragment {
     }
 
 
-    // ===== Lifecycle =====
+    // ===== Zivotni ciklus =====
 
     @Override
-    public View onCreateView(LayoutInflater inflater, ViewGroup container,
-                             Bundle savedInstanceState) {
+    public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
 
         return inflater.inflate(R.layout.fragment_public_profile, container, false);
     }
@@ -85,77 +66,45 @@ public class PublicProfileFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        profileService = AppRepositories.createProfileService(requireContext());
-        reportService = ReportUi.serviceIfConfigured(requireContext());
-
-        recipes = null;
-        removedRecipeIds = null;
-        fromCache = false;
-        countFailed = false;
+        model = new ViewModelProvider(this).get(PublicProfileViewModel.class);
 
         TextView tvCount = view.findViewById(R.id.tv_profile_recipe_count);
         View cardRecipes = view.findViewById(R.id.card_profile_recipes);
-
         tvCount.setText("—");
         cardRecipes.setEnabled(false);
 
-        // Ucitavanje korisnickih podataka
-        loadProfile(view);
+        // Prikaz korisnickih podataka
+        model.getProfile().observe(getViewLifecycleOwner(), profile -> {
+            if (profile == null) return;
+
+            bindProfile(view, profile);
+            cardRecipes.setEnabled(true);
+            cardRecipes.setOnClickListener(v -> getParentFragmentManager().popBackStack());
+        });
+
+        model.getUnavailable().observe(getViewLifecycleOwner(), unavailable -> {
+            if (!Boolean.TRUE.equals(unavailable)) return;
+
+            TextView tvUsername = view.findViewById(R.id.tv_profile_username);
+            tvUsername.setText(R.string.other_profile_unavailable);
+        });
+
+        // Broj objavljenih recepata
+        model.getRecipeCount().observe(getViewLifecycleOwner(), count ->
+                tvCount.setText(count == null ? "—" : String.valueOf(count)));
+
+        Bundle args = requireArguments();
+        model.loadProfile(args.getString(ARG_USER_ID), args.getString(ARG_USERNAME));
     }
 
     @Override
     public void onDestroyView() {
-
-        if (stopRecipes != null) {
-            stopRecipes.run();
-        }
-
-        if (stopModeration != null) {
-            stopModeration.run();
-        }
-
-        stopRecipes = null;
-        stopModeration = null;
-
+        model.stopObserving();
         super.onDestroyView();
     }
 
 
     // ===== Profil =====
-
-    // Ucitavanje javnog profila
-    private void loadProfile(View view) {
-
-        Bundle args = requireArguments();
-
-        String userId = args.getString(ARG_USER_ID);
-        String username = args.getString(ARG_USERNAME);
-
-        profileService.loadPublicProfile(userId, username, profile -> {
-
-            if (!isCurrentView(view)) {
-                return;
-            }
-
-            bindProfile(view, profile);
-            observeRecipeCount(view, profile.userId);
-
-            View cardRecipes = view.findViewById(R.id.card_profile_recipes);
-
-            cardRecipes.setEnabled(true);
-            cardRecipes.setOnClickListener(v ->
-                    getParentFragmentManager().popBackStack());
-
-        }, error -> {
-
-            if (!isCurrentView(view)) {
-                return;
-            }
-
-            TextView tvUsername = view.findViewById(R.id.tv_profile_username);
-            tvUsername.setText(R.string.other_profile_unavailable);
-        });
-    }
 
     // Prikaz korisnickih podataka
     private void bindProfile(View view, PublicProfile profile) {
@@ -207,86 +156,5 @@ public class PublicProfileFragment extends Fragment {
                 .error(R.drawable.ic_avatar_placeholder)
                 .centerCrop()
                 .into(ivAvatar);
-    }
-
-
-    // ===== Recepti =====
-
-    // Automatsko azuriranje broja objavljenih recepata
-    private void observeRecipeCount(View view, String authorId) {
-
-        if (reportService == null) {
-            return;
-        }
-
-        stopRecipes = profileService.observePublishedRecipes(authorId, (values, cached) -> {
-
-            if (!isCurrentView(view)) {
-                return;
-            }
-
-            recipes = values;
-            fromCache = cached;
-
-            renderRecipeCount(view);
-
-        }, error -> onCountError(view));
-
-        stopModeration = reportService.observeRemovedRecipeIds(ids -> {
-
-            if (!isCurrentView(view)) {
-                return;
-            }
-
-            removedRecipeIds = ids;
-
-            renderRecipeCount(view);
-
-        }, error -> onCountError(view));
-    }
-
-    // Prikaz broja dostupnih recepata
-    private void renderRecipeCount(View view) {
-
-        if (countFailed || recipes == null || removedRecipeIds == null) {
-            return;
-        }
-
-        int count = 0;
-
-        for (Recipe recipe : recipes) {
-
-            if (!removedRecipeIds.contains(recipe.getId())) {
-                count++;
-            }
-        }
-
-        TextView tvCount = view.findViewById(R.id.tv_profile_recipe_count);
-
-        if (fromCache && count == 0) {
-            tvCount.setText("—");
-        } else {
-            tvCount.setText(String.valueOf(count));
-        }
-    }
-
-    // Greska pri ucitavanju broja recepata
-    private void onCountError(View view) {
-
-        if (!isCurrentView(view)) {
-            return;
-        }
-
-        countFailed = true;
-
-        TextView tvCount = view.findViewById(R.id.tv_profile_recipe_count);
-        tvCount.setText("—");
-    }
-
-
-    // ===== Pomocne metode =====
-
-    private boolean isCurrentView(View view) {
-        return isAdded() && getView() == view;
     }
 }

@@ -2,24 +2,35 @@ package com.siit.recipeapp.data.repository.room;
 
 import android.content.Context;
 
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.Transformations;
+
 import com.siit.recipeapp.RecipeApplication;
 import com.siit.recipeapp.data.local.RecipeDatabase;
 import com.siit.recipeapp.data.local.SyncState;
 import com.siit.recipeapp.data.local.entity.UserProfileEntity;
 import com.siit.recipeapp.data.model.account.Profile;
-import com.siit.recipeapp.data.model.account.CurrentProfile;
 import com.siit.recipeapp.data.model.location.Location;
 import com.siit.recipeapp.data.remote.UserDataSession;
 import com.siit.recipeapp.data.repository.ProfileRepository;
-import com.siit.recipeapp.domain.validation.ProfileValidator;
 
 import java.util.UUID;
 
+// S1 Ucitava i cuva profil prijavljenog korisnika u lokalnoj bazi.
 public final class RoomProfileRepository implements ProfileRepository {
+
+    // Svojstva
+
+    private final String ownerId;
+
+    // Veze
 
     private final RecipeDatabase database;
     private final Context context;
-    private final String ownerId;
+
+
+    // Constructor
 
     public RoomProfileRepository(RecipeDatabase database, Context context) {
         this.database = database;
@@ -27,74 +38,59 @@ public final class RoomProfileRepository implements ProfileRepository {
         this.ownerId = UserDataSession.currentOwnerId(this.context);
     }
 
-    private boolean isActiveOwner() {
-        return ownerId != null
-                && ownerId.equals(UserDataSession.currentOwnerId(context));
+    // ===== Ucitavanje profila =====
+
+    @Override
+    public String getOwnerId() {
+        return isActiveOwner() ? ownerId : null;
     }
 
     @Override
-    public CurrentProfile getCurrentProfile() {
+    public Profile getCurrentProfile() {
 
-        if (!isActiveOwner()) {
-            return null;
-        }
+        if (!isActiveOwner()) return null;
 
-        UserProfileEntity entity = database.userProfileDao().getProfile(ownerId);
-
-        if (entity == null || entity.username == null || entity.username.trim().isEmpty()) {
-            return null;
-        }
-
-        Location location = new Location(entity.country, entity.region, entity.city,
-                entity.latitude, entity.longitude);
-
-        return new CurrentProfile(ownerId, entity.username, location);
+        return toProfile(database.userProfileDao().getProfile(ownerId));
     }
 
     @Override
-    public Profile getProfile(String username) {
-        if (!isActiveOwner()) {
-            return null;
-        }
+    public LiveData<Profile> observeCurrentProfile() {
 
-        UserProfileEntity entity = database.userProfileDao()
-                .getProfile(ownerId);
+        if (!isActiveOwner()) return new MutableLiveData<>(null);
 
-        if (entity == null || !entity.username.equals(username)) {
-            return null;
-        }
-
-        Location location = new Location(
-                entity.country,
-                entity.region,
-                entity.city,
-                entity.latitude,
-                entity.longitude
-        );
-
-        return new Profile(entity.biography, location);
+        return Transformations.map(database.userProfileDao().observeProfile(ownerId), this::toProfile);
     }
 
+    private Profile toProfile(UserProfileEntity entity) {
+
+        if (!isActiveOwner() || entity == null) return null;
+
+        if (entity.username == null || entity.username.trim().isEmpty()) return null;
+
+        Location location = new Location(entity.country, entity.region, entity.city, entity.latitude, entity.longitude);
+        return new Profile(ownerId, entity.username, entity.biography, location);
+    }
+
+
+    // ===== Cuvanje profila =====
+
     @Override
-    public void updateProfile(String username, Profile profile) {
-        if (!ProfileValidator.isValid(profile)) {
-            throw new IllegalArgumentException("Invalid profile data.");
-        }
+    public void updateProfile(Profile profile) {
 
         database.runInTransaction(() -> {
-            if (!isActiveOwner()) {
+            if (!isActiveOwner() || !ownerId.equals(profile.getUserId())) {
                 throw new IllegalStateException(
                         "Sign in again before changing profile data.");
             }
 
-            UserProfileEntity entity = database.userProfileDao()
-                    .getProfile(ownerId);
+            UserProfileEntity entity = database.userProfileDao().getProfile(ownerId);
 
-            if (entity == null || !entity.username.equals(username)) {
+            if (entity == null || !entity.username.equals(profile.getUsername())) {
                 throw new IllegalStateException(
                         "Own profile must be downloaded before editing.");
             }
 
+            // Menjamo samo podatke profila, ostala lokalna polja ostaju nepromenjena.
             Location location = profile.getLocation();
 
             entity.biography = profile.getBiography();
@@ -104,6 +100,7 @@ public final class RoomProfileRepository implements ProfileRepository {
             entity.latitude = location.getLatitude();
             entity.longitude = location.getLongitude();
 
+            // Evidentiranje lokalne izmene za sinhronizaciju
             entity.syncState = SyncState.PENDING.name();
             entity.updatedAt = System.currentTimeMillis();
             entity.localRevision = UUID.randomUUID().toString();
@@ -111,6 +108,18 @@ public final class RoomProfileRepository implements ProfileRepository {
             database.userProfileDao().upsert(entity);
         });
 
-        ((RecipeApplication) context).syncSignedInUser();
+        refreshProfile();
+    }
+
+    @Override
+    public void refreshProfile() {
+        if (isActiveOwner()) ((RecipeApplication) context).syncSignedInUser();
+    }
+
+
+    // ===== Zajednicke pomocne metode =====
+
+    private boolean isActiveOwner() {
+        return ownerId != null && ownerId.equals(UserDataSession.currentOwnerId(context));
     }
 }

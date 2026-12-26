@@ -3,7 +3,6 @@ package com.siit.recipeapp.ui.profile;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -19,9 +18,6 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
-import androidx.lifecycle.LiveData;
-import androidx.lifecycle.MutableLiveData;
-import androidx.lifecycle.ViewModel;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.bumptech.glide.Glide;
@@ -29,15 +25,8 @@ import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputEditText;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.ui.common.DropdownAdapter;
-import com.siit.recipeapp.RecipeApplication;
-import com.siit.recipeapp.data.local.RecipeDatabase;
-import com.siit.recipeapp.data.local.entity.UserProfileEntity;
 import com.siit.recipeapp.data.model.account.Profile;
 import com.siit.recipeapp.data.model.location.Location;
-import com.siit.recipeapp.data.remote.UserDataSession;
-import com.siit.recipeapp.data.repository.AppRepositories;
-import com.siit.recipeapp.data.repository.ProfileImageRepository;
-import com.siit.recipeapp.domain.service.ProfileService;
 import com.siit.recipeapp.domain.validation.ProfileValidator;
 
 import java.util.ArrayList;
@@ -46,12 +35,13 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+// S1 Omogucava uredjivanje podataka i fotografije sopstvenog profila.
 public class EditProfileFragment extends Fragment {
 
     // Svojstva
 
     private final Map<String, String> countryOptions = new HashMap<>();
-    private UserProfileEntity currentProfile;
+    private Profile currentProfile;
     private String imageUrl = "";
     private Uri selectedPhoto;
     private boolean photoEdited;
@@ -59,8 +49,7 @@ public class EditProfileFragment extends Fragment {
 
     // Veze
 
-    private ProfileService profileService;
-    private SaveViewModel saveViewModel;
+    private EditProfileViewModel saveViewModel;
     private ImageView ivAvatar;
     private View btnRemovePhoto;
     private final ActivityResultLauncher<PickVisualMediaRequest> pickPhoto =
@@ -83,7 +72,7 @@ public class EditProfileFragment extends Fragment {
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        saveViewModel = new ViewModelProvider(this).get(SaveViewModel.class);
+        saveViewModel = new ViewModelProvider(this).get(EditProfileViewModel.class);
         if (savedInstanceState != null) {
             photoEdited = savedInstanceState.getBoolean("photoEdited");
             String photo = savedInstanceState.getString("selectedPhoto");
@@ -114,16 +103,13 @@ public class EditProfileFragment extends Fragment {
         btnRemovePhoto.setOnClickListener(v -> removePhoto());
         refreshPhotoPreview();
 
-        String userId = UserDataSession.currentOwnerId(requireContext());
+        String userId = saveViewModel.getOwnerId();
         if (userId == null) {
             ivAvatar.setEnabled(false);
             btnRemovePhoto.setEnabled(false);
             showError(tvError, R.string.edit_profile_not_ready);
             return;
         }
-
-        profileService = AppRepositories.createProfileService(requireContext().getApplicationContext());
-        RecipeDatabase database = RecipeDatabase.getInstance(requireContext());
 
         OnBackPressedCallback back = new OnBackPressedCallback(false) {
             @Override
@@ -134,7 +120,7 @@ public class EditProfileFragment extends Fragment {
         requireActivity().getOnBackPressedDispatcher().addCallback(getViewLifecycleOwner(), back);
 
         // Ucitavanje podataka iz lokalne baze
-        database.userProfileDao().observeProfile(userId).observe(getViewLifecycleOwner(), profile -> {
+        saveViewModel.getProfile().observe(getViewLifecycleOwner(), profile -> {
             if (profile == null) {
                 btnSave.setEnabled(false);
                 showError(tvError, R.string.edit_profile_not_ready);
@@ -142,12 +128,12 @@ public class EditProfileFragment extends Fragment {
             }
 
             if (currentProfile == null) {
-                etUsername.setText(profile.username);
+                etUsername.setText(profile.getUsername());
                 if (savedInstanceState == null) {
-                    etCountry.setText(findCountryOption(profile.country), false);
-                    etRegion.setText(profile.region);
-                    etCity.setText(profile.city);
-                    etBio.setText(profile.biography);
+                    etCountry.setText(findCountryOption(profile.getLocation().getCountry()), false);
+                    etRegion.setText(profile.getLocation().getRegion());
+                    etCity.setText(profile.getLocation().getCity());
+                    etBio.setText(profile.getBiography());
                 }
             }
 
@@ -156,24 +142,15 @@ public class EditProfileFragment extends Fragment {
         });
 
         // Ucitavanje trenutne profilne slike
-        profileService.loadImageUrl(userId, new ProfileImageRepository.LoadCallback() {
-            @Override
-            public void onSuccess(String url) {
-                if (!isAdded() || getView() != view) return;
-                imageUrl = url == null ? "" : url;
-                refreshPhotoPreview();
-            }
-
-            @Override
-            public void onError(String message) {
-                // Tekstualni profil i dalje moze da se uredjuje.
-            }
+        saveViewModel.getImageUrl().observe(getViewLifecycleOwner(), url -> {
+            imageUrl = url == null ? "" : url;
+            refreshPhotoPreview();
         });
 
         // Stanje cuvanja ostaje sacuvano pri rotaciji ekrana.
         saveViewModel.getResult().observe(getViewLifecycleOwner(), result -> {
             if (result == null) return;
-            saving = result == SaveViewModel.SAVING;
+            saving = result == EditProfileViewModel.SAVING;
             back.setEnabled(saving);
             btnSave.setEnabled(!saving && currentProfile != null);
             btnCancel.setEnabled(!saving);
@@ -187,7 +164,7 @@ public class EditProfileFragment extends Fragment {
 
             if (saving) return;
             saveViewModel.clearResult();
-            if (result == SaveViewModel.SUCCESS) {
+            if (result == EditProfileViewModel.SUCCESS) {
                 Toast.makeText(requireContext(), R.string.edit_profile_success, Toast.LENGTH_SHORT).show();
                 getParentFragmentManager().popBackStack();
             } else {
@@ -196,16 +173,7 @@ public class EditProfileFragment extends Fragment {
                     photoEdited = false;
                     selectedPhoto = null;
                     refreshPhotoPreview();
-                    profileService.loadImageUrl(userId, new ProfileImageRepository.LoadCallback() {
-                        @Override
-                        public void onSuccess(String url) {
-                            if (!isAdded() || getView() != view) return;
-                            imageUrl = url == null ? "" : url;
-                            refreshPhotoPreview();
-                        }
-                        @Override
-                        public void onError(String message) { }
-                    });
+                    saveViewModel.loadPhoto();
                 }
                 showError(tvError, result);
             }
@@ -231,17 +199,20 @@ public class EditProfileFragment extends Fragment {
                     null,
                     null
             );
-            Profile profile = new Profile(etBio.getText().toString().trim(), location);
+            Profile profile = new Profile(
+                    currentProfile.getUserId(),
+                    currentProfile.getUsername(),
+                    etBio.getText().toString().trim(),
+                    location);
             if (!ProfileValidator.isValid(profile)) {
                 showError(tvError, R.string.edit_profile_invalid_data);
                 return;
             }
 
-            saveViewModel.save(profileService, userId, currentProfile.username, profile,
-                    photoEdited, selectedPhoto);
+            saveViewModel.save(profile, photoEdited, selectedPhoto);
         });
 
-        ((RecipeApplication) requireActivity().getApplication()).syncSignedInUser();
+        saveViewModel.loadProfile();
     }
 
     @Override
@@ -270,8 +241,9 @@ public class EditProfileFragment extends Fragment {
     private void onPhotoPicked(Uri uri) {
         if (uri == null || !isAdded() || saving) return;
         try {
-            requireContext().getContentResolver().takePersistableUriPermission(
-                    uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            requireContext()
+                    .getContentResolver()
+                    .takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
         } catch (SecurityException error) {
             Toast.makeText(requireContext(), R.string.edit_profile_photo_access_error, Toast.LENGTH_SHORT).show();
             return;
@@ -294,9 +266,8 @@ public class EditProfileFragment extends Fragment {
             return;
         }
 
-        String source = photoEdited
-                ? (selectedPhoto == null ? "" : selectedPhoto.toString())
-                : imageUrl;
+        String source = imageUrl;
+        if (photoEdited) source = selectedPhoto == null ? "" : selectedPhoto.toString();
 
         Glide.with(this)
                 .load(source.isEmpty() ? null : source)
@@ -375,44 +346,4 @@ public class EditProfileFragment extends Fragment {
     }
 
 
-    // ===== Cuvanje =====
-
-    public static class SaveViewModel extends ViewModel {
-        private static final int SAVING = -1;
-        private static final int SUCCESS = 0;
-        private final MutableLiveData<Integer> result = new MutableLiveData<>();
-
-        public LiveData<Integer> getResult() {
-            return result;
-        }
-
-        public void clearResult() {
-            result.setValue(null);
-        }
-
-        public void save(ProfileService service, String ownerId, String username, Profile profile,
-                         boolean photoEdited, Uri photo) {
-            if (Integer.valueOf(SAVING).equals(result.getValue())) return;
-            result.setValue(SAVING);
-            new Thread(() -> {
-                if (photoEdited) {
-                    try {
-                        service.saveProfilePhoto(ownerId, photo);
-                    } catch (Exception error) {
-                        Log.w("EditProfile", "Profile photo save failed", error);
-                        result.postValue(R.string.edit_profile_photo_save_failed);
-                        return;
-                    }
-                }
-                try {
-                    service.updateProfile(username, profile);
-                    result.postValue(SUCCESS);
-                } catch (RuntimeException error) {
-                    Log.w("EditProfile", "Profile data save failed", error);
-                    result.postValue(photoEdited ? R.string.edit_profile_data_failed_after_photo
-                            : R.string.edit_profile_save_failed);
-                }
-            }).start();
-        }
-    }
 }

@@ -8,8 +8,11 @@ import androidx.room.Query;
 
 import com.siit.recipeapp.data.local.entity.UserProfileEntity;
 
+// S1 Definise lokalne upite i operacije sinhronizacije profila.
 @Dao
 public interface UserProfileDao {
+
+    // ===== Profil =====
 
     @Query("SELECT * FROM user_profiles WHERE ownerId = :ownerId LIMIT 1")
     UserProfileEntity getProfile(String ownerId);
@@ -19,6 +22,9 @@ public interface UserProfileDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     void upsert(UserProfileEntity profile);
+
+
+    // ===== Sinhronizacija =====
 
     @Query("SELECT * FROM user_profiles " +
             "WHERE ownerId = :ownerId AND syncState = 'PENDING' LIMIT 1")

@@ -9,7 +9,7 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.MetadataChanges;
 
-import com.siit.recipeapp.data.local.ProposalNotificationMapper;
+import com.siit.recipeapp.data.local.mapper.ProposalNotificationMapper;
 import com.siit.recipeapp.data.model.account.UserRole;
 import com.siit.recipeapp.data.model.notification.AppNotification;
 import com.siit.recipeapp.data.model.proposal.CategoryProposal;

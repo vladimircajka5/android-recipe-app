@@ -3,8 +3,9 @@ package com.siit.recipeapp.domain.service;
 import android.net.Uri;
 import android.util.Log;
 
+import androidx.lifecycle.LiveData;
+
 import com.siit.recipeapp.data.model.account.Profile;
-import com.siit.recipeapp.data.model.account.CurrentProfile;
 import com.siit.recipeapp.data.model.account.PublicProfile;
 import com.siit.recipeapp.data.model.recipe.Recipe;
 import com.siit.recipeapp.data.repository.firebase.FirebasePublicProfileRepository;
@@ -22,6 +23,7 @@ import java.util.function.Consumer;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Supplier;
 
+// S1 Upravlja korisnickim profilima i njihovim fotografijama.
 public class ProfileService {
 
     // Veze
@@ -52,47 +54,107 @@ public class ProfileService {
 
     // ===== Profil =====
 
-    public CurrentProfile getCurrentProfile() {
+    public String getOwnerId() {
+        return repository.getOwnerId();
+    }
+
+    public Profile getCurrentProfile() {
         return repository.getCurrentProfile();
     }
 
-
-    public Profile prepareUpdate(Profile currentProfile, String biography, Location location) {
-
-        if (currentProfile == null) {
-            throw new IllegalArgumentException("Current profile cannot be null");
-        }
-
-        Profile updatedProfile = new Profile(biography, location);
-
-        if (!ProfileValidator.isValid(updatedProfile)) {
-            throw new IllegalArgumentException("Invalid profile data");
-        }
-
-        return updatedProfile;
+    public LiveData<Profile> observeCurrentProfile() {
+        return repository.observeCurrentProfile();
     }
 
-    public void updateProfile(String username, Profile profile) {
+    public void refreshProfile() {
+        repository.refreshProfile();
+    }
 
-        if (profile == null || profile.getLocation() == null) {
+    public void updateProfile(Profile profile) {
+
+        // Validacija podataka i vlasnistva
+        if (!ProfileValidator.isValid(profile)) {
             throw new IllegalArgumentException("Invalid profile data.");
         }
-        Profile currentProfile = repository.getProfile(username);
-        if (currentProfile == null) {
+
+        Profile currentProfile = repository.getCurrentProfile();
+        if (currentProfile == null || !currentProfile.getUserId().equals(profile.getUserId())
+                || !currentProfile.getUsername().equals(profile.getUsername())) {
             throw new IllegalStateException("Own profile must be downloaded before editing.");
         }
 
+        // S3 Zadrzavanje ili odredjivanje koordinata lokacije
         Location resolvedLocation = resolveProfileLocation(currentProfile.getLocation(), profile.getLocation());
-        Profile updatedProfile = prepareUpdate(
-                currentProfile,
+        Profile updatedProfile = new Profile(
+                profile.getUserId(),
+                profile.getUsername(),
                 profile.getBiography(),
-                resolvedLocation
-        );
+                resolvedLocation);
 
-        repository.updateProfile(username, updatedProfile);
+        if (!ProfileValidator.isValid(updatedProfile)) {
+            throw new IllegalArgumentException("Invalid profile data.");
+        }
+
+        // Cuvanje profila
+        repository.updateProfile(updatedProfile);
     }
 
-    // ===== Geokodiranje profila =====
+
+    // ===== Javni profil =====
+
+    public void loadPublicProfile(
+            String userId,
+            String username,
+            Consumer<PublicProfile> onLoaded,
+            Consumer<Exception> onError) {
+        if (userId != null && !userId.isBlank() && !userId.contains("/")) {
+            publicProfiles.loadProfile(userId, onLoaded, onError);
+        } else if (AuthValidator.isValidUsername(username)) {
+            String key = username.trim().toLowerCase(Locale.ROOT);
+            publicProfiles.findUserId(key,
+                    id -> publicProfiles.loadProfile(id, onLoaded, onError), onError);
+        } else {
+            onError.accept(new IllegalArgumentException("Invalid user."));
+        }
+    }
+
+    public Runnable observePublishedRecipes(
+            String authorId,
+            BiConsumer<List<Recipe>, Boolean> onLoaded,
+            Consumer<Exception> onError) {
+        return publicProfiles.observePublishedRecipes(authorId, onLoaded, onError);
+    }
+
+
+    // ===== Profilna fotografija =====
+
+    // Poziva se van UI niti. Null oznacava uklanjanje profilne fotografije.
+    public void saveProfilePhoto(String ownerId, Uri source) throws Exception {
+        Profile current = repository.getCurrentProfile();
+        if (current == null || !current.getUserId().equals(ownerId)) {
+            throw new IllegalStateException("Own profile must be downloaded before editing.");
+        }
+
+        String url = source == null ? "" : photos.upload(source, ownerId);
+        String previous = imageRepository.replaceImageUrl(ownerId, url);
+        deletePreviousPhoto(previous, url, ownerId);
+    }
+
+    private void deletePreviousPhoto(String previous, String current, String ownerId) {
+        if (current.equals(previous) || !SupabaseProfilePhotos.isOwnedPhoto(previous, ownerId)) {
+            return;
+        }
+
+        // Neuspesno brisanje ne ponistava uspesno sacuvanu profilnu sliku.
+        try {
+            photos.delete(previous, ownerId);
+        } catch (Exception error) {
+            Log.w("ProfileService", "Previous profile photo cleanup failed.", error);
+        }
+    }
+
+
+    // ===== S3 Geokodiranje profila =====
 
     private Location resolveProfileLocation(Location previous, Location updated) {
 
@@ -147,60 +209,6 @@ public class ProfileService {
             );
 
             return location;
-        }
-    }
-
-
-    // ===== Javni profil =====
-
-    public void loadPublicProfile(String userId, String username, Consumer<PublicProfile> onLoaded,
-                                  Consumer<Exception> onError) {
-        if (userId != null && !userId.isBlank() && !userId.contains("/")) {
-            publicProfiles.loadProfile(userId, onLoaded, onError);
-        } else if (AuthValidator.isValidUsername(username)) {
-            String key = username.trim().toLowerCase(Locale.ROOT);
-            publicProfiles.findUserId(key,
-                    id -> publicProfiles.loadProfile(id, onLoaded, onError), onError);
-        } else {
-            onError.accept(new IllegalArgumentException("Invalid user."));
-        }
-    }
-
-    public Runnable observePublishedRecipes(String authorId,
-                                            BiConsumer<List<Recipe>, Boolean> onLoaded,
-                                            Consumer<Exception> onError) {
-        return publicProfiles.observePublishedRecipes(authorId, onLoaded, onError);
-    }
-
-
-    // ===== Profilna fotografija =====
-
-    public void loadImageUrl(String userId, ProfileImageRepository.LoadCallback callback) {
-        imageRepository.loadImageUrl(userId, callback);
-    }
-
-    // Poziva se van UI niti. Null oznacava uklanjanje profilne fotografije.
-    public void saveProfilePhoto(String ownerId, Uri source) throws Exception {
-        CurrentProfile current = repository.getCurrentProfile();
-        if (current == null || !current.getUserId().equals(ownerId)) {
-            throw new IllegalStateException("Own profile must be downloaded before editing.");
-        }
-
-        String url = source == null ? "" : photos.upload(source, ownerId);
-        String previous = imageRepository.replaceImageUrl(ownerId, url);
-        deletePreviousPhoto(previous, url, ownerId);
-    }
-
-    private void deletePreviousPhoto(String previous, String current, String ownerId) {
-        if (current.equals(previous) || !SupabaseProfilePhotos.isOwnedPhoto(previous, ownerId)) {
-            return;
-        }
-
-        // Neuspesno brisanje ne ponistava uspesno sacuvanu profilnu sliku.
-        try {
-            photos.delete(previous, ownerId);
-        } catch (Exception error) {
-            Log.w("ProfileService", "Previous profile photo cleanup failed.", error);
         }
     }
 }

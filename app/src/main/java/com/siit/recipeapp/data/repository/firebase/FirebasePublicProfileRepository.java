@@ -9,7 +9,7 @@ import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.MetadataChanges;
-import com.siit.recipeapp.data.local.EntityMapper;
+import com.siit.recipeapp.data.local.mapper.EntityMapper;
 import com.siit.recipeapp.data.model.account.PublicProfile;
 import com.siit.recipeapp.data.model.location.Location;
 import com.siit.recipeapp.data.model.recipe.Recipe;
@@ -22,6 +22,7 @@ import java.util.concurrent.Executors;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
+// S1 Ucitava javne profile i objavljene recepte iz Firestore baze.
 public class FirebasePublicProfileRepository {
 
     // Svojstva
@@ -42,9 +43,10 @@ public class FirebasePublicProfileRepository {
 
     // ===== Profil =====
 
-    public void findUserId(String usernameKey, Consumer<String> onLoaded,
-                           Consumer<Exception> onError) {
-        firestore.collection("usernames").document(usernameKey).get()
+    public void findUserId(String usernameKey, Consumer<String> onLoaded, Consumer<Exception> onError) {
+        firestore.collection("usernames")
+                .document(usernameKey)
+                .get()
                 .addOnSuccessListener(document -> {
                     String id = document.getString("uid");
                     if (id == null || id.isBlank()) {
@@ -56,9 +58,10 @@ public class FirebasePublicProfileRepository {
                 .addOnFailureListener(onError::accept);
     }
 
-    public void loadProfile(String userId, Consumer<PublicProfile> onLoaded,
-                            Consumer<Exception> onError) {
-        firestore.collection("users").document(userId).get()
+    public void loadProfile(String userId, Consumer<PublicProfile> onLoaded, Consumer<Exception> onError) {
+        firestore.collection("users")
+                .document(userId)
+                .get()
                 .addOnSuccessListener(document -> {
                     if (!document.exists()) {
                         onError.accept(new IllegalStateException("Profile not found."));
@@ -76,9 +79,10 @@ public class FirebasePublicProfileRepository {
 
     // ===== Recepti =====
 
-    public Runnable observePublishedRecipes(String authorId,
-                                            BiConsumer<List<Recipe>, Boolean> onLoaded,
-                                            Consumer<Exception> onError) {
+    public Runnable observePublishedRecipes(
+            String authorId,
+            BiConsumer<List<Recipe>, Boolean> onLoaded,
+            Consumer<Exception> onError) {
         ListenerRegistration listener = firestore.collection("recipes")
                 .whereEqualTo("authorId", authorId)
                 .whereEqualTo("deleted", false)

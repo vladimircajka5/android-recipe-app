@@ -1,12 +1,19 @@
 package com.siit.recipeapp.data.repository;
 
+import androidx.lifecycle.LiveData;
+
 import com.siit.recipeapp.data.model.account.Profile;
-import com.siit.recipeapp.data.model.account.CurrentProfile;
 
+// S1 Definise pristup lokalnom korisnickom profilu.
 public interface ProfileRepository {
-    CurrentProfile getCurrentProfile();
 
-    Profile getProfile(String username);
-    void updateProfile(String username, Profile profile);
+    String getOwnerId();
 
+    Profile getCurrentProfile();
+
+    LiveData<Profile> observeCurrentProfile();
+
+    void updateProfile(Profile profile);
+
+    void refreshProfile();
 }

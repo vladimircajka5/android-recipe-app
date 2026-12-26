@@ -1,6 +1,7 @@
 package com.siit.recipeapp.data.local;
 
 import com.siit.recipeapp.data.local.entity.IngredientEntity;
+import com.siit.recipeapp.data.local.mapper.EntityMapper;
 import com.siit.recipeapp.data.model.ingredient.Ingredient;
 import com.siit.recipeapp.data.model.pantry.PantryItem;
 import com.siit.recipeapp.data.model.shopping.ShoppingList;

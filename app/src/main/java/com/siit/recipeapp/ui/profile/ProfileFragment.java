@@ -8,12 +8,12 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
+import androidx.lifecycle.ViewModelProvider;
 
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -21,52 +21,62 @@ import com.bumptech.glide.Glide;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.siit.recipeapp.R;
-import com.siit.recipeapp.data.local.RecipeDatabase;
-import com.siit.recipeapp.data.model.account.UserRole;
-import com.siit.recipeapp.data.remote.UserDataSession;
-import com.siit.recipeapp.data.repository.AppRepositories;
-import com.siit.recipeapp.data.repository.AuthRepository;
-import com.siit.recipeapp.data.repository.ProfileImageRepository;
-import com.siit.recipeapp.data.repository.firebase.FirebaseAuthRepository;
-import com.siit.recipeapp.RecipeApplication;
-import com.siit.recipeapp.data.repository.firebase.FirebaseProfileImageRepository;
-import com.siit.recipeapp.domain.service.RecipeService;
+import com.siit.recipeapp.data.model.location.Location;
 import com.siit.recipeapp.ui.auth.AdminRoleFragment;
 import com.siit.recipeapp.ui.auth.ChangePasswordFragment;
 import com.siit.recipeapp.ui.auth.LoginFragment;
-import com.siit.recipeapp.ui.recipe.RecipeListFragment;
 
 import java.util.ArrayList;
 import java.util.List;
 
+// S1 Prikazuje sopstveni profil i podesavanja naloga.
 public class ProfileFragment extends Fragment {
 
     // Veze
-    private final AuthRepository authRepository = new FirebaseAuthRepository();
-    private final ProfileImageRepository imageRepository = new FirebaseProfileImageRepository();
+
+    private ProfileViewModel model;
+
+
+    // Constructor
 
     public ProfileFragment() {
-        // Required empty public constructor
+
     }
+
+    // ===== Zivotni ciklus =====
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        // ===== Povezivanje =====
+        model = new ViewModelProvider(this).get(ProfileViewModel.class);
 
+        setupNavigation(view);
+        observeProfile(view);
+        setupTheme(view);
+        model.loadProfile();
+    }
+
+    @Override
+    public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
+        return inflater.inflate(R.layout.fragment_profile, container, false);
+    }
+
+
+    // ===== Navigacija =====
+
+    private void setupNavigation(View view) {
+
+        // Povezivanje kontrola
         View btnGrantAdmin = view.findViewById(R.id.btn_profile_grant_admin);
         View btnLogout = view.findViewById(R.id.btn_profile_logout);
         View btnEdit = view.findViewById(R.id.btn_profile_edit);
         View btnChangePassword = view.findViewById(R.id.btn_profile_change_password);
         View cardRecipes = view.findViewById(R.id.card_profile_recipes);
 
-        ImageView ivAvatar = view.findViewById(R.id.iv_profile_avatar);
-
-        // ===== Navigacija =====
-        // Logout
+        // Odjava
         btnLogout.setOnClickListener(v -> {
-            authRepository.logout();
+            model.logout();
             FragmentManager fm = getParentFragmentManager();
 
             fm.popBackStack(
@@ -80,7 +90,7 @@ public class ProfileFragment extends Fragment {
                     .commit();
         });
 
-        // Edit Profile
+        // Izmena profila
         btnEdit.setOnClickListener(v -> {
             getParentFragmentManager()
                     .beginTransaction()
@@ -89,7 +99,7 @@ public class ProfileFragment extends Fragment {
                     .commit();
         });
 
-        // Change Password
+        // Promena lozinke
         btnChangePassword.setOnClickListener(v -> {
             getParentFragmentManager()
                     .beginTransaction()
@@ -107,7 +117,7 @@ public class ProfileFragment extends Fragment {
                     .commit();
         });
 
-        // My Recipes
+        // Sopstveni recepti
         cardRecipes.setOnClickListener(v -> {
 
             BottomNavigationView bottomNavigation =
@@ -115,45 +125,12 @@ public class ProfileFragment extends Fragment {
 
             bottomNavigation.setSelectedItemId(R.id.nav_recipes);
         });
+    }
 
 
+    // ===== Tema =====
 
-        // ===== Funkcionalnosti =====
-
-        // Provera administratorske uloge
-        authRepository.getCurrentRole(new AuthRepository.RoleCallback() {
-
-            @Override
-            public void onSuccess(UserRole role) {
-
-                if (!isAdded() || getView() != view) {
-                    return;
-                }
-
-                if (role == UserRole.ADMIN) {
-                    btnGrantAdmin.setVisibility(View.VISIBLE);
-                }
-            }
-
-            @Override
-            public void onError(String message) {
-                // Dugme ostaje sakriveno ako provera ne uspe
-            }
-        });
-
-        // Ucitavanje korisnickih podataka
-        loadProfileData(view);
-
-        // Broj objavljenih recepata
-        observeRecipeCount(view);
-
-        // Ucitavanje profilne slike
-        String userId = UserDataSession.currentOwnerId(requireContext());
-
-        if (userId != null) {
-            loadProfileImage(view, userId, ivAvatar);
-        }
-
+    private void setupTheme(View view) {
 
         // Promena teme
         MaterialSwitch switchTheme = view.findViewById(R.id.switch_profile_theme);
@@ -185,131 +162,91 @@ public class ProfileFragment extends Fragment {
             // Primeni novu temu
             AppCompatDelegate.setDefaultNightMode(mode);
         });
-
-
-
-    }
-
-    @Override
-    public View onCreateView(LayoutInflater inflater, ViewGroup container,
-                             Bundle savedInstanceState) {
-        // Inflate the layout for this fragment
-        return inflater.inflate(R.layout.fragment_profile, container, false);
     }
 
 
+    // ===== Profil =====
 
+    private void observeProfile(View view) {
 
-// ===== Privatne metode =====
+        View btnGrantAdmin = view.findViewById(R.id.btn_profile_grant_admin);
+        ImageView ivAvatar = view.findViewById(R.id.iv_profile_avatar);
 
-    // Automatsko azuriranje broja sopstvenih recepata
-    private void observeRecipeCount(View view) {
+        // Provera administratorske uloge
+        model.getAdmin().observe(getViewLifecycleOwner(), admin ->
+                btnGrantAdmin.setVisibility(Boolean.TRUE.equals(admin) ? View.VISIBLE : View.GONE));
 
-        if (UserDataSession.currentOwnerId(requireContext()) == null) {
+        // Ucitavanje korisnickih podataka i fotografije
+        loadProfileData(view);
+        model.getImageUrl().observe(getViewLifecycleOwner(), url -> loadProfileImage(ivAvatar, url));
+
+        // Broj objavljenih recepata
+        TextView tvCount = view.findViewById(R.id.tv_profile_recipe_count);
+        model.getRecipeCount().observe(getViewLifecycleOwner(), count -> {
+            if (count != null) tvCount.setText(String.valueOf(count));
+        });
+    }
+
+    private void loadProfileImage(ImageView ivAvatar, String imageUrl) {
+
+        if (imageUrl == null || imageUrl.isEmpty()) {
+            ivAvatar.setImageResource(R.drawable.ic_avatar_placeholder);
             return;
         }
 
-        TextView tvCount = view.findViewById(R.id.tv_profile_recipe_count);
-        RecipeService recipeService = AppRepositories.createRecipeService(requireContext());
-
-        recipeService.observeOwnRecipes().observe(getViewLifecycleOwner(), recipes -> {
-            if (recipes != null) {
-                tvCount.setText(String.valueOf(recipes.size()));
-            }
-        });
-    }
-
-    // Ucitavanje profilne slike
-    private void loadProfileImage(View view, String userId, ImageView ivAvatar) {
-
-        imageRepository.loadImageUrl(userId, new ProfileImageRepository.LoadCallback() {
-
-            @Override
-            public void onSuccess(String imageUrl) {
-
-                if (!isAdded() || getView() != view) {
-                    return;
-                }
-
-                if (imageUrl == null || imageUrl.isEmpty()) {
-                    ivAvatar.setImageResource(R.drawable.ic_avatar_placeholder);
-                    return;
-                }
-
-                Glide.with(ProfileFragment.this)
-                        .load(imageUrl)
-                        .placeholder(R.drawable.ic_avatar_placeholder)
-                        .error(R.drawable.ic_avatar_placeholder)
-                        .centerCrop()
-                        .into(ivAvatar);
-            }
-
-            @Override
-            public void onError(String message) {
-                // Ostaje podrazumevana slika
-            }
-        });
+        Glide.with(this)
+                .load(imageUrl)
+                .placeholder(R.drawable.ic_avatar_placeholder)
+                .error(R.drawable.ic_avatar_placeholder)
+                .centerCrop()
+                .into(ivAvatar);
     }
 
 
     // Ucitavanje profila iz lokalne baze
     private void loadProfileData(View view) {
 
-        String userId = UserDataSession.currentOwnerId(requireContext());
-
-        if (userId == null) {
-            return;
-        }
-
         TextView tvUsername = view.findViewById(R.id.tv_profile_username);
         TextView tvRegion = view.findViewById(R.id.tv_profile_region);
         TextView tvBio = view.findViewById(R.id.tv_profile_bio);
 
-        RecipeDatabase database = RecipeDatabase.getInstance(requireContext());
+        model.getProfile().observe(getViewLifecycleOwner(), profile -> {
+            if (profile == null) {
+                return;
+            }
 
-        database.userProfileDao()
-                .observeProfile(userId)
-                .observe(getViewLifecycleOwner(), profile -> {
+            tvUsername.setText(profile.getUsername());
+            Location location = profile.getLocation();
 
-                    if (profile == null) {
-                        return;
-                    }
+            // Prikaz samo popunjenih polja lokacije
+            List<String> locationParts = new ArrayList<>();
 
-                    tvUsername.setText(profile.username);
+            if (location.getCountry() != null && !location.getCountry().trim().isEmpty()) {
+                locationParts.add(CountryFlag.format(location.getCountry()));
+            }
 
-                    // Prikaz samo popunjenih polja lokacije
-                    List<String> locationParts = new ArrayList<>();
+            if (location.getRegion() != null && !location.getRegion().trim().isEmpty()) {
+                locationParts.add(location.getRegion().trim());
+            }
 
-                    if (profile.country != null && !profile.country.trim().isEmpty()) {
-                        locationParts.add(CountryFlag.format(profile.country));
-                    }
+            if (location.getCity() != null && !location.getCity().trim().isEmpty()) {
+                locationParts.add(location.getCity().trim());
+            }
 
-                    if (profile.region != null && !profile.region.trim().isEmpty()) {
-                        locationParts.add(profile.region.trim());
-                    }
+            if (locationParts.isEmpty()) {
+                tvRegion.setText(R.string.profile_region_empty);
+            } else {
+                tvRegion.setText(TextUtils.join(", ", locationParts));
+            }
 
-                    if (profile.city != null && !profile.city.trim().isEmpty()) {
-                        locationParts.add(profile.city.trim());
-                    }
+            String biography = profile.getBiography();
 
-                    if (locationParts.isEmpty()) {
-                        tvRegion.setText(R.string.profile_region_empty);
-                    } else {
-                        tvRegion.setText(TextUtils.join(", ", locationParts));
-                    }
+            if (biography == null || biography.isEmpty()) {
+                tvBio.setText(R.string.profile_bio_empty);
+            } else {
+                tvBio.setText(biography);
+            }
+        });
 
-                    String biography = profile.biography;
-
-                    if (biography == null || biography.isEmpty()) {
-                        tvBio.setText(R.string.profile_bio_empty);
-                    } else {
-                        tvBio.setText(biography);
-                    }
-                });
-
-        // Osvezi podatke iz Firestore-a kada je moguce
-        ((RecipeApplication) requireActivity().getApplication())
-                .syncSignedInUser();
     }
-
 }

@@ -1,19 +1,7 @@
 package com.siit.recipeapp.data.repository;
 
+// S1 Definise atomsku zamenu reference profilne fotografije.
 public interface ProfileImageRepository {
-
-    // ===== Rezultati operacija =====
-
-    interface LoadCallback {
-        void onSuccess(String imageUrl);
-        void onError(String message);
-    }
-
-    // ===== Funkcionalnosti =====
-
-    // Citanje URL-a profilne slike
-    void loadImageUrl(String userId, LoadCallback callback);
-
 
     // Zamena URL-a uz vracanje prethodne vrednosti nakon potvrde servera.
     String replaceImageUrl(String ownerId, String imageUrl) throws Exception;

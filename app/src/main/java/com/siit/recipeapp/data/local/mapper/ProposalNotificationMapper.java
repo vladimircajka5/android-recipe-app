@@ -1,4 +1,4 @@
-package com.siit.recipeapp.data.local;
+package com.siit.recipeapp.data.local.mapper;
 
 import android.content.Context;
 

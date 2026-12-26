@@ -28,7 +28,7 @@ import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputLayout;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.ui.common.DropdownAdapter;
-import com.siit.recipeapp.data.model.account.CurrentProfile;
+import com.siit.recipeapp.data.model.account.Profile;
 import com.siit.recipeapp.data.model.catalog.Allergen;
 import com.siit.recipeapp.data.model.catalog.DietType;
 import com.siit.recipeapp.data.model.catalog.DishType;
@@ -82,7 +82,7 @@ public class RecipeEditorFragment extends Fragment {
     private final List<String> countries = new ArrayList<>();
 
     private Recipe original;
-    private CurrentProfile author;
+    private Profile author;
     private String draftId;
     private LocalDateTime createdAt;
     private boolean allergensLoaded;
@@ -346,7 +346,7 @@ public class RecipeEditorFragment extends Fragment {
                     loaded = modification && !savedSource
                             ? recipes.findPublicRecipe(recipeId) : recipes.findRecipe(recipeId);
                 }
-                CurrentProfile current = profiles.getCurrentProfile();
+                Profile current = profiles.getCurrentProfile();
 
                 if (current == null || (recipeId != null && (loaded == null
                         || (!modification && !current.getUserId().equals(loaded.getAuthorId()))))) {
