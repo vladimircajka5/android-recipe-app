@@ -41,8 +41,6 @@ public final class CommentPhotoPreviewFragment extends DialogFragment {
         View content = LayoutInflater.from(builder.getContext()).inflate(R.layout.item_recipe_reportable_photo, null);
         ImageView image = content.findViewById(R.id.recipe_reportable_photo_image);
         image.getLayoutParams().height = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
-        image.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        image.setContentDescription(getString(R.string.recipe_comment_photo_description));
         Uri uri = requireArguments().getParcelable(ARG_URI, Uri.class);
         CommentPhotoLoader.load(image, uri);
 

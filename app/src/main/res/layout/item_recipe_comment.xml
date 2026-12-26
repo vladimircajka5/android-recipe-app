@@ -40,14 +40,12 @@
                     android:layout_height="wrap_content" />
             </LinearLayout>
 
-            <androidx.appcompat.widget.AppCompatImageButton
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/recipe_comment_report"
+                style="@style/ReportFlagButton"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/report_comment_action"
-                app:srcCompat="@drawable/ic_home_report"
-                app:tint="?attr/colorOnSurface" />
+                android:contentDescription="@string/report_comment_action" />
         </LinearLayout>
 
         <TextView
