@@ -12,7 +12,6 @@ import android.widget.AdapterView;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.ImageView;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -24,7 +23,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
-import com.bumptech.glide.Glide;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputLayout;
@@ -204,7 +202,7 @@ public class RecipeEditorFragment extends Fragment {
         profileService = AppRepositories.createProfileService(requireContext());
         recipeService = AppRepositories.createRecipeService(requireContext());
         gallery = new RecipeMediaGallery(view.findViewById(R.id.recipe_editor_gallery),
-                true, this::openGalleryPhotoPicker);
+                this::openGalleryPhotoPicker);
         if (savedInstanceState != null) {
             ArrayList<Uri> restoredPhotos = savedInstanceState.getParcelableArrayList(
                     "pendingGalleryPhotos", Uri.class);
@@ -274,15 +272,8 @@ public class RecipeEditorFragment extends Fragment {
     }
 
     @Override
-    public void onPause() {
-        if (gallery != null) gallery.pause();
-        super.onPause();
-    }
-
-    @Override
     public void onDestroyView() {
         if (ready && gallery != null) pendingState = captureState();
-        if (gallery != null) gallery.stop();
         gallery = null;
         ready = false;
         super.onDestroyView();
@@ -398,9 +389,9 @@ public class RecipeEditorFragment extends Fragment {
 
         TextView title = requireView().findViewById(R.id.tv_recipe_editor_title);
         title.setText(isModification() ? R.string.recipe_editor_modify_title
-                : R.string.recipe_editor_edit_title);
-        btnSave.setText(isModification() ? R.string.recipe_editor_save_modification
-                : R.string.recipe_editor_update);
+                : R.string.recipe_editor_change_title);
+        btnSave.setText(isModification() ? R.string.recipe_editor_modify_action
+                : R.string.recipe_editor_update_action);
         boolean showModification = isModification() || recipe.getOriginalRecipeId() != null;
         modificationInput.setVisibility(showModification ? View.VISIBLE : View.GONE);
         etModificationDescription.setText(isModification() ? "" : recipe.getModificationDescription());
@@ -577,7 +568,7 @@ public class RecipeEditorFragment extends Fragment {
         row.setSaveFromParentEnabled(false);
         Spinner spIngredient = row.findViewById(R.id.sp_recipe_ingredient);
         Spinner spUnit = row.findViewById(R.id.sp_recipe_ingredient_unit);
-        Button btnRemove = row.findViewById(R.id.btn_recipe_ingredient_remove);
+        View btnRemove = row.findViewById(R.id.btn_recipe_ingredient_remove);
 
         List<String> ingredientNames = new ArrayList<>();
         ingredientNames.add(getString(R.string.recipe_editor_select_ingredient));
@@ -629,11 +620,21 @@ public class RecipeEditorFragment extends Fragment {
         btnRemove.setOnClickListener(v -> {
             if (saving) return;
             llIngredients.removeView(row);
+            updateIngredientPositions();
             updateAllergens();
         });
         llIngredients.addView(row);
+        updateIngredientPositions();
         updateAllergens();
         return row;
+    }
+
+
+    private void updateIngredientPositions() {
+        for (int i = 0; i < llIngredients.getChildCount(); i++) {
+            TextView number = llIngredients.getChildAt(i).findViewById(R.id.tv_recipe_ingredient_position);
+            number.setText(getString(R.string.recipe_editor_ingredient_position, i + 1));
+        }
     }
 
 
@@ -764,13 +765,11 @@ public class RecipeEditorFragment extends Fragment {
         View row = getLayoutInflater().inflate(R.layout.item_recipe_editor_step, llSteps, false);
         row.setSaveFromParentEnabled(false);
         row.setTag(new StepPhotoState(UUID.randomUUID().toString()));
-        Button btnAddPhotos = row.findViewById(R.id.btn_recipe_step_add_photos);
-        btnAddPhotos.setOnClickListener(v -> openStepPhotoPicker(row));
         Spinner spType = row.findViewById(R.id.sp_recipe_step_type);
         TextInputLayout tilDuration = row.findViewById(R.id.til_recipe_step_duration);
-        Button btnUp = row.findViewById(R.id.btn_recipe_step_up);
-        Button btnDown = row.findViewById(R.id.btn_recipe_step_down);
-        Button btnRemove = row.findViewById(R.id.btn_recipe_step_remove);
+        View btnUp = row.findViewById(R.id.btn_recipe_step_up);
+        View btnDown = row.findViewById(R.id.btn_recipe_step_down);
+        View btnRemove = row.findViewById(R.id.btn_recipe_step_remove);
 
         DropdownAdapter<PreparationType> adapter = new DropdownAdapter<>(requireContext(),
                 Arrays.asList(PreparationType.values()));
@@ -796,6 +795,7 @@ public class RecipeEditorFragment extends Fragment {
             updateStepPositions();
         });
         llSteps.addView(row);
+        renderStepPhotos(row);
         updateStepPositions();
         return row;
     }
@@ -815,8 +815,8 @@ public class RecipeEditorFragment extends Fragment {
         for (int i = 0; i < count; i++) {
             View row = llSteps.getChildAt(i);
             TextView label = row.findViewById(R.id.tv_recipe_step_position);
-            Button up = row.findViewById(R.id.btn_recipe_step_up);
-            Button down = row.findViewById(R.id.btn_recipe_step_down);
+            View up = row.findViewById(R.id.btn_recipe_step_up);
+            View down = row.findViewById(R.id.btn_recipe_step_down);
             label.setText(getString(R.string.recipe_editor_step_position, i + 1));
             up.setEnabled(i > 0);
             down.setEnabled(i < count - 1);
@@ -897,21 +897,8 @@ public class RecipeEditorFragment extends Fragment {
 
     private void renderStepPhotos(View row) {
         LinearLayout container = row.findViewById(R.id.ll_recipe_step_photos);
-        container.removeAllViews();
-        List<MediaAsset> photos = stepPhotos(row).photos;
-        for (MediaAsset photo : photos) {
-            View item = getLayoutInflater().inflate(R.layout.item_recipe_step_photo,
-                    container, false);
-            ImageView image = item.findViewById(R.id.iv_recipe_step_photo);
-            Button remove = item.findViewById(R.id.btn_recipe_step_photo_remove);
-            Glide.with(this).load(photo.getUri()).centerCrop().into(image);
-            remove.setOnClickListener(v -> {
-                if (saving) return;
-                photos.remove(photo);
-                renderStepPhotos(row);
-            });
-            container.addView(item);
-        }
+        RecipeMediaGallery.renderPhotos(container, stepPhotos(row).photos,
+                () -> openStepPhotoPicker(row), () -> ready && !saving);
     }
 
     private StepPhotoState stepPhotos(View row) {
@@ -1012,11 +999,12 @@ public class RecipeEditorFragment extends Fragment {
 
     private void setSaving(boolean value) {
         saving = value;
+        gallery.setEnabled(!value);
         btnSave.setEnabled(!value);
         btnCancel.setEnabled(!value);
         btnSave.setText(value ? R.string.recipe_editor_saving
-                : isModification() ? R.string.recipe_editor_save_modification
-                : isEditing() ? R.string.recipe_editor_update : R.string.recipe_editor_save);
+                : isModification() ? R.string.recipe_editor_modify_action
+                : isEditing() ? R.string.recipe_editor_update_action : R.string.recipe_editor_create_action);
     }
 
 

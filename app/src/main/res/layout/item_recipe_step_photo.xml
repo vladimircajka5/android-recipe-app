@@ -1,22 +1,46 @@
-<?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="112dp"
-    android:layout_height="wrap_content"
+<?xml version='1.0' encoding='utf-8'?>
+<com.google.android.material.card.MaterialCardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="144dp"
+    android:layout_height="144dp"
     android:layout_marginEnd="8dp"
-    android:orientation="vertical">
-
-    <ImageView
-        android:id="@+id/iv_recipe_step_photo"
+    app:cardBackgroundColor="@color/app_surface"
+    app:cardCornerRadius="16dp"
+    app:cardElevation="0dp"
+    app:strokeColor="@color/app_outline"
+    app:strokeWidth="1dp"
+    app:cardPreventCornerOverlap="false"
+    android:clipToOutline="true">
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="112dp"
-        android:scaleType="centerCrop"
-        android:contentDescription="@string/recipe_editor_step_photos" />
-
-    <Button
-        android:id="@+id/btn_recipe_step_photo_remove"
-        style="@style/SecondaryButton"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/recipe_editor_step_remove_photo" />
-
-</LinearLayout>
+        android:layout_height="match_parent">
+        <ImageView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:id="@+id/iv_recipe_step_photo"
+            android:scaleType="centerCrop"
+            android:src="@drawable/ic_profile_photo_placeholder"
+            android:contentDescription="@string/recipe_editor_step_photos"/>
+        <FrameLayout
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:id="@+id/btn_recipe_step_photo_remove"
+            android:layout_gravity="top|end"
+            android:clickable="true"
+            android:focusable="true"
+            android:contentDescription="@string/recipe_editor_step_remove_photo"
+            android:foreground="?attr/selectableItemBackgroundBorderless">
+            <androidx.appcompat.widget.AppCompatImageView
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_gravity="center"
+                android:background="@drawable/bg_circle"
+                android:backgroundTint="@color/app_surface"
+                android:padding="7dp"
+                android:importantForAccessibility="no"
+                app:srcCompat="@drawable/ic_action_clear"
+                app:tint="?attr/colorError"/>
+        </FrameLayout>
+    </FrameLayout>
+</com.google.android.material.card.MaterialCardView>
