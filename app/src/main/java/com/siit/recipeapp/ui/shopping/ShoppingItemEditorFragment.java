@@ -18,7 +18,6 @@ import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.ingredient.Ingredient;
 import com.siit.recipeapp.data.model.ingredient.MeasurementUnit;
 import com.siit.recipeapp.data.model.shopping.ShoppingListItem;
-import com.siit.recipeapp.ui.preview.IngredientPreviewCatalog;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -26,7 +25,6 @@ import java.util.UUID;
 public final class ShoppingItemEditorFragment extends Fragment {
 
     private final List<Ingredient> ingredients = new ArrayList<>();
-    private final List<MeasurementUnit> units = new ArrayList<>();
     private String selectedIngredientId;
     private String boundIngredientId;
     private ShoppingViewModel viewModel;
@@ -57,9 +55,7 @@ public final class ShoppingItemEditorFragment extends Fragment {
         }
         setupEditorActions(root);
         ingredients.clear();
-        ingredients.addAll(IngredientPreviewCatalog.INGREDIENTS);
-        units.clear();
-        units.addAll(IngredientPreviewCatalog.UNITS);
+        ingredients.addAll(viewModel.getIngredients());
         ShoppingListItem current = null;
         if (editing) {
             for (ShoppingListItem item : viewModel.itemsFor(listId)) {
@@ -105,7 +101,7 @@ public final class ShoppingItemEditorFragment extends Fragment {
 
         ingredientField.setAdapter(new ArrayAdapter<>(
                 requireContext(), android.R.layout.simple_dropdown_item_1line, ingredients));
-        setupUnitSpinner(unitSpinner);
+        unitSpinner.setAdapter(ShoppingAmountFields.unitChoices(requireContext()));
 
         if (state != null && state.getBoolean("draft_ready")) {
             restoreDraft(root, ingredientField, unitSpinner, state);
@@ -117,25 +113,12 @@ public final class ShoppingItemEditorFragment extends Fragment {
         listenForIngredientChanges(root, ingredientField, unitSpinner);
     }
 
-    private void setupUnitSpinner(Spinner spinner) {
-        List<String> labels = new ArrayList<>();
-        labels.add(getString(R.string.shopping_item_no_unit));
-        for (MeasurementUnit unit : units) {
-            labels.add(unit.toString());
-        }
-
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(
-                requireContext(), android.R.layout.simple_spinner_item, labels);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spinner.setAdapter(adapter);
-    }
-
     private void restoreDraft(
             View root, MaterialAutoCompleteTextView ingredientField,
             Spinner unitSpinner, Bundle draft) {
         selectedIngredientId = draft.getString("ingredient_id");
         ingredientField.setText(draft.getString("ingredient_text", ""), false);
-        setUnit(unitSpinner, draft.getString("unit_id"));
+        ShoppingAmountFields.selectUnit(unitSpinner, draft.getString("unit_id"));
 
         EditText quantityField = root.findViewById(R.id.shopping_item_quantity);
         quantityField.setText(draft.getString("quantity"));
@@ -155,7 +138,7 @@ public final class ShoppingItemEditorFragment extends Fragment {
             }
         }
 
-        setUnit(unitSpinner, item == null ? null : item.getUnitId());
+        ShoppingAmountFields.selectUnit(unitSpinner, item == null ? null : item.getUnitId());
 
         Double quantity = item == null ? null : item.getQuantity();
         quantityField.setText(quantity == null ? "" : Double.toString(quantity));
@@ -179,7 +162,7 @@ public final class ShoppingItemEditorFragment extends Fragment {
         ingredientField.setOnItemClickListener((parent, row, position, id) -> {
             Ingredient chosen = (Ingredient) parent.getItemAtPosition(position);
             selectedIngredientId = chosen.getId();
-            setUnit(unitSpinner, chosen.getDefaultUnitId());
+            ShoppingAmountFields.selectUnit(unitSpinner, chosen.getDefaultUnitId());
 
             TextInputLayout input = root.findViewById(R.id.shopping_item_ingredient_input);
             input.setError(null);
@@ -199,20 +182,15 @@ public final class ShoppingItemEditorFragment extends Fragment {
             ingredientInput.setError(getString(R.string.shopping_item_select_ingredient));
             return;
         }
-        double quantity;
-        String raw = ((EditText) root.findViewById(R.id.shopping_item_quantity)).getText().toString().trim();
-        if (raw.isEmpty()) {
+        EditText quantityField = root.findViewById(R.id.shopping_item_quantity);
+        Double quantity = ShoppingAmountFields.parseQuantity(quantityField.getText());
+        if (quantity == null) {
             quantityInput.setError(getString(R.string.shopping_item_quantity_invalid));
             return;
         }
-        try { quantity = Double.parseDouble(raw.replace(',', '.')); }
-        catch (NumberFormatException invalid) { quantityInput.setError(getString(R.string.shopping_item_quantity_invalid)); return; }
-        if (!Double.isFinite(quantity) || quantity <= 0) {
-            quantityInput.setError(getString(R.string.shopping_item_quantity_invalid));
-            return;
-        }
-        String unitId = selectedUnit(root);
-        if (unitId == null) {
+        Spinner unitSpinner = root.findViewById(R.id.shopping_item_unit);
+        MeasurementUnit unit = ShoppingAmountFields.selectedUnit(unitSpinner);
+        if (unit == null) {
             quantityInput.setError(getString(R.string.shopping_item_quantity_needs_unit));
             return;
         }
@@ -225,20 +203,10 @@ public final class ShoppingItemEditorFragment extends Fragment {
             error(root, R.string.shopping_item_missing_item);
             return;
         }
-        ShoppingListItem item = new ShoppingListItem(itemId, listId, selectedIngredientId, quantity, unitId,
+        ShoppingListItem item = new ShoppingListItem(itemId, listId, selectedIngredientId, quantity, unit.getId(),
                 existing != null && existing.isPurchased());
         viewModel.saveItem(item);
         getParentFragmentManager().popBackStack();
-    }
-
-    private String selectedUnit(View root) {
-        int position = ((Spinner) root.findViewById(R.id.shopping_item_unit)).getSelectedItemPosition();
-        return position <= 0 || position > units.size() ? null : units.get(position - 1).getId();
-    }
-
-    private void setUnit(Spinner spinner, String unitId) {
-        spinner.setSelection(0);
-        for (int i = 0; i < units.size(); i++) if (units.get(i).getId().equals(unitId)) spinner.setSelection(i + 1);
     }
 
     private void error(View root, int text) {
@@ -258,7 +226,9 @@ public final class ShoppingItemEditorFragment extends Fragment {
         out.putBoolean("draft_ready", true);
         out.putString("ingredient_id", selectedIngredientId);
         out.putString("ingredient_text", ((EditText) root.findViewById(R.id.shopping_item_ingredient)).getText().toString());
-        out.putString("unit_id", selectedUnit(root));
+        Spinner unitSpinner = root.findViewById(R.id.shopping_item_unit);
+        MeasurementUnit unit = ShoppingAmountFields.selectedUnit(unitSpinner);
+        out.putString("unit_id", unit == null ? null : unit.getId());
         out.putString("quantity", ((EditText) root.findViewById(R.id.shopping_item_quantity)).getText().toString());
     }
 

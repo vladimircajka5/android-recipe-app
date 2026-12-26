@@ -1,14 +1,23 @@
 package com.siit.recipeapp.ui.shopping;
 
 import androidx.lifecycle.ViewModel;
+import com.siit.recipeapp.data.model.ingredient.Ingredient;
 import com.siit.recipeapp.data.model.shopping.ShoppingList;
 import com.siit.recipeapp.data.model.shopping.ShoppingListItem;
+import com.siit.recipeapp.domain.service.IngredientService;
 import com.siit.recipeapp.domain.service.ShoppingService;
 import java.util.List;
 
 public final class ShoppingViewModel extends ViewModel {
     private final ShoppingService service;
-    public ShoppingViewModel(ShoppingService service) { this.service = service; }
+    private final IngredientService ingredientService;
+
+    public ShoppingViewModel(ShoppingService service, IngredientService ingredientService) {
+        this.service = service;
+        this.ingredientService = ingredientService;
+    }
+
+    public List<Ingredient> getIngredients() { return ingredientService.getIngredients(); }
     public List<ShoppingList> getLists() { return service.getLists(); }
     public List<ShoppingListItem> getItems() { return service.getItems(); }
     public ShoppingList findList(String id) { return service.findList(id); }

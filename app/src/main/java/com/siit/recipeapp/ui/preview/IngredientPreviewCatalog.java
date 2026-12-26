@@ -9,12 +9,7 @@ import java.util.List;
 // Shared ingredient and measurement unit catalog
 public final class IngredientPreviewCatalog {
 
-    public static final List<MeasurementUnit> UNITS = List.of(
-            new MeasurementUnit("g", "Gram", "g"),
-            new MeasurementUnit("kg", "Kilogram", "kg"),
-            new MeasurementUnit("l", "Litre", "l"),
-            new MeasurementUnit("ml", "Millilitre", "ml"),
-            new MeasurementUnit("piece", "Piece", "pcs"));
+    public static final List<MeasurementUnit> UNITS = MeasurementUnit.STANDARD_UNITS;
 
     public static final List<Ingredient> INGREDIENTS = List.of(
             ingredient("apple", "Apple", "fruit", "piece", List.of()),
