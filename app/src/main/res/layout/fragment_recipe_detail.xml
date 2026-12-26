@@ -225,14 +225,19 @@
                             android:id="@+id/recipe_rating_stars"
                             style="?android:attr/ratingBarStyleIndicator"
                             android:layout_width="wrap_content"
-                            android:layout_height="48dp"
+                            android:layout_height="wrap_content"
                             android:numStars="5"
                             android:stepSize="1"
                             android:isIndicator="false"
+                            android:progressDrawable="@drawable/recipe_rating_progress"
+                            android:progressBackgroundTint="@color/app_outline"
                             android:progressTint="?attr/colorPrimary"
                             android:secondaryProgressTint="?attr/colorPrimary"
                             android:contentDescription="@string/recipe_rating_yours"
-                            android:minHeight="48dp" />
+                            android:maxWidth="180dp"
+                            android:maxHeight="36dp"
+                            android:minHeight="@dimen/min_touch_target"
+                            android:mirrorForRtl="true" />
                     </LinearLayout>
                     <com.siit.recipeapp.ui.animation.FavoriteImageButton
                         android:id="@+id/btn_recipe_detail_favorite"

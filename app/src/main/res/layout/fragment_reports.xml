@@ -18,11 +18,10 @@
 
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/reports_toolbar"
+            style="@style/AppSectionToolbar"
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
-            app:title="@string/reports_my_title"
-            app:navigationIcon="@drawable/ic_report_back"
-            app:navigationContentDescription="@string/report_back" />
+            android:layout_height="wrap_content"
+            app:title="@string/reports_my_title" />
 
         <TextView
             android:id="@+id/reports_notice"

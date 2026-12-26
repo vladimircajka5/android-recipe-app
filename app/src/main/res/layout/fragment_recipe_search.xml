@@ -19,11 +19,11 @@
 
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/recipe_search_toolbar"
+            style="@style/AppSectionToolbar"
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
+            android:layout_height="wrap_content"
             app:title="@string/search_title"
-            app:navigationIcon="@drawable/ic_report_back"
-            app:navigationContentDescription="@string/report_back" />
+            app:subtitle="@string/search_subtitle" />
 
         <com.google.android.material.card.MaterialCardView
             style="@style/AppSearchBar"

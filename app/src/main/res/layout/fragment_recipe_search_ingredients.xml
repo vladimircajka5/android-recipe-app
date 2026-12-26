@@ -18,12 +18,12 @@
 
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/search_ingredients_toolbar"
+            style="@style/AppSectionToolbar"
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
+            android:layout_height="wrap_content"
             app:menu="@menu/recipe_search_reset_actions"
-            app:navigationContentDescription="@string/report_back"
-            app:navigationIcon="@drawable/ic_report_back"
-            app:title="@string/search_ingredients" />
+            app:title="@string/search_ingredients"
+            app:subtitle="@string/search_ingredients_subtitle" />
 
         <androidx.core.widget.NestedScrollView
             android:id="@+id/search_ingredients_scroll"
@@ -39,17 +39,11 @@
                 android:paddingHorizontal="20dp"
                 android:paddingBottom="16dp">
 
-                <TextView
-                    style="@style/AppSubtitle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:labelFor="@id/search_ingredients_source"
-                    android:text="@string/search_ingredient_source" />
-
                 <Spinner
                     android:id="@+id/search_ingredients_source"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:contentDescription="@string/search_ingredient_source_description"
                     android:minHeight="48dp"
                     android:saveEnabled="false" />
 
