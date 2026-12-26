@@ -17,6 +17,7 @@ import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.recipe.Recipe;
 import com.siit.recipeapp.data.remote.UserDataSession;
 import com.siit.recipeapp.data.repository.AppRepositories;
+import com.siit.recipeapp.domain.cooking.CookingSessionService;
 import com.siit.recipeapp.domain.recipe.RecipeHistoryService;
 import com.siit.recipeapp.domain.recipe.RecipeService;
 import com.siit.recipeapp.domain.service.ReportService;
@@ -349,6 +350,13 @@ public final class RecipeDetailViewModel extends AndroidViewModel {
                 publishPublicState();
             }
         });
+    }
+
+
+    // ===== Rezim kuvanja =====
+
+    public boolean hasCookingSession(String recipeId) {
+        return new CookingSessionService(getApplication(), recipeId).exists();
     }
 
 

@@ -16,7 +16,10 @@ import com.siit.recipeapp.domain.service.NotificationService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ExecutorService;
 
+// S1 Prima alarm isteka tajmera i pokrece obavestenje.
 public final class CookingTimerReceiver extends BroadcastReceiver {
+
+    // Konstante
 
     public static final String ACTION_FINISHED = "com.siit.recipeapp.COOKING_TIMER_FINISHED";
     public static final String EXTRA_OWNER = "owner";
@@ -25,12 +28,18 @@ public final class CookingTimerReceiver extends BroadcastReceiver {
     public static final String EXTRA_RECIPE_TITLE = "recipe_title";
     public static final String EXTRA_STEP_TITLE = "step_title";
 
+    // Veze
+
     private static final ExecutorService executor = Executors.newSingleThreadExecutor();
+
+
+    // ===== Prijem alarma =====
 
     @Override
     public void onReceive(Context context, Intent intent) {
         if (!ACTION_FINISHED.equals(intent.getAction())) return;
 
+        // Ucitavanje podataka alarma
         Context app = context.getApplicationContext();
         String ownerId = intent.getStringExtra(EXTRA_OWNER);
         String timerId = intent.getStringExtra(EXTRA_ID);
@@ -41,6 +50,7 @@ public final class CookingTimerReceiver extends BroadcastReceiver {
                 || recipeTitle == null || stepTitle == null) return;
         if (!ownerId.equals(UserDataSession.currentOwnerId(app))) return;
 
+        // Pozadinska obrada alarma
         PendingResult result = goAsync();
         executor.execute(() -> {
             try {
@@ -51,6 +61,7 @@ public final class CookingTimerReceiver extends BroadcastReceiver {
                         app.getString(R.string.cooking_timer_finished_message, recipeTitle, stepTitle),
                         recipeId, System.currentTimeMillis(), null, false);
 
+                // S3 Cuvanje i prikaz sistemske notifikacije
                 NotificationService service = AppRepositories.createNotificationService(
                         AppRepositories.createNotificationRepository(app, ownerId, UserRole.USER));
                 if (service.saveNotification(notification)) {

@@ -10,8 +10,10 @@ import androidx.core.widget.NestedScrollView;
 
 import com.siit.recipeapp.R;
 
-// Razdvaja horizontalnu navigaciju od vertikalnog skrolovanja.
+// S1 Razdvaja horizontalnu navigaciju od vertikalnog skrolovanja.
 public class CookingSwipeScrollView extends NestedScrollView {
+
+    // Svojstva
 
     private final int touchSlop;
     private final float swipeDistance;
@@ -19,14 +21,24 @@ public class CookingSwipeScrollView extends NestedScrollView {
     private float startY;
     private boolean tracking;
     private boolean verticalGesture;
+
+    // Veze
+
     private Runnable next;
     private Runnable previous;
+
+
+    // Constructor
 
     public CookingSwipeScrollView(Context context, AttributeSet attrs) {
         super(context, attrs);
         touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
         swipeDistance = 72 * getResources().getDisplayMetrics().density;
     }
+
+
+
+    // ===== Akcije navigacije =====
 
     public void setSwipeActions(Runnable next, Runnable previous) {
         this.next = next;
@@ -79,6 +91,7 @@ public class CookingSwipeScrollView extends NestedScrollView {
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent event) {
+        // Pracenje pocetka, pravca i kraja pokreta
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 startX = event.getX();

@@ -34,7 +34,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-// Uvodni ekran kuvanja
+// S1 Prikazuje namirnice i uvod u rezim kuvanja.
 public class CookingIntroFragment extends Fragment {
 
     // Argumenti
@@ -90,29 +90,7 @@ public class CookingIntroFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
         super.onViewCreated(view, state);
 
-        root = view;
-        leaving = false;
-        images = Glide.with(this);
-        reports = ReportUi.serviceIfConfigured(requireContext());
-        gallery = view.findViewById(R.id.cooking_intro_gallery);
-        photoImage = view.findViewById(R.id.iv_cooking_intro_photo);
-        previousPhoto = view.findViewById(R.id.btn_cooking_intro_photo_previous);
-        nextPhoto = view.findViewById(R.id.btn_cooking_intro_photo_next);
-
-        photoImage.setShapeAppearanceModel(ShapeAppearanceModel.builder()
-                .setAllCornerSizes(dp(12)).build());
-
-        previousPhoto.setOnClickListener(v -> changePhoto(-1));
-        nextPhoto.setOnClickListener(v -> changePhoto(1));
-        rows = view.findViewById(R.id.ll_cooking_ingredient_rows);
-
-        View back = view.findViewById(R.id.btn_cooking_intro_back);
-        View play = view.findViewById(R.id.btn_cooking_intro_play);
-        View card = view.findViewById(R.id.card_cooking_intro);
-        TextView notice = view.findViewById(R.id.tv_cooking_intro_notice);
-
-        back.setOnClickListener(v -> closeIntro());
-        play.setOnClickListener(v -> startCooking());
+        configureViews(view);
 
         Bundle arguments = requireArguments();
         String recipeId = arguments.getString(ARG_RECIPE_ID);
@@ -120,39 +98,7 @@ public class CookingIntroFragment extends Fragment {
         int servings = arguments.getInt(ARG_SERVINGS);
 
         RecipeDetailViewModel model = new ViewModelProvider(this).get(RecipeDetailViewModel.class);
-        model.state().observe(getViewLifecycleOwner(), detail -> {
-            if (detail.notice != 0 || detail.recipe == null) {
-                clear();
-                card.setVisibility(View.GONE);
-                play.setEnabled(false);
-                notice.setText(detail.notice == 0 ? R.string.cooking_loading : detail.notice);
-                notice.setVisibility(View.VISIBLE);
-                return;
-            }
-
-            boolean hasSteps = false;
-            if (detail.recipe.getSteps() != null) {
-                for (RecipeStep step : detail.recipe.getSteps()) {
-                    if (step != null) {
-                        hasSteps = true;
-                        break;
-                    }
-                }
-            }
-            if (!hasSteps) {
-                clear();
-                card.setVisibility(View.GONE);
-                play.setEnabled(false);
-                notice.setText(R.string.cooking_no_steps);
-                notice.setVisibility(View.VISIBLE);
-                return;
-            }
-
-            bind(detail.recipe, servings);
-            notice.setVisibility(View.GONE);
-            card.setVisibility(View.VISIBLE);
-            play.setEnabled(true);
-        });
+        model.state().observe(getViewLifecycleOwner(), detail -> bindRecipe(detail, servings));
         model.load(saved ? recipeId : null, saved ? null : recipeId, null);
     }
 
@@ -168,6 +114,72 @@ public class CookingIntroFragment extends Fragment {
         nextPhoto = null;
         rows = null;
         super.onDestroyView();
+    }
+
+
+    // ===== Inicijalizacija i ucitavanje =====
+
+    private void configureViews(View view) {
+        root = view;
+        leaving = false;
+        images = Glide.with(this);
+        reports = ReportUi.serviceIfConfigured(requireContext()); // S2
+        gallery = view.findViewById(R.id.cooking_intro_gallery);
+        photoImage = view.findViewById(R.id.iv_cooking_intro_photo);
+        previousPhoto = view.findViewById(R.id.btn_cooking_intro_photo_previous);
+        nextPhoto = view.findViewById(R.id.btn_cooking_intro_photo_next);
+
+        photoImage.setShapeAppearanceModel(ShapeAppearanceModel.builder()
+                .setAllCornerSizes(dp(12))
+                .build());
+
+        previousPhoto.setOnClickListener(v -> changePhoto(-1));
+        nextPhoto.setOnClickListener(v -> changePhoto(1));
+        rows = view.findViewById(R.id.ll_cooking_ingredient_rows);
+
+        View back = view.findViewById(R.id.btn_cooking_intro_back);
+        View play = view.findViewById(R.id.btn_cooking_intro_play);
+
+        back.setOnClickListener(v -> closeIntro());
+        play.setOnClickListener(v -> startCooking());
+    }
+
+    private void bindRecipe(RecipeDetailViewModel.State detail, int servings) {
+        View card = root.findViewById(R.id.card_cooking_intro);
+        View play = root.findViewById(R.id.btn_cooking_intro_play);
+        TextView notice = root.findViewById(R.id.tv_cooking_intro_notice);
+
+        if (detail.notice != 0 || detail.recipe == null) {
+            clear();
+            card.setVisibility(View.GONE);
+            play.setEnabled(false);
+            notice.setText(detail.notice == 0 ? R.string.cooking_loading : detail.notice);
+            notice.setVisibility(View.VISIBLE);
+            return;
+        }
+
+        boolean hasSteps = false;
+        if (detail.recipe.getSteps() != null) {
+            for (RecipeStep step : detail.recipe.getSteps()) {
+                if (step != null) {
+                    hasSteps = true;
+                    break;
+                }
+            }
+        }
+        if (!hasSteps) {
+            clear();
+            card.setVisibility(View.GONE);
+            play.setEnabled(false);
+            notice.setText(R.string.cooking_no_steps);
+            notice.setVisibility(View.VISIBLE);
+            return;
+        }
+
+        bind(detail.recipe, servings);
+        notice.setVisibility(View.GONE);
+        card.setVisibility(View.VISIBLE);
+        play.setEnabled(true);
     }
 
 
@@ -293,6 +305,7 @@ public class CookingIntroFragment extends Fragment {
             return;
         }
 
+        // S2 Pracenje moderacije fotografija
         Object binding = new Object();
         photoBinding = binding;
         stopModeration = reports.observeRemovedRecipePhotos(recipe.getId(), (removed, available) -> {
@@ -326,6 +339,7 @@ public class CookingIntroFragment extends Fragment {
         if (photo == null || photo.getUri() == null || photo.getUri().isBlank()) return;
 
         String url = photo.getUri();
+        // S2 Filtriranje moderisanih fotografija
         if (url.startsWith("https://") && (!available || removed.contains(
                 ReportTarget.recipePhotoTargetId(recipe.getId(), main, url)))) return;
 

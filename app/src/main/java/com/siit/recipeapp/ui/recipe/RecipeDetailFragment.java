@@ -40,7 +40,6 @@ import com.siit.recipeapp.ui.animation.FavoriteMotion;
 import com.siit.recipeapp.ui.comments.RecipeDiscussion;
 import com.siit.recipeapp.ui.cooking.CookingFragment;
 import com.siit.recipeapp.ui.cooking.CookingIntroFragment;
-import com.siit.recipeapp.ui.cooking.CookingSessionStore;
 import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData;
 import com.siit.recipeapp.ui.report.ReportFormFragment;
 import com.siit.recipeapp.ui.report.ReportUi;
@@ -647,14 +646,14 @@ public class RecipeDetailFragment extends Fragment {
         button.setOnClickListener(null);
         if (!available) return;
 
-        CookingSessionStore session = new CookingSessionStore(requireContext(), recipe.getId());
-        int description = session.exists() ? R.string.recipe_detail_continue_cooking : R.string.recipe_detail_cook;
+        int description = R.string.recipe_detail_cook;
+        if (model.hasCookingSession(recipe.getId())) description = R.string.recipe_detail_continue_cooking;
         text(root, R.id.tv_recipe_detail_cook_label_steps).setText(description);
         button.setContentDescription(getString(description));
         button.setTooltipText(getString(description));
         button.setOnClickListener(v -> {
             boolean saved = getArguments() != null && getArguments().containsKey(ARG_SAVED_ID);
-            Fragment fragment = session.exists()
+            Fragment fragment = model.hasCookingSession(recipe.getId())
                     ? CookingFragment.newInstance(recipe.getId(), saved)
                     : CookingIntroFragment.newInstance(recipe.getId(), saved, displayedServings(recipe));
             getParentFragmentManager().beginTransaction()
