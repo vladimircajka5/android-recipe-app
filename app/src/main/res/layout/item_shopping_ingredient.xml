@@ -18,21 +18,15 @@
 
     <androidx.appcompat.widget.AppCompatImageButton
         android:id="@+id/shopping_item_card_edit"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
+        style="@style/ShoppingCardActionButton"
         android:contentDescription="@string/shopping_item_edit_title"
         android:tooltipText="@string/shopping_item_edit_title"
-        app:srcCompat="@drawable/ic_action_edit"
-        app:tint="?attr/colorOnSurface" />
+        app:srcCompat="@drawable/ic_action_edit" />
 
     <androidx.appcompat.widget.AppCompatImageButton
         android:id="@+id/shopping_item_card_delete"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
+        style="@style/ShoppingCardActionButton"
         android:contentDescription="@string/shopping_item_delete_action"
         android:tooltipText="@string/shopping_item_delete_action"
-        app:srcCompat="@drawable/ic_action_delete"
-        app:tint="?attr/colorOnSurface" />
+        app:srcCompat="@drawable/ic_action_delete" />
 </LinearLayout>
