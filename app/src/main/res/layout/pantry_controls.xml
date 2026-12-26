@@ -33,6 +33,7 @@
             android:contentDescription="@string/pantry_scan_barcode"
             android:minHeight="48dp"
             android:text="@string/pantry_scan_short"
-            app:icon="@drawable/ic_action_scan" />
+            app:icon="@drawable/ic_action_scan"
+            app:iconTint="?attr/colorPrimary" />
     </LinearLayout>
 </LinearLayout>
