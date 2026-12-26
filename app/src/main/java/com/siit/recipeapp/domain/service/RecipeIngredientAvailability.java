@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Predicate;
 
 public final class RecipeIngredientAvailability {
     public enum Reason {
@@ -58,10 +59,20 @@ public final class RecipeIngredientAvailability {
     }
 
     public static RecipeIngredientAvailability pantry(List<PantryItem> entries, Map<String, Product> products,
+                                                      LocalDate today) {
+        return pantry(entries, products, entry -> true, today);
+    }
+
+    public static RecipeIngredientAvailability pantry(List<PantryItem> entries, Map<String, Product> products,
                                                       Set<String> selectedIds, LocalDate today) {
+        return pantry(entries, products, entry -> selectedIds.contains(entry.getId()), today);
+    }
+
+    private static RecipeIngredientAvailability pantry(List<PantryItem> entries, Map<String, Product> products,
+                                                       Predicate<PantryItem> include, LocalDate today) {
         Map<String, Stock> pantry = new HashMap<>();
         for (PantryItem entry : entries) {
-            if (selectedIds.contains(entry.getId()) && !isExpired(entry, today)) {
+            if (include.test(entry) && !isExpired(entry, today)) {
                 Stock stock = pantry.computeIfAbsent(entry.getIngredientId(), id -> new Stock());
                 Product product = entry.getProductId() == null ? null : products.get(entry.getProductId());
                 stock.add(entry, product);
@@ -102,6 +113,47 @@ public final class RecipeIngredientAvailability {
             }
         }
         return List.copyOf(missing);
+    }
+
+    public List<RecipeIngredient> quantitiesToBuy(List<RecipeIngredient> ingredients) {
+        Map<String, Map<String, BigDecimal>> unusedStock = new HashMap<>();
+        List<RecipeIngredient> missing = new ArrayList<>();
+        for (RecipeIngredient row : ingredients) {
+            String ingredientId = row.getIngredient().getId();
+            Stock stock = pantry.get(ingredientId);
+            Double quantity = row.getQuantity();
+            MeasurementUnit unit = row.getUnit();
+
+            if (stock == null) {
+                missing.add(row);
+                continue;
+            }
+            if (quantity == null) {
+                // A recipe with no quantity only needs the ingredient to be present.
+                continue;
+            }
+            if (unit == null || unit.getId() == null || unit.getId().isBlank()
+                    || !Double.isFinite(quantity) || quantity <= 0) {
+                missing.add(row);
+                continue;
+            }
+
+            Map<String, BigDecimal> remaining = unusedStock.computeIfAbsent(
+                    ingredientId, id -> new HashMap<>(stock.amounts));
+            String unitId = unit.getId();
+            String baseUnit = baseUnit(unitId);
+            BigDecimal required = toBaseAmount(unitId, BigDecimal.valueOf(quantity));
+            BigDecimal available = remaining.getOrDefault(baseUnit, BigDecimal.ZERO);
+            BigDecimal used = available.min(required);
+            remaining.put(baseUnit, available.subtract(used));
+
+            BigDecimal deficit = required.subtract(used);
+            if (deficit.signum() > 0) {
+                double amount = (unitId.equals(baseUnit) ? deficit : deficit.movePointLeft(3)).doubleValue();
+                missing.add(new RecipeIngredient(amount, row.getIngredient(), unit));
+            }
+        }
+        return missing;
     }
 
     private Reason missingReason(String ingredientId, Requirement requirement) {
@@ -173,15 +225,18 @@ public final class RecipeIngredientAvailability {
     }
 
     private static void addAmount(Map<String, BigDecimal> amounts, String unitId, BigDecimal value) {
+        amounts.merge(baseUnit(unitId), toBaseAmount(unitId, value), BigDecimal::add);
+    }
+
+    private static String baseUnit(String unitId) {
         switch (unitId) {
-            case "kg":
-                amounts.merge("g", value.movePointRight(3), BigDecimal::add);
-                break;
-            case "l":
-                amounts.merge("ml", value.movePointRight(3), BigDecimal::add);
-                break;
-            default:
-                amounts.merge(unitId, value, BigDecimal::add);
+            case "kg": return "g";
+            case "l": return "ml";
+            default: return unitId;
         }
+    }
+
+    private static BigDecimal toBaseAmount(String unitId, BigDecimal amount) {
+        return unitId.equals(baseUnit(unitId)) ? amount : amount.movePointRight(3);
     }
 }
