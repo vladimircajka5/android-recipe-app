@@ -94,7 +94,7 @@ public class RecipeListFragment extends Fragment {
         }
         modeInitialized = true;
 
-        presentation.startAtTop(!favorites);
+        presentation.startAtTop(true);
 
 
         // Navigacija
@@ -112,7 +112,7 @@ public class RecipeListFragment extends Fragment {
 
             if (favorites) return;
             favorites = true;
-            presentation.startAtTop(false);
+            presentation.startAtTop(true);
             updateMode(view);
             model.observeFavoriteRecipes();
         });
