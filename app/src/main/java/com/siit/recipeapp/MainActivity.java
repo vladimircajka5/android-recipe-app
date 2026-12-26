@@ -52,7 +52,10 @@ import com.siit.recipeapp.ui.pantry.BarcodeScannerFragment;
 import com.siit.recipeapp.ui.pantry.PantryProductReviewFragment;
 import com.siit.recipeapp.ui.splash.SplashFragment;
 
+// Upravlja zajednickim prikazom, navigacijom i pristupom ekranima.
 public class MainActivity extends AppCompatActivity {
+
+    // Svojstva
 
     private BottomNavigationView bottomNavigation;
     private MaterialToolbar header;
@@ -60,7 +63,12 @@ public class MainActivity extends AppCompatActivity {
     private OnBackPressedCallback drawerBack;
 
     // Veze
+
     private AuthViewModel authModel;
+
+
+
+    // ===== Lifecycle =====
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -84,6 +92,18 @@ public class MainActivity extends AppCompatActivity {
         setupHeader();
         observeRole();
 
+        setupInsets();
+        setupBottomNavigation();
+        observeFragmentNavigation();
+
+        // Pocetni ekran
+        showInitialScreen(savedInstanceState);
+    }
+
+
+    // ===== Prilagodjavanje prikaza =====
+
+    private void setupInsets() {
         // Prilagodjavanje sistemskim trakama
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
@@ -94,16 +114,17 @@ public class MainActivity extends AppCompatActivity {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, bottomPadding);
             return insets;
         });
+    }
 
+
+    // ===== Navigacija tabova =====
+
+    private void setupBottomNavigation() {
         // Ukloni obojenu pozadinu iza aktivne ikonice
         bottomNavigation.setItemActiveIndicatorEnabled(false);
 
         // Promena tabova
         bottomNavigation.setOnItemSelectedListener(item -> {
-            boolean requiresAccount =
-                    item.getItemId() == R.id.nav_pantry
-                            || item.getItemId() == R.id.nav_shopping;
-
             // ===== Provera pristupa =====
 
             // Gost moze da pristupi samo Home kartici
@@ -120,9 +141,9 @@ public class MainActivity extends AppCompatActivity {
                 fragment = new HomeFragment();
             } else if (item.getItemId() == R.id.nav_profile) {
                 fragment = new ProfileFragment();
-            } else if (item.getItemId() == R.id.nav_pantry) {
+            } else if (item.getItemId() == R.id.nav_pantry) { // S2
                 fragment = new PantryFragment();
-            } else if (item.getItemId() == R.id.nav_shopping) {
+            } else if (item.getItemId() == R.id.nav_shopping) { // S2
                 fragment = new ShoppingListsFragment();
             } else if (item.getItemId() == R.id.nav_recipes) {
                 fragment = new RecipeListFragment();
@@ -139,7 +160,9 @@ public class MainActivity extends AppCompatActivity {
 
             return true;
         });
+    }
 
+    private void observeFragmentNavigation() {
         // Prikazi ili sakrij navigaciju u zavisnosti od ekrana
         getSupportFragmentManager().registerFragmentLifecycleCallbacks(
                 new FragmentManager.FragmentLifecycleCallbacks() {
@@ -149,50 +172,52 @@ public class MainActivity extends AppCompatActivity {
                             @NonNull FragmentManager fm,
                             @NonNull Fragment fragment) {
 
-                        if (fragment.getId() != R.id.fragment_container) {
-                            return;
-                        }
-
-                        boolean isAuthScreen =
-                                fragment instanceof SplashFragment
-                                        || fragment instanceof LoginFragment
-                                        || fragment instanceof RegisterFragment
-                                        || fragment instanceof ForgotPasswordFragment;
-
-                        boolean showNavigation = !isAuthScreen
-                                && !(fragment instanceof CookingFragment)
-                                && !(fragment instanceof CookingIntroFragment);
-                        updateNavigationVisibility(showNavigation);
-
-                        ViewCompat.requestApplyInsets(findViewById(R.id.main));
-
-                        if (fragment instanceof HomeFragment || fragment instanceof RecipeIngredientsToListFragment
-                                || fragment instanceof RecipeSearchFragment || fragment instanceof RecipeSearchIngredientsFragment) {
-                            bottomNavigation.getMenu()
-                                    .findItem(R.id.nav_home)
-                                    .setChecked(true);
-                        } else if (fragment instanceof ProfileFragment) {
-                            bottomNavigation.getMenu()
-                                    .findItem(R.id.nav_profile)
-                                    .setChecked(true);
-                        } else if (fragment instanceof RecipeListFragment) {
-                            bottomNavigation.getMenu()
-                                    .findItem(R.id.nav_recipes)
-                                    .setChecked(true);
-                        } else if (fragment instanceof ShoppingListsFragment || fragment instanceof ShoppingDetailFragment
-                                || fragment instanceof ShoppingListEditorFragment || fragment instanceof ShoppingItemEditorFragment) {
-                            bottomNavigation.getMenu().findItem(R.id.nav_shopping).setChecked(true);
-                        } else if (fragment instanceof PantryFragment || fragment instanceof PantryEditorFragment
-                                || fragment instanceof BarcodeScannerFragment || fragment instanceof PantryProductReviewFragment) {
-                            bottomNavigation.getMenu().findItem(R.id.nav_pantry).setChecked(true);
-                        }
+                        updateFragmentNavigation(fragment);
                     }
                 },
                 false
         );
+    }
 
-        // Pocetni ekran
-        showInitialScreen(savedInstanceState);
+
+    private void updateFragmentNavigation(Fragment fragment) {
+        if (fragment.getId() != R.id.fragment_container) {
+            return;
+        }
+
+        boolean isAuthScreen =
+                fragment instanceof SplashFragment
+                        || fragment instanceof LoginFragment
+                        || fragment instanceof RegisterFragment
+                        || fragment instanceof ForgotPasswordFragment;
+
+        boolean showNavigation = !isAuthScreen
+                && !(fragment instanceof CookingFragment)
+                && !(fragment instanceof CookingIntroFragment);
+        updateNavigationVisibility(showNavigation);
+
+        ViewCompat.requestApplyInsets(findViewById(R.id.main));
+
+        if (fragment instanceof HomeFragment || fragment instanceof RecipeIngredientsToListFragment
+                || fragment instanceof RecipeSearchFragment || fragment instanceof RecipeSearchIngredientsFragment) {
+            bottomNavigation.getMenu()
+                    .findItem(R.id.nav_home)
+                    .setChecked(true);
+        } else if (fragment instanceof ProfileFragment) {
+            bottomNavigation.getMenu()
+                    .findItem(R.id.nav_profile)
+                    .setChecked(true);
+        } else if (fragment instanceof RecipeListFragment) {
+            bottomNavigation.getMenu()
+                    .findItem(R.id.nav_recipes)
+                    .setChecked(true);
+        } else if (fragment instanceof ShoppingListsFragment || fragment instanceof ShoppingDetailFragment
+                || fragment instanceof ShoppingListEditorFragment || fragment instanceof ShoppingItemEditorFragment) {
+            bottomNavigation.getMenu().findItem(R.id.nav_shopping).setChecked(true);
+        } else if (fragment instanceof PantryFragment || fragment instanceof PantryEditorFragment
+                || fragment instanceof BarcodeScannerFragment || fragment instanceof PantryProductReviewFragment) {
+            bottomNavigation.getMenu().findItem(R.id.nav_pantry).setChecked(true);
+        }
     }
 
 
@@ -219,7 +244,7 @@ public class MainActivity extends AppCompatActivity {
         });
 
         header.setOnMenuItemClickListener(item -> {
-            if (item.getItemId() == R.id.action_home_notifications) {
+            if (item.getItemId() == R.id.action_home_notifications) { // S3
                 openFromHeader(new NotificationsFragment(), true);
                 return true;
             }
@@ -231,14 +256,8 @@ public class MainActivity extends AppCompatActivity {
         });
 
         findViewById(R.id.btn_home_menu_close).setOnClickListener(v -> drawer.closeDrawer(GravityCompat.END));
-        findViewById(R.id.btn_home_search_recipes).setOnClickListener(v -> openFromHeader(new RecipeSearchFragment(), false));
-        findViewById(R.id.btn_home_recipe_map).setOnClickListener(v -> openFromHeader(new RecipeMapFragment(), false));
-        findViewById(R.id.btn_home_can_make).setOnClickListener(v -> openFromHeader(RecipeSearchFragment.newPantrySearch(), true));
-        findViewById(R.id.btn_home_notifications).setOnClickListener(v -> openFromHeader(new NotificationsFragment(), true));
-        findViewById(R.id.btn_home_proposals).setOnClickListener(v -> openFromHeader(new CategoryProposalsFragment(), true));
-        findViewById(R.id.btn_home_reports).setOnClickListener(v -> openFromHeader(ReportsFragment.newInstance(false), true));
-        findViewById(R.id.btn_home_catalog).setOnClickListener(v -> openFromHeader(new AdminCatalogFragment(), true));
-        findViewById(R.id.btn_home_manage_reports).setOnClickListener(v -> openFromHeader(ReportsFragment.newInstance(true), true));
+        setupFeatureMenu();
+
 
         drawerBack = new OnBackPressedCallback(false) {
             @Override
@@ -362,7 +381,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
 
-    // ===== Privatne metode =====
+    // ===== Kontrola pristupa =====
 
     // Dijalog za funkcionalnosti koje zahtevaju prijavu
     private void showLoginRequiredDialog() {
@@ -404,7 +423,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
 
-// ===== Navigacija =====
+    // ===== Pocetni ekran =====
 
     // Zavrsavanje splash ekrana
     public void finishSplash() {
@@ -436,4 +455,26 @@ public class MainActivity extends AppCompatActivity {
                 .commit();
     }
 
+
+    // ===== S2 i S3 Navigacija =====
+
+    private void setupFeatureMenu() {
+        // S2 Pretraga, namirnice i prijave
+        findViewById(R.id.btn_home_search_recipes)
+                .setOnClickListener(v -> openFromHeader(new RecipeSearchFragment(), false));
+        findViewById(R.id.btn_home_can_make)
+                .setOnClickListener(v -> openFromHeader(RecipeSearchFragment.newPantrySearch(), true));
+        findViewById(R.id.btn_home_reports)
+                .setOnClickListener(v -> openFromHeader(ReportsFragment.newInstance(false), true));
+        findViewById(R.id.btn_home_manage_reports)
+                .setOnClickListener(v -> openFromHeader(ReportsFragment.newInstance(true), true));
+
+        // S3 Mapa, notifikacije, predlozi i katalog
+        findViewById(R.id.btn_home_recipe_map).setOnClickListener(v -> openFromHeader(new RecipeMapFragment(), false));
+        findViewById(R.id.btn_home_notifications)
+                .setOnClickListener(v -> openFromHeader(new NotificationsFragment(), true));
+        findViewById(R.id.btn_home_proposals)
+                .setOnClickListener(v -> openFromHeader(new CategoryProposalsFragment(), true));
+        findViewById(R.id.btn_home_catalog).setOnClickListener(v -> openFromHeader(new AdminCatalogFragment(), true));
+    }
 }
