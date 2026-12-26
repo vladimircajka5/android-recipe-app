@@ -319,11 +319,13 @@ details without a manually seeded target.
   thread. Removing a reported photo detaches only that photo and records its ID
   to guard against stale edits. Existing reports retain their snapshots.
   Supabase retains the photo files after admin removal.
-- Main and additional photos on synced recipes open the report form directly.
-  A recipe photo report validates the HTTPS URL against the synced recipe.
+- Long-press a main, additional, or preparation-step photo on a synced recipe to
+  report it. Preparation-step photos can be reported from recipe details and
+  Cooking mode. Firestore checks that the photo URL matches its stored location.
   Moderators hide the selected photo using a marker under
   `recipes/{recipeId}/removedPhotos/{targetId}`. The target ID includes the slot
-  and a hash of the URL, so sorting the gallery or syncing an older copy cannot
-  make the marker hide a different photo. The external file stays at its URL.
+  and a hash of the URL. Reordering steps or photos preserves the marker for
+  the same photo. An identical URL reused in several preparation steps shares
+  the same report target. The external file stays at its URL.
 - A resolved report appears in the reporter's in-app notifications. Read state
   is stored on the report. Other notification categories still use preview data.

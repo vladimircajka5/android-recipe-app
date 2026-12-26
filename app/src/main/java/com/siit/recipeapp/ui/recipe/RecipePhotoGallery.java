@@ -10,7 +10,6 @@ import android.widget.Toast;
 
 import androidx.annotation.DrawableRes;
 import androidx.annotation.Nullable;
-import androidx.appcompat.widget.PopupMenu;
 
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.RequestManager;
@@ -21,13 +20,13 @@ import com.siit.recipeapp.data.model.media.MediaAsset;
 import com.siit.recipeapp.data.model.recipe.Recipe;
 import com.siit.recipeapp.data.model.report.ReportTarget;
 import com.siit.recipeapp.domain.service.ReportService;
-import com.siit.recipeapp.ui.report.ReportFormFragment;
 import com.siit.recipeapp.ui.report.ReportUi;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.BiConsumer;
 
 // Prikaz jedne glavne fotografije i navigacionih slicica
 final class RecipePhotoGallery {
@@ -37,6 +36,7 @@ final class RecipePhotoGallery {
     private final RequestManager images;
     private final MainActivity activity;
     private final ReportService reports;
+    private final BiConsumer<Set<String>, Boolean> onModerationChanged;
     private final View mainPhoto;
     private final ImageView mainImage;
     private final View videoButton;
@@ -53,7 +53,9 @@ final class RecipePhotoGallery {
 
     // Constructor
 
-    RecipePhotoGallery(RecipeDetailFragment fragment, View root) {
+    RecipePhotoGallery(RecipeDetailFragment fragment, View root,
+                       BiConsumer<Set<String>, Boolean> onModerationChanged) {
+        this.onModerationChanged = onModerationChanged;
         images = Glide.with(fragment);
         activity = (MainActivity) fragment.requireActivity();
         reports = ReportUi.serviceIfConfigured(root.getContext());
@@ -98,7 +100,10 @@ final class RecipePhotoGallery {
         Object currentBinding = new Object();
         binding = currentBinding;
         stopModeration = reports.observeRemovedRecipePhotos(recipe.getId(), (removed, available) -> {
-            if (binding == currentBinding) render(removed, available);
+            if (binding == currentBinding) {
+                render(removed, available);
+                onModerationChanged.accept(removed, available);
+            }
         });
     }
 
@@ -173,7 +178,7 @@ final class RecipePhotoGallery {
             selectedIndex = index;
             showSelected();
         });
-        bindReport(card, item);
+        ReportUi.bindPhotoReport(activity, card, reportable ? item.targetId : null);
     }
 
     private void showSelected() {
@@ -185,7 +190,7 @@ final class RecipePhotoGallery {
         videoButton.setVisibility(item.video ? View.VISIBLE : View.GONE);
         videoButton.setOnClickListener(item.video ? v -> openVideo(item.url) : null);
         if (!item.video) images.load(item.url).into(mainImage);
-        bindReport(mainImage, item);
+        ReportUi.bindPhotoReport(activity, mainImage, reportable ? item.targetId : null);
         for (int i = 0; i < thumbnails.getChildCount(); i++) {
             MaterialCardView card = (MaterialCardView) thumbnails.getChildAt(i);
             card.setStrokeWidth(i == selectedIndex ? dp(2) : 0);
@@ -196,8 +201,7 @@ final class RecipePhotoGallery {
         images.clear(mainImage);
         mainImage.setImageDrawable(null);
         mainImage.setVisibility(View.VISIBLE);
-        mainImage.setOnLongClickListener(null);
-        mainImage.setLongClickable(false);
+        ReportUi.bindPhotoReport(activity, mainImage, null);
         videoButton.setOnClickListener(null);
         videoButton.setVisibility(View.GONE);
         mainPhoto.setVisibility(View.GONE);
@@ -212,22 +216,6 @@ final class RecipePhotoGallery {
     }
 
     // ===== Pomocne metode =====
-
-    private void bindReport(View anchor, MediaItem item) {
-        anchor.setOnLongClickListener(null);
-        anchor.setLongClickable(false);
-        if (!reportable || item.targetId == null) return;
-        anchor.setOnLongClickListener(v -> {
-            PopupMenu popup = new PopupMenu(activity, anchor);
-            popup.getMenu().add(R.string.report_photo_action);
-            popup.setOnMenuItemClickListener(menuItem -> {
-                activity.openProtectedFragment(ReportFormFragment.newForTarget(item.targetId));
-                return true;
-            });
-            popup.show();
-            return true;
-        });
-    }
 
     private void addPhoto(List<MediaItem> media, String recipeId, @Nullable MediaAsset photo, boolean main) {
         if (photo == null || photo.getUri() == null || photo.getUri().isBlank()) return;

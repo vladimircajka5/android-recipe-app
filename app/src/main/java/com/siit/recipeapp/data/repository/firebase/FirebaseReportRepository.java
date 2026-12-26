@@ -221,14 +221,14 @@ public final class FirebaseReportRepository implements ReportRepository {
             }
 
             ReportTarget content;
-            Integer photoIndex = null;
+            RecipePhotoLocation photoLocation = null;
             if (photo != null) {
                 DocumentSnapshot source = transaction.get(recipeDocument(photo.recipeId));
                 if (transaction.get(recipePhotosRemoved(photo.recipeId).document(targetId)).exists()) {
                     throw unavailable();
                 }
-                photoIndex = photo.findIndex(targetId, source);
-                content = makeRecipePhotoTarget(targetId, source, photoIndex);
+                photoLocation = photo.find(targetId, source);
+                content = makeRecipePhotoTarget(targetId, source, photoLocation);
             } else if (feedback != null) {
                 content = availableFeedbackTarget(targetId, feedback, transaction.get(feedbackDocument(feedback)));
             } else {
@@ -253,8 +253,11 @@ public final class FirebaseReportRepository implements ReportRepository {
             fields.put("targetTitle", content.title);
             fields.put("targetContent", content.content);
             fields.put("targetImageKey", content.imageKey);
-            if (photoIndex != null) {
-                fields.put("targetPhotoIndex", photoIndex);
+            if (photoLocation != null) {
+                fields.put("targetPhotoIndex", photoLocation.photoIndex);
+                if (photoLocation.stepIndex != null) {
+                    fields.put("targetStepIndex", photoLocation.stepIndex);
+                }
             }
             fields.put("reason", reason);
             fields.put("status", ContentReport.Status.NEW.name());
@@ -351,17 +354,19 @@ public final class FirebaseReportRepository implements ReportRepository {
     }
 
     private static ReportTarget recipePhotoTarget(String id, RecipePhotoSource photo, DocumentSnapshot recipe) {
-        return makeRecipePhotoTarget(id, recipe, photo.findIndex(id, recipe));
+        return makeRecipePhotoTarget(id, recipe, photo.find(id, recipe));
     }
 
-    private static ReportTarget makeRecipePhotoTarget(String id, DocumentSnapshot recipe, @Nullable Integer index) {
-        if (index == null) {
+    @Nullable
+    private static ReportTarget makeRecipePhotoTarget(String id, DocumentSnapshot recipe,
+                                                      @Nullable RecipePhotoLocation photo) {
+        if (photo == null) {
             return null;
         }
         String title = recipe.getString("title");
         String description = recipe.getString("description");
         return new ReportTarget(id, ReportTarget.Type.PHOTO, title, description == null ? "" : description,
-                RecipePhotoSource.imageUrl(recipe, index));
+                photo.url);
     }
 
     private DocumentReference feedbackDocument(FeedbackSource feedback) {
@@ -442,38 +447,72 @@ public final class FirebaseReportRepository implements ReportRepository {
                 document.getString("decisionReason"), document.getDate("notificationReadAt"));
     }
 
+    private static final class RecipePhotoLocation {
+        @Nullable final Integer stepIndex;
+        final int photoIndex;
+        final String url;
+
+        private RecipePhotoLocation(@Nullable Integer stepIndex, int photoIndex, String url) {
+            this.stepIndex = stepIndex;
+            this.photoIndex = photoIndex;
+            this.url = url;
+        }
+    }
+
     private static final class RecipePhotoSource {
         final String recipeId;
-        final boolean main;
+        final String slot;
 
-        private RecipePhotoSource(String recipeId, boolean main) {
+        private RecipePhotoSource(String recipeId, String slot) {
             this.recipeId = recipeId;
-            this.main = main;
+            this.slot = slot;
         }
 
         @Nullable
         static RecipePhotoSource parse(String id) {
-            if (!id.matches("recipe-photo~[A-Za-z0-9_-]{1,128}~(main|extra)~[a-f0-9]{64}")) {
+            if (!id.matches("recipe-photo~[A-Za-z0-9_-]{1,128}~(main|extra|step)~[a-f0-9]{64}")) {
                 return null;
             }
             String[] parts = id.split("~");
-            return new RecipePhotoSource(parts[1], "main".equals(parts[2]));
+            return new RecipePhotoSource(parts[1], parts[2]);
         }
 
         @Nullable
-        Integer findIndex(String id, DocumentSnapshot recipe) {
+        RecipePhotoLocation find(String id, DocumentSnapshot recipe) {
             if (!recipe.exists() || !Boolean.FALSE.equals(recipe.getBoolean("deleted"))) {
                 return null;
             }
-            if (main) {
-                return matches(id, imageUrl(recipe, -1)) ? -1 : null;
+            if ("main".equals(slot)) {
+                String url = mediaUrl(recipe.get("details.mainPhoto"));
+                return matches(id, url) ? new RecipePhotoLocation(null, -1, url) : null;
             }
-            Object value = recipe.get("details.additionalPhotos");
+            if ("extra".equals(slot)) {
+                return findPhoto(id, recipe.get("details.additionalPhotos"), null);
+            }
+            Object value = recipe.get("details.steps");
+            if (value instanceof List<?>) {
+                List<?> steps = (List<?>) value;
+                for (int index = 0; index < steps.size(); index++) {
+                    if (steps.get(index) instanceof Map<?, ?>) {
+                        Map<?, ?> step = (Map<?, ?>) steps.get(index);
+                        RecipePhotoLocation photo = findPhoto(id, step.get("photos"), index);
+                        if (photo != null) {
+                            return photo;
+                        }
+                    }
+                }
+            }
+            return null;
+        }
+
+        @Nullable
+        private RecipePhotoLocation findPhoto(String id, Object value, @Nullable Integer stepIndex) {
             if (value instanceof List<?>) {
                 List<?> photos = (List<?>) value;
                 for (int index = 0; index < photos.size(); index++) {
-                    if (matches(id, mediaUrl(photos.get(index)))) {
-                        return index;
+                    String url = mediaUrl(photos.get(index));
+                    if (matches(id, url)) {
+                        return new RecipePhotoLocation(stepIndex, index, url);
                     }
                 }
             }
@@ -481,16 +520,12 @@ public final class FirebaseReportRepository implements ReportRepository {
         }
 
         private boolean matches(String id, @Nullable String url) {
-            return url != null && id.equals(ReportTarget.recipePhotoTargetId(recipeId, main, url));
-        }
-
-        @Nullable
-        static String imageUrl(DocumentSnapshot recipe, int index) {
-            if (index == -1) {
-                return mediaUrl(recipe.get("details.mainPhoto"));
+            if (url == null) {
+                return false;
             }
-            List<?> photos = (List<?>) recipe.get("details.additionalPhotos");
-            return mediaUrl(photos.get(index));
+            String existingId = "step".equals(slot) ? ReportTarget.recipeStepPhotoTargetId(recipeId, url)
+                    : ReportTarget.recipePhotoTargetId(recipeId, "main".equals(slot), url);
+            return id.equals(existingId);
         }
 
         @Nullable

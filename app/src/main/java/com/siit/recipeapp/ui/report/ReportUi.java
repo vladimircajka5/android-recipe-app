@@ -6,9 +6,11 @@ import android.widget.ImageView;
 import android.view.View;
 
 import androidx.annotation.Nullable;
+import androidx.appcompat.widget.PopupMenu;
 
 import com.google.firebase.FirebaseApp;
 
+import com.siit.recipeapp.MainActivity;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.report.ContentReport.Status;
 import com.siit.recipeapp.data.model.report.ReportTarget;
@@ -51,6 +53,20 @@ public final class ReportUi {
 
     static String date(Date date) {
         return date == null ? "" : DateFormat.getDateTimeInstance().format(date);
+    }
+
+    public static void bindPhotoReport(MainActivity activity, View photo, @Nullable String targetId) {
+        photo.setOnLongClickListener(targetId == null ? null : anchor -> {
+            PopupMenu popup = new PopupMenu(activity, anchor);
+            popup.getMenu().add(R.string.report_photo_action);
+            popup.setOnMenuItemClickListener(item -> {
+                activity.openProtectedFragment(ReportFormFragment.newForTarget(targetId));
+                return true;
+            });
+            popup.show();
+            return true;
+        });
+        photo.setLongClickable(targetId != null);
     }
 
     static void showImage(ImageView image, @Nullable ReportTarget target) {
