@@ -12,6 +12,7 @@
     app:layout_constraintStart_toStartOf="parent"
     app:layout_constraintEnd_toEndOf="parent">
 
+    <!-- Krugovi i animirane ikonice hrane -->
     <include layout="@layout/bg_circles_soft" />
 
     <com.siit.recipeapp.ui.common.AnimatedFoodBackground

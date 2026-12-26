@@ -9,12 +9,12 @@
     <include layout="@layout/bg_food_icons"/>
     <TextView
         android:id="@+id/recipe_removed_notice"
-        android:text="@string/report_recipe_removed"
         style="@style/AppText"
+        android:text="@string/report_recipe_removed"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:gravity="center"
-        android:padding="24dp"
+        android:padding="@dimen/spacing_large"
         android:visibility="gone"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -24,7 +24,7 @@
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:fillViewport="true"
-        app:layout_constraintWidth_max="520dp"
+        app:layout_constraintWidth_max="@dimen/screen_content_max_width"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -34,22 +34,15 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:paddingHorizontal="16dp"
-            android:paddingVertical="12dp">
+            android:paddingVertical="@dimen/spacing_medium">
             <!-- ==================== RECIPE ==================== -->
             <com.google.android.material.card.MaterialCardView
-                app:cardBackgroundColor="@color/app_translucent_background"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/app_outline"
-                app:strokeWidth="1dp"
+                style="@style/AppTranslucentCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="0dp">
                 <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="12dp">
+                    style="@style/RecipeDetailPanel">
                     <TextView
                         android:id="@+id/tv_recipe_detail_name"
                         style="@style/AppTitle"
@@ -80,11 +73,12 @@
                             android:maxLines="2"
                             android:ellipsize="end" />
                     </LinearLayout>
+                    <!-- Glavna fotografija i video -->
                     <com.google.android.material.card.MaterialCardView
                         android:id="@+id/recipe_detail_main_photo"
                         android:layout_width="match_parent"
                         android:layout_height="216dp"
-                        android:layout_marginTop="12dp"
+                        android:layout_marginTop="@dimen/spacing_medium"
                         app:cardCornerRadius="14dp"
                         app:cardElevation="0dp"
                         app:strokeWidth="0dp"
@@ -124,7 +118,7 @@
                         android:id="@+id/recipe_detail_gallery"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="@dimen/spacing_small"
                         android:scrollbars="none"
                         android:visibility="gone">
                         <LinearLayout
@@ -137,41 +131,23 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
-                        android:layout_marginTop="12dp"
+                        android:layout_marginTop="@dimen/spacing_medium"
                         android:gravity="center_vertical">
                         <TextView
-                            android:background="@drawable/bg_cooking_value"
-                            android:padding="8dp"
-                            android:drawablePadding="6dp"
-                            android:textColor="@color/app_primary"
-                            android:textStyle="bold"
-                            android:textSize="14sp"
                             android:id="@+id/recipe_rating_average"
-                            style="@style/AppText"
-                            android:layout_width="0dp"
+                            style="@style/RecipeValueBadge"
                             android:layout_height="48dp"
-                            android:layout_weight="1"
                             android:layout_marginStart="0dp"
                             android:gravity="center"
                             app:drawableEndCompat="@drawable/ic_detail_star"
-                            app:drawableTint="@color/app_primary"
                             tools:text="4.5 / 5" />
                         <TextView
-                            android:background="@drawable/bg_cooking_value"
-                            android:padding="8dp"
-                            android:drawablePadding="6dp"
-                            android:textColor="@color/app_primary"
-                            android:textStyle="bold"
-                            android:textSize="14sp"
                             android:id="@+id/recipe_rating_count"
-                            style="@style/AppText"
-                            android:layout_width="0dp"
+                            style="@style/RecipeValueBadge"
                             android:layout_height="48dp"
-                            android:layout_weight="1"
-                            android:layout_marginStart="8dp"
+                            android:layout_marginStart="@dimen/spacing_small"
                             android:gravity="center"
                             app:drawableEndCompat="@drawable/ic_nav_profile"
-                            app:drawableTint="@color/app_primary"
                             tools:text="12 ratings" />
                     </LinearLayout>
                     <TextView
@@ -190,26 +166,22 @@
                         android:textColor="@color/app_text"
                         android:textColorLink="@color/app_primary"
                         android:visibility="gone"
-                        android:layout_marginTop="8dp" />
+                        android:layout_marginTop="@dimen/spacing_small" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
             <!-- ==================== YOUR RATING & FAVORITE ==================== -->
             <com.google.android.material.card.MaterialCardView
+                style="@style/AppTranslucentCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                app:cardBackgroundColor="@color/app_translucent_background"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/app_outline"
-                app:strokeWidth="1dp">
+                android:layout_marginTop="@dimen/spacing_medium">
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
                     android:paddingHorizontal="6dp"
-                    android:paddingVertical="12dp">
+                    android:paddingVertical="@dimen/spacing_medium">
                     <FrameLayout
                         android:layout_width="48dp"
                         android:layout_height="48dp">
@@ -268,61 +240,30 @@
             </com.google.android.material.card.MaterialCardView>
             <!-- ==================== MANAGE RECIPE ==================== -->
             <com.google.android.material.card.MaterialCardView
-                app:cardBackgroundColor="@color/app_translucent_background"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/app_outline"
-                app:strokeWidth="1dp"
                 android:id="@+id/recipe_detail_actions"
+                style="@style/AppTranslucentCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="@dimen/spacing_medium"
                 android:visibility="gone">
                 <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="12dp">
+                    style="@style/RecipeDetailPanel">
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
                         android:gravity="center_vertical">
                         <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
                             android:id="@+id/header_manage"
-                            android:layout_weight="1"
-                            android:gravity="center_vertical"
-                            android:minHeight="48dp"
-                            android:background="?attr/selectableItemBackground"
-                            android:clickable="true"
-                            android:focusable="true">
+                            style="@style/RecipeSectionHeader">
                             <TextView
+                                style="@style/RecipeSectionTitle"
                                 android:text="@string/recipe_detail_manage_title"
-                                style="@style/AppSubtitle"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:textSize="17sp"
-                                android:gravity="center_vertical"
-                                app:drawableStartCompat="@drawable/ic_action_edit"
-                                app:drawableTint="@color/app_primary"
-                                android:drawablePadding="8dp" />
+                                app:drawableStartCompat="@drawable/ic_action_edit" />
                         </LinearLayout>
                         <ImageView
                             android:id="@+id/arrow_manage"
-                            android:layout_width="40dp"
-                            android:layout_height="48dp"
-                            android:src="@drawable/ic_detail_chevron"
-                            android:tint="@color/app_primary"
-                            android:padding="10dp"
-                            android:scaleType="centerInside"
-                            android:background="?attr/selectableItemBackgroundBorderless"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:contentDescription="@string/detail_expand" />
+                            style="@style/RecipeSectionArrow" />
                     </LinearLayout>
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -356,12 +297,12 @@
                                 app:icon="@drawable/ic_action_edit"
                                 android:contentDescription="@string/recipe_detail_edit" />
                             <TextView
-                                android:text="@string/recipe_detail_edit"
                                 style="@style/AppText"
+                                android:text="@string/recipe_detail_edit"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:layout_marginStart="8dp" />
+                                android:layout_marginStart="@dimen/spacing_small" />
                             <com.google.android.material.button.MaterialButton
                                 android:layout_width="48dp"
                                 android:layout_height="48dp"
@@ -387,59 +328,28 @@
             </com.google.android.material.card.MaterialCardView>
             <!-- ==================== INGREDIENTS & SERVINGS ==================== -->
             <com.google.android.material.card.MaterialCardView
-                app:cardBackgroundColor="@color/app_translucent_background"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/app_outline"
-                app:strokeWidth="1dp"
+                style="@style/AppTranslucentCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp">
+                android:layout_marginTop="@dimen/spacing_medium">
                 <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="12dp">
+                    style="@style/RecipeDetailPanel">
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
                         android:gravity="center_vertical">
                         <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
                             android:id="@+id/header_ingredients"
-                            android:layout_weight="1"
-                            android:gravity="center_vertical"
-                            android:minHeight="48dp"
-                            android:background="?attr/selectableItemBackground"
-                            android:clickable="true"
-                            android:focusable="true">
+                            style="@style/RecipeSectionHeader">
                             <TextView
+                                style="@style/RecipeSectionTitle"
                                 android:text="@string/recipe_detail_ingredients_title"
-                                style="@style/AppSubtitle"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:textSize="17sp"
-                                android:gravity="center_vertical"
-                                app:drawableStartCompat="@drawable/ic_cooking_ingredients"
-                                app:drawableTint="@color/app_primary"
-                                android:drawablePadding="8dp" />
+                                app:drawableStartCompat="@drawable/ic_cooking_ingredients" />
                         </LinearLayout>
                         <ImageView
                             android:id="@+id/arrow_ingredients"
-                            android:layout_width="40dp"
-                            android:layout_height="48dp"
-                            android:src="@drawable/ic_detail_chevron"
-                            android:tint="@color/app_primary"
-                            android:padding="10dp"
-                            android:scaleType="centerInside"
-                            android:background="?attr/selectableItemBackgroundBorderless"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:contentDescription="@string/detail_expand" />
+                            style="@style/RecipeSectionArrow" />
                     </LinearLayout>
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -464,7 +374,7 @@
                             android:layout_height="wrap_content"
                             android:orientation="horizontal"
                             android:gravity="center_vertical"
-                            android:layout_marginTop="8dp">
+                            android:layout_marginTop="@dimen/spacing_small">
                             <TextView
                                 android:text="@string/recipe_detail_servings_title"
                                 style="@style/AppText"
@@ -475,14 +385,14 @@
                                 app:drawableTint="@color/app_primary"
                                 android:drawablePadding="8dp" />
                             <TextView
+                                android:id="@+id/tv_recipe_detail_servings"
+                                style="@style/AppText"
                                 android:background="@drawable/bg_cooking_value"
-                                android:padding="8dp"
+                                android:padding="@dimen/spacing_small"
                                 android:drawablePadding="6dp"
                                 android:textColor="@color/app_primary"
                                 android:textStyle="bold"
                                 android:textSize="14sp"
-                                android:id="@+id/tv_recipe_detail_servings"
-                                style="@style/AppText"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:minWidth="52dp"
@@ -493,7 +403,7 @@
                             android:layout_height="wrap_content"
                             android:orientation="horizontal"
                             android:gravity="center_vertical"
-                            android:layout_marginTop="8dp">
+                            android:layout_marginTop="@dimen/spacing_small">
                             <com.google.android.material.button.MaterialButton
                                 android:layout_width="48dp"
                                 android:layout_height="48dp"
@@ -514,6 +424,8 @@
                                 app:icon="@drawable/ic_detail_reset"
                                 android:contentDescription="@string/recipe_detail_reset_servings" />
                             <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btn_recipe_detail_decrease"
+                                style="@style/SecondaryButton"
                                 android:layout_width="48dp"
                                 android:layout_height="48dp"
                                 android:minWidth="0dp"
@@ -527,10 +439,8 @@
                                 android:text="@string/recipe_detail_scaling_minus"
                                 android:textSize="22sp"
                                 android:textColor="@color/app_primary"
-                                android:id="@+id/btn_recipe_detail_decrease"
-                                style="@style/SecondaryButton"
                                 android:contentDescription="@string/recipe_detail_decrease_description"
-                                android:layout_marginStart="8dp" />
+                                android:layout_marginStart="@dimen/spacing_small" />
                             <View
                                 android:layout_width="0dp"
                                 android:layout_height="1dp"
@@ -562,65 +472,34 @@
                             android:layout_height="wrap_content"
                             android:text="@string/recipe_shopping_title"
                             android:visibility="gone"
-                            android:layout_marginTop="8dp" />
+                            android:layout_marginTop="@dimen/spacing_small" />
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
             <!-- ==================== ALLERGENS ==================== -->
             <com.google.android.material.card.MaterialCardView
-                app:cardBackgroundColor="@color/app_translucent_background"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/app_outline"
-                app:strokeWidth="1dp"
+                style="@style/AppTranslucentCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp">
+                android:layout_marginTop="@dimen/spacing_medium">
                 <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="12dp">
+                    style="@style/RecipeDetailPanel">
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
                         android:gravity="center_vertical">
                         <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
                             android:id="@+id/header_allergens"
-                            android:layout_weight="1"
-                            android:gravity="center_vertical"
-                            android:minHeight="48dp"
-                            android:background="?attr/selectableItemBackground"
-                            android:clickable="true"
-                            android:focusable="true">
+                            style="@style/RecipeSectionHeader">
                             <TextView
+                                style="@style/RecipeSectionTitle"
                                 android:text="@string/recipe_editor_allergens_title"
-                                style="@style/AppSubtitle"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:textSize="17sp"
-                                android:gravity="center_vertical"
-                                app:drawableStartCompat="@drawable/ic_detail_allergens"
-                                app:drawableTint="@color/app_primary"
-                                android:drawablePadding="8dp" />
+                                app:drawableStartCompat="@drawable/ic_detail_allergens" />
                         </LinearLayout>
                         <ImageView
                             android:id="@+id/arrow_allergens"
-                            android:layout_width="40dp"
-                            android:layout_height="48dp"
-                            android:src="@drawable/ic_detail_chevron"
-                            android:tint="@color/app_primary"
-                            android:padding="10dp"
-                            android:scaleType="centerInside"
-                            android:background="?attr/selectableItemBackgroundBorderless"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:contentDescription="@string/detail_expand" />
+                            style="@style/RecipeSectionArrow" />
                     </LinearLayout>
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -640,59 +519,28 @@
             </com.google.android.material.card.MaterialCardView>
             <!-- ==================== RECIPE INFO ==================== -->
             <com.google.android.material.card.MaterialCardView
-                app:cardBackgroundColor="@color/app_translucent_background"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/app_outline"
-                app:strokeWidth="1dp"
+                style="@style/AppTranslucentCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp">
+                android:layout_marginTop="@dimen/spacing_medium">
                 <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="12dp">
+                    style="@style/RecipeDetailPanel">
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
                         android:gravity="center_vertical">
                         <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
                             android:id="@+id/header_info"
-                            android:layout_weight="1"
-                            android:gravity="center_vertical"
-                            android:minHeight="48dp"
-                            android:background="?attr/selectableItemBackground"
-                            android:clickable="true"
-                            android:focusable="true">
+                            style="@style/RecipeSectionHeader">
                             <TextView
+                                style="@style/RecipeSectionTitle"
                                 android:text="@string/detail_info"
-                                style="@style/AppSubtitle"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:textSize="17sp"
-                                android:gravity="center_vertical"
-                                app:drawableStartCompat="@drawable/ic_detail_info"
-                                app:drawableTint="@color/app_primary"
-                                android:drawablePadding="8dp" />
+                                app:drawableStartCompat="@drawable/ic_detail_info" />
                         </LinearLayout>
                         <ImageView
                             android:id="@+id/arrow_info"
-                            android:layout_width="40dp"
-                            android:layout_height="48dp"
-                            android:src="@drawable/ic_detail_chevron"
-                            android:tint="@color/app_primary"
-                            android:padding="10dp"
-                            android:scaleType="centerInside"
-                            android:background="?attr/selectableItemBackgroundBorderless"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:contentDescription="@string/detail_expand" />
+                            style="@style/RecipeSectionArrow" />
                     </LinearLayout>
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -712,34 +560,30 @@
                                 android:orientation="horizontal"
                                 android:gravity="center_vertical"
                                 android:minHeight="40dp"
-                                android:padding="8dp"
+                                android:padding="@dimen/spacing_small"
                                 android:visibility="gone">
                                 <ImageView
-                                    android:layout_width="20dp"
-                                    android:layout_height="20dp"
-                                    android:scaleType="fitCenter"
-                                    android:importantForAccessibility="no"
-                                    android:src="@drawable/ic_detail_meal"
-                                    android:tint="@color/app_primary" />
+                                    style="@style/RecipeInfoIcon"
+                                    android:src="@drawable/ic_detail_meal" />
                                 <TextView
+                                    style="@style/AppText"
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
                                     android:text="@string/recipe_editor_meal_type"
                                     android:textSize="14sp"
-                                    android:layout_marginStart="8dp"
+                                    android:layout_marginStart="@dimen/spacing_small"
                                     android:gravity="start"
-                                    style="@style/AppText"
                                     android:layout_weight="1" />
                                 <TextView
-                                    android:gravity="end|center_vertical"
-                                    android:textSize="14sp"
                                     android:id="@+id/tv_recipe_detail_meal_type"
                                     style="@style/AppText"
+                                    android:gravity="end|center_vertical"
+                                    android:textSize="14sp"
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
                                     android:visibility="gone"
                                     android:layout_weight="1"
-                                    android:layout_marginStart="8dp"
+                                    android:layout_marginStart="@dimen/spacing_small"
                                     android:textColor="@color/app_text" />
                             </LinearLayout>
                             <LinearLayout
@@ -748,34 +592,30 @@
                                 android:orientation="horizontal"
                                 android:gravity="center_vertical"
                                 android:minHeight="40dp"
-                                android:padding="8dp"
+                                android:padding="@dimen/spacing_small"
                                 android:visibility="gone">
                                 <ImageView
-                                    android:layout_width="20dp"
-                                    android:layout_height="20dp"
-                                    android:scaleType="fitCenter"
-                                    android:importantForAccessibility="no"
-                                    android:src="@drawable/ic_cooking_ingredients"
-                                    android:tint="@color/app_primary" />
+                                    style="@style/RecipeInfoIcon"
+                                    android:src="@drawable/ic_cooking_ingredients" />
                                 <TextView
+                                    style="@style/AppText"
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
                                     android:text="@string/recipe_editor_dish_type"
                                     android:textSize="14sp"
-                                    android:layout_marginStart="8dp"
+                                    android:layout_marginStart="@dimen/spacing_small"
                                     android:gravity="start"
-                                    style="@style/AppText"
                                     android:layout_weight="1" />
                                 <TextView
-                                    android:gravity="end|center_vertical"
-                                    android:textSize="14sp"
                                     android:id="@+id/tv_recipe_detail_dish_type"
                                     style="@style/AppText"
+                                    android:gravity="end|center_vertical"
+                                    android:textSize="14sp"
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
                                     android:visibility="gone"
                                     android:layout_weight="1"
-                                    android:layout_marginStart="8dp"
+                                    android:layout_marginStart="@dimen/spacing_small"
                                     android:textColor="@color/app_text" />
                             </LinearLayout>
                             <LinearLayout
@@ -784,34 +624,30 @@
                                 android:orientation="horizontal"
                                 android:gravity="center_vertical"
                                 android:minHeight="40dp"
-                                android:padding="8dp"
+                                android:padding="@dimen/spacing_small"
                                 android:visibility="gone">
                                 <ImageView
-                                    android:layout_width="20dp"
-                                    android:layout_height="20dp"
-                                    android:scaleType="fitCenter"
-                                    android:importantForAccessibility="no"
-                                    android:src="@drawable/ic_detail_leaf"
-                                    android:tint="@color/app_primary" />
+                                    style="@style/RecipeInfoIcon"
+                                    android:src="@drawable/ic_detail_leaf" />
                                 <TextView
+                                    style="@style/AppText"
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
                                     android:text="@string/recipe_editor_diet_type"
                                     android:textSize="14sp"
-                                    android:layout_marginStart="8dp"
+                                    android:layout_marginStart="@dimen/spacing_small"
                                     android:gravity="start"
-                                    style="@style/AppText"
                                     android:layout_weight="1" />
                                 <TextView
-                                    android:gravity="end|center_vertical"
-                                    android:textSize="14sp"
                                     android:id="@+id/tv_recipe_detail_diet_type"
                                     style="@style/AppText"
+                                    android:gravity="end|center_vertical"
+                                    android:textSize="14sp"
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
                                     android:visibility="gone"
                                     android:layout_weight="1"
-                                    android:layout_marginStart="8dp"
+                                    android:layout_marginStart="@dimen/spacing_small"
                                     android:textColor="@color/app_text" />
                             </LinearLayout>
                             <LinearLayout
@@ -820,34 +656,30 @@
                                 android:orientation="horizontal"
                                 android:gravity="center_vertical"
                                 android:minHeight="40dp"
-                                android:padding="8dp"
+                                android:padding="@dimen/spacing_small"
                                 android:visibility="visible">
                                 <ImageView
-                                    android:layout_width="20dp"
-                                    android:layout_height="20dp"
-                                    android:scaleType="fitCenter"
-                                    android:importantForAccessibility="no"
-                                    android:src="@drawable/ic_timer"
-                                    android:tint="@color/app_primary" />
+                                    style="@style/RecipeInfoIcon"
+                                    android:src="@drawable/ic_timer" />
                                 <TextView
+                                    style="@style/AppText"
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
                                     android:text="@string/search_prep_time"
                                     android:textSize="14sp"
-                                    android:layout_marginStart="8dp"
+                                    android:layout_marginStart="@dimen/spacing_small"
                                     android:gravity="start"
-                                    style="@style/AppText"
                                     android:layout_weight="1" />
                                 <TextView
-                                    android:gravity="end|center_vertical"
-                                    android:textSize="14sp"
                                     android:id="@+id/tv_recipe_detail_duration"
                                     style="@style/AppText"
+                                    android:gravity="end|center_vertical"
+                                    android:textSize="14sp"
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
                                     android:visibility="visible"
                                     android:layout_weight="1"
-                                    android:layout_marginStart="8dp"
+                                    android:layout_marginStart="@dimen/spacing_small"
                                     android:textColor="@color/app_text" />
                             </LinearLayout>
                             <LinearLayout
@@ -856,7 +688,7 @@
                                 android:orientation="horizontal"
                                 android:gravity="center_vertical"
                                 android:minHeight="40dp"
-                                android:padding="8dp"
+                                android:padding="@dimen/spacing_small"
                                 android:visibility="gone">
                                 <ImageView
                                     android:layout_width="20dp"
@@ -865,24 +697,24 @@
                                     android:importantForAccessibility="no"
                                     android:src="@drawable/ic_map_recipe_marker" />
                                 <TextView
+                                    style="@style/AppText"
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
                                     android:text="@string/detail_location"
                                     android:textSize="14sp"
-                                    android:layout_marginStart="8dp"
+                                    android:layout_marginStart="@dimen/spacing_small"
                                     android:gravity="start"
-                                    style="@style/AppText"
                                     android:layout_weight="1" />
                                 <TextView
-                                    android:gravity="end|center_vertical"
-                                    android:textSize="14sp"
                                     android:id="@+id/tv_recipe_detail_region"
                                     style="@style/AppText"
+                                    android:gravity="end|center_vertical"
+                                    android:textSize="14sp"
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
                                     android:visibility="gone"
                                     android:layout_weight="1"
-                                    android:layout_marginStart="8dp"
+                                    android:layout_marginStart="@dimen/spacing_small"
                                     android:textColor="@color/app_text" />
                             </LinearLayout>
                             <LinearLayout
@@ -891,7 +723,7 @@
                                 android:orientation="horizontal"
                                 android:gravity="center_vertical"
                                 android:minHeight="40dp"
-                                android:padding="8dp"
+                                android:padding="@dimen/spacing_small"
                                 android:visibility="gone">
                                 <ImageView
                                     android:layout_width="20dp"
@@ -900,34 +732,34 @@
                                     android:importantForAccessibility="no"
                                     android:src="@drawable/ic_map_recipe_marker" />
                                 <TextView
+                                    style="@style/AppText"
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
                                     android:text="@string/detail_origin"
                                     android:textSize="14sp"
-                                    android:layout_marginStart="8dp"
+                                    android:layout_marginStart="@dimen/spacing_small"
                                     android:gravity="start"
-                                    style="@style/AppText"
                                     android:layout_weight="1" />
                                 <TextView
-                                    android:gravity="end|center_vertical"
-                                    android:textSize="14sp"
                                     android:id="@+id/tv_recipe_detail_origin"
                                     style="@style/AppText"
+                                    android:gravity="end|center_vertical"
+                                    android:textSize="14sp"
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
                                     android:visibility="gone"
                                     android:layout_weight="1"
-                                    android:layout_marginStart="8dp"
+                                    android:layout_marginStart="@dimen/spacing_small"
                                     android:textColor="@color/app_text" />
                             </LinearLayout>
                         </LinearLayout>
                         <TextView
-                            android:text="@string/recipe_editor_description"
                             style="@style/AppSubtitle"
+                            android:text="@string/recipe_editor_description"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:textSize="16sp"
-                            android:layout_marginTop="12dp" />
+                            android:layout_marginTop="@dimen/spacing_medium" />
                         <TextView
                             android:id="@+id/tv_recipe_detail_description"
                             style="@style/AppText"
@@ -937,13 +769,13 @@
                             android:layout_marginTop="4dp" />
                         <TextView
                             android:id="@+id/tv_recipe_detail_story_title"
-                            android:text="@string/recipe_detail_story_title"
                             style="@style/AppSubtitle"
+                            android:text="@string/recipe_detail_story_title"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:textSize="16sp"
                             android:visibility="gone"
-                            android:layout_marginTop="12dp" />
+                            android:layout_marginTop="@dimen/spacing_medium" />
                         <TextView
                             android:id="@+id/tv_recipe_detail_story"
                             style="@style/AppText"
@@ -952,13 +784,13 @@
                             android:visibility="gone" />
                         <TextView
                             android:id="@+id/tv_recipe_detail_modification_description_title"
-                            android:text="@string/recipe_modification_description_title"
                             style="@style/AppSubtitle"
+                            android:text="@string/recipe_modification_description_title"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:textSize="16sp"
                             android:visibility="gone"
-                            android:layout_marginTop="12dp" />
+                            android:layout_marginTop="@dimen/spacing_medium" />
                         <TextView
                             android:id="@+id/tv_recipe_detail_modification_description"
                             style="@style/AppText"
@@ -970,59 +802,28 @@
             </com.google.android.material.card.MaterialCardView>
             <!-- ==================== PREPARATION STEPS ==================== -->
             <com.google.android.material.card.MaterialCardView
-                app:cardBackgroundColor="@color/app_translucent_background"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/app_outline"
-                app:strokeWidth="1dp"
+                style="@style/AppTranslucentCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp">
+                android:layout_marginTop="@dimen/spacing_medium">
                 <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="12dp">
+                    style="@style/RecipeDetailPanel">
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
                         android:gravity="center_vertical">
                         <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
                             android:id="@+id/header_steps"
-                            android:layout_weight="1"
-                            android:gravity="center_vertical"
-                            android:minHeight="48dp"
-                            android:background="?attr/selectableItemBackground"
-                            android:clickable="true"
-                            android:focusable="true">
+                            style="@style/RecipeSectionHeader">
                             <TextView
+                                style="@style/RecipeSectionTitle"
                                 android:text="@string/recipe_detail_steps_title"
-                                style="@style/AppSubtitle"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:textSize="17sp"
-                                android:gravity="center_vertical"
-                                app:drawableStartCompat="@drawable/ic_detail_steps"
-                                app:drawableTint="@color/app_primary"
-                                android:drawablePadding="8dp" />
+                                app:drawableStartCompat="@drawable/ic_detail_steps" />
                         </LinearLayout>
                         <ImageView
                             android:id="@+id/arrow_steps"
-                            android:layout_width="40dp"
-                            android:layout_height="48dp"
-                            android:src="@drawable/ic_detail_chevron"
-                            android:tint="@color/app_primary"
-                            android:padding="10dp"
-                            android:scaleType="centerInside"
-                            android:background="?attr/selectableItemBackgroundBorderless"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:contentDescription="@string/detail_expand" />
+                            style="@style/RecipeSectionArrow" />
                     </LinearLayout>
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -1037,8 +838,8 @@
                             android:layout_height="wrap_content"
                             android:orientation="horizontal"
                             android:gravity="center_vertical"
-                            android:layout_marginTop="8dp"
-                            android:layout_marginBottom="12dp"
+                            android:layout_marginTop="@dimen/spacing_small"
+                            android:layout_marginBottom="@dimen/spacing_medium"
                             android:visibility="gone">
                             <TextView
                                 android:layout_width="0dp"
@@ -1051,6 +852,8 @@
                                 style="@style/AppText"
                                 android:layout_weight="1" />
                             <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btn_recipe_detail_cook_steps"
+                                style="@style/PrimaryButton"
                                 android:layout_width="48dp"
                                 android:layout_height="48dp"
                                 android:minWidth="0dp"
@@ -1065,11 +868,9 @@
                                 app:iconPadding="0dp"
                                 app:iconSize="24dp"
                                 app:iconTint="@color/app_on_primary"
-                                android:id="@+id/btn_recipe_detail_cook_steps"
-                                style="@style/PrimaryButton"
                                 app:icon="@drawable/ic_cooking_play"
                                 android:contentDescription="@string/recipe_detail_cook"
-                                android:layout_marginStart="8dp"
+                                android:layout_marginStart="@dimen/spacing_small"
                                 android:visibility="visible" />
                         </LinearLayout>
                         <TextView
@@ -1088,59 +889,28 @@
             </com.google.android.material.card.MaterialCardView>
             <!-- ==================== DISCUSSION ==================== -->
             <com.google.android.material.card.MaterialCardView
-                app:cardBackgroundColor="@color/app_translucent_background"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/app_outline"
-                app:strokeWidth="1dp"
+                style="@style/AppTranslucentCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp">
+                android:layout_marginTop="@dimen/spacing_medium">
                 <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="12dp">
+                    style="@style/RecipeDetailPanel">
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
                         android:gravity="center_vertical">
                         <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
                             android:id="@+id/header_discussion"
-                            android:layout_weight="1"
-                            android:gravity="center_vertical"
-                            android:minHeight="48dp"
-                            android:background="?attr/selectableItemBackground"
-                            android:clickable="true"
-                            android:focusable="true">
+                            style="@style/RecipeSectionHeader">
                             <TextView
+                                style="@style/RecipeSectionTitle"
                                 android:text="@string/recipe_discussion_title"
-                                style="@style/AppSubtitle"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:textSize="17sp"
-                                android:gravity="center_vertical"
-                                app:drawableStartCompat="@drawable/ic_detail_chat"
-                                app:drawableTint="@color/app_primary"
-                                android:drawablePadding="8dp" />
+                                app:drawableStartCompat="@drawable/ic_detail_chat" />
                         </LinearLayout>
                         <ImageView
                             android:id="@+id/arrow_discussion"
-                            android:layout_width="40dp"
-                            android:layout_height="48dp"
-                            android:src="@drawable/ic_detail_chevron"
-                            android:tint="@color/app_primary"
-                            android:padding="10dp"
-                            android:scaleType="centerInside"
-                            android:background="?attr/selectableItemBackgroundBorderless"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:contentDescription="@string/detail_expand" />
+                            style="@style/RecipeSectionArrow" />
                     </LinearLayout>
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -1157,7 +927,7 @@
                                 style="@style/AppTextSecondary"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="12dp"
+                                android:layout_marginTop="@dimen/spacing_medium"
                                 android:labelFor="@id/recipe_comment_sort"
                                 android:text="@string/recipe_comment_sort" />
                             <Spinner
@@ -1171,7 +941,7 @@
                                 style="@style/AppTextSecondary"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="8dp"
+                                android:layout_marginTop="@dimen/spacing_small"
                                 android:text="@string/recipe_discussion_empty" />
                             <androidx.recyclerview.widget.RecyclerView
                                 android:id="@+id/recipe_comment_list"
@@ -1185,7 +955,7 @@
                                 style="@style/SecondaryButton"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="12dp"
+                                android:layout_marginTop="@dimen/spacing_medium"
                                 android:text="@string/recipe_comment_action" />
                         </LinearLayout>
                     </LinearLayout>
@@ -1193,61 +963,30 @@
             </com.google.android.material.card.MaterialCardView>
             <!-- ==================== MODIFICATIONS ==================== -->
             <com.google.android.material.card.MaterialCardView
-                app:cardBackgroundColor="@color/app_translucent_background"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/app_outline"
-                app:strokeWidth="1dp"
                 android:id="@+id/ll_recipe_detail_modifications"
+                style="@style/AppTranslucentCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="@dimen/spacing_medium"
                 android:visibility="gone">
                 <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="12dp">
+                    style="@style/RecipeDetailPanel">
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
                         android:gravity="center_vertical">
                         <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
                             android:id="@+id/header_modifications"
-                            android:layout_weight="1"
-                            android:gravity="center_vertical"
-                            android:minHeight="48dp"
-                            android:background="?attr/selectableItemBackground"
-                            android:clickable="true"
-                            android:focusable="true">
+                            style="@style/RecipeSectionHeader">
                             <TextView
+                                style="@style/RecipeSectionTitle"
                                 android:text="@string/recipe_modifications_title"
-                                style="@style/AppSubtitle"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:textSize="17sp"
-                                android:gravity="center_vertical"
-                                app:drawableStartCompat="@drawable/ic_detail_modifications"
-                                app:drawableTint="@color/app_primary"
-                                android:drawablePadding="8dp" />
+                                app:drawableStartCompat="@drawable/ic_detail_modifications" />
                         </LinearLayout>
                         <ImageView
                             android:id="@+id/arrow_modifications"
-                            android:layout_width="40dp"
-                            android:layout_height="48dp"
-                            android:src="@drawable/ic_detail_chevron"
-                            android:tint="@color/app_primary"
-                            android:padding="10dp"
-                            android:scaleType="centerInside"
-                            android:background="?attr/selectableItemBackgroundBorderless"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:contentDescription="@string/detail_expand" />
+                            style="@style/RecipeSectionArrow" />
                     </LinearLayout>
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -1262,8 +1001,8 @@
                             android:layout_height="wrap_content"
                             android:orientation="horizontal"
                             android:gravity="center_vertical"
-                            android:layout_marginTop="8dp"
-                            android:layout_marginBottom="12dp"
+                            android:layout_marginTop="@dimen/spacing_small"
+                            android:layout_marginBottom="@dimen/spacing_medium"
                             android:visibility="gone">
                             <TextView
                                 android:layout_width="0dp"
@@ -1276,6 +1015,8 @@
                                 style="@style/AppText"
                                 android:layout_weight="1" />
                             <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btn_recipe_detail_modify"
+                                style="@style/PrimaryButton"
                                 android:layout_width="48dp"
                                 android:layout_height="48dp"
                                 android:minWidth="0dp"
@@ -1290,11 +1031,9 @@
                                 app:iconPadding="0dp"
                                 app:iconSize="24dp"
                                 app:iconTint="@color/app_on_primary"
-                                android:id="@+id/btn_recipe_detail_modify"
-                                style="@style/PrimaryButton"
                                 app:icon="@drawable/ic_add"
                                 android:contentDescription="@string/detail_add_modification"
-                                android:layout_marginStart="8dp"
+                                android:layout_marginStart="@dimen/spacing_small"
                                 android:visibility="visible" />
                         </LinearLayout>
                         <TextView

@@ -58,38 +58,27 @@
             <!-- Register forma -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/card_register_panel"
+                style="@style/AppTranslucentCard"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/spacing_large"
-                app:cardBackgroundColor="@color/app_translucent_background"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="0dp"
                 app:layout_constraintWidth_max="340dp"
                 app:layout_constraintTop_toBottomOf="@id/tv_register_subtitle"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:strokeColor="@color/app_outline"
-                app:strokeWidth="1dp">
+                app:layout_constraintEnd_toEndOf="parent">
 
                 <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="20dp">
+                    style="@style/AppPanelContent">
 
                     <!-- Username -->
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/til_register_username"
-                        style="@style/AppInput"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
+                        style="@style/AppFormInput"
                         android:hint="@string/register_username_hint">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/et_register_username"
-                            style="@style/AppEditText"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
+                            style="@style/AppFormEditText"
                             android:autofillHints="username"
                             android:inputType="text" />
 
@@ -98,17 +87,12 @@
                     <!-- Email -->
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/til_register_email"
-                        style="@style/AppInput"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
+                        style="@style/AppSpacedFormInput"
                         android:hint="@string/register_email_hint">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/et_register_email"
-                            style="@style/AppEditText"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
+                            style="@style/AppFormEditText"
                             android:autofillHints="emailAddress"
                             android:inputType="textEmailAddress" />
 
@@ -117,17 +101,12 @@
                     <!-- Password -->
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/til_register_password"
-                        style="@style/AppInput"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
+                        style="@style/AppSpacedFormInput"
                         android:hint="@string/register_password_hint">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/et_register_password"
-                            style="@style/AppEditText"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
+                            style="@style/AppFormEditText"
                             android:autofillHints="newPassword"
                             android:inputType="textPassword" />
 
@@ -136,29 +115,19 @@
                     <!-- Poruka o gresci -->
                     <TextView
                         android:id="@+id/tv_register_error"
-                        style="@style/AppErrorText"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:visibility="gone" />
+                        style="@style/AppFormError" />
 
                     <!-- Register -->
                     <Button
                         android:id="@+id/btn_register_sumbit"
-                        style="@style/PrimaryButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
+                        style="@style/AppFormPrimaryButton"
                         android:text="@string/register_sumbit"
                         tools:ignore="TextContrastCheck" />
 
                     <!-- Back -->
                     <Button
                         android:id="@+id/btn_register_back"
-                        style="@style/SecondaryButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        style="@style/AppFormSecondaryButton"
                         android:text="@string/register_back" />
 
                 </LinearLayout>

@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     app:cardCornerRadius="20dp"
     app:cardElevation="0dp"
     app:strokeColor="@color/app_outline"
     app:strokeWidth="1dp"
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="8dp"
+    android:layout_marginBottom="@dimen/spacing_small"
     app:cardBackgroundColor="@color/app_surface">
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="12dp">
+        android:padding="@dimen/spacing_medium">
         <TextView
             android:id="@+id/tv_recipe_detail_step_title"
             style="@style/AppSubtitle"
@@ -26,7 +26,7 @@
             android:id="@+id/scroll_recipe_detail_step_photos"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="@dimen/spacing_small"
             android:scrollbars="none"
             android:visibility="gone">
             <LinearLayout
@@ -39,47 +39,29 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="@dimen/spacing_small"
             android:gravity="center_vertical">
             <TextView
-                android:background="@drawable/bg_cooking_value"
-                android:padding="8dp"
-                android:drawablePadding="6dp"
-                android:gravity="center_vertical"
-                android:textColor="@color/app_primary"
-                android:textStyle="bold"
-                android:textSize="14sp"
                 android:id="@+id/tv_recipe_detail_step_type"
-                style="@style/AppText"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                app:drawableStartCompat="@drawable/ic_cooking_ingredients"
-                app:drawableTint="@color/app_primary" />
-            <TextView
-                android:background="@drawable/bg_cooking_value"
-                android:padding="8dp"
-                android:drawablePadding="6dp"
+                style="@style/RecipeValueBadge"
                 android:gravity="center_vertical"
-                android:textColor="@color/app_primary"
-                android:textStyle="bold"
-                android:textSize="14sp"
-                android:id="@+id/tv_recipe_detail_step_duration"
-                style="@style/AppText"
-                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginStart="8dp"
-                app:drawableStartCompat="@drawable/ic_timer"
-                app:drawableTint="@color/app_primary" />
+                app:drawableStartCompat="@drawable/ic_cooking_ingredients" />
+            <TextView
+                android:id="@+id/tv_recipe_detail_step_duration"
+                style="@style/RecipeValueBadge"
+                android:gravity="center_vertical"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/spacing_small"
+                app:drawableStartCompat="@drawable/ic_timer" />
         </LinearLayout>
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:background="@color/app_outline"
             android:alpha="0.6"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="8dp" />
+            android:layout_marginTop="@dimen/spacing_small"
+            android:layout_marginBottom="@dimen/spacing_small" />
         <TextView
             android:id="@+id/tv_recipe_detail_step_description"
             style="@style/AppText"

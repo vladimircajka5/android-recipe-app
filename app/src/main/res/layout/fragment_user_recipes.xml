@@ -39,9 +39,9 @@
                 android:baselineAligned="false"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:padding="12dp"
+                android:padding="@dimen/spacing_medium"
                 android:paddingHorizontal="16dp"
-                android:paddingVertical="8dp">
+                android:paddingVertical="@dimen/spacing_small">
 
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="64dp"
