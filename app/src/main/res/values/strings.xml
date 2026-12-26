@@ -362,17 +362,20 @@
     <string name="barcode_camera_unavailable">Camera is unavailable. Enter the barcode below.</string>
     <string name="barcode_lookup_loading">Looking up product…</string>
     <string name="barcode_duplicate_title">Product already in pantry</string>
-    <string name="barcode_duplicate_message">Add one more package of this product? The current expiry date will be kept.</string>
-    <string name="barcode_add_package">Add package</string>
-    <string name="barcode_package_added">One package added.</string>
-    <string name="barcode_product_added">Product added to pantry.</string>
+    <string name="barcode_duplicate_message">Enter how many packages to add. The current expiry date will be kept.</string>
+    <string name="barcode_add_packages">Add to pantry</string>
+    <string name="barcode_packages_added">Pantry quantity updated.</string>
     <string name="product_review_title">Review scanned product</string>
     <string name="product_review_found">We found product details. Review them and choose an ingredient.</string>
+    <string name="product_review_saved">Enter how many packages you bought and optionally select an expiry date.</string>
     <string name="product_review_not_found">No product details found. Enter the details manually.</string>
     <string name="product_barcode_hint">Barcode</string>
     <string name="product_name_hint">Product or ingredient name</string>
     <string name="product_brand_hint">Brand (optional)</string>
     <string name="product_quantity_hint">Package size (optional)</string>
+    <string name="product_package_count_hint">Number of packages</string>
+    <string name="product_package_count_default" translatable="false">1</string>
+    <string name="product_package_count_invalid">Enter a whole number greater than zero.</string>
     <string name="product_select_ingredient_hint">Match to catalog ingredient</string>
     <string name="product_suggested_match">Suggested match: %1$s. Choose an ingredient from the dropdown or create a branded ingredient.</string>
     <string name="product_choose_ingredient_error">Choose a catalog ingredient from the suggestions.</string>
