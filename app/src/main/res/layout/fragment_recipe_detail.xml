@@ -80,23 +80,10 @@
                             android:maxLines="2"
                             android:ellipsize="end" />
                         <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_recipe_detail_report"
+                            style="@style/ReportFlagButton"
                             android:layout_width="48dp"
                             android:layout_height="48dp"
-                            android:minWidth="0dp"
-                            android:minHeight="0dp"
-                            android:insetLeft="0dp"
-                            android:insetRight="0dp"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:padding="0dp"
-                            app:cornerRadius="12dp"
-                            app:iconGravity="textStart"
-                            app:iconPadding="0dp"
-                            app:iconSize="24dp"
-                            app:iconTint="@color/app_primary"
-                            android:id="@+id/btn_recipe_detail_report"
-                            style="@style/SecondaryButton"
-                            app:icon="@drawable/ic_home_report"
                             android:contentDescription="@string/report_recipe_action"
                             android:visibility="gone" />
                     </LinearLayout>
