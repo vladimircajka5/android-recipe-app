@@ -4,6 +4,10 @@ import android.graphics.Paint;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.method.LinkMovementMethod;
+import android.text.style.ClickableSpan;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -433,6 +437,8 @@ public class RecipeDetailFragment extends Fragment {
         TextView originalLink = text(root, R.id.tv_recipe_detail_original);
         originalLink.setVisibility(View.GONE);
         originalLink.setOnClickListener(null);
+        originalLink.setMovementMethod(null);
+        originalLink.setText(null);
         originalLink.setClickable(false);
         if (recipeId == null || recipeId.isBlank()) return;
 
@@ -525,20 +531,32 @@ public class RecipeDetailFragment extends Fragment {
         TextView link = text(root, R.id.tv_recipe_detail_original);
         link.setVisibility(originalRecipeId == null ? View.GONE : View.VISIBLE);
         link.setOnClickListener(null);
+        link.setMovementMethod(null);
         link.setClickable(false);
-        link.setPaintFlags(link.getPaintFlags() & ~Paint.UNDERLINE_TEXT_FLAG);
         if (originalRecipeId == null) return;
 
         if (moderationFailed || (removedRecipeIds != null && removedRecipeIds.contains(originalRecipeId))
-                || (originalLoaded && originalRecipe == null)) {
+                || (originalLoaded && (originalRecipe == null || originalRecipe.getTitle() == null
+                || originalRecipe.getTitle().isBlank()))) {
             link.setText(R.string.recipe_original_unavailable);
         } else if (!originalLoaded || removedRecipeIds == null) {
             link.setText(R.string.recipe_original_loading);
         } else {
-            link.setText(getString(R.string.recipe_original_link, originalRecipe.getTitle()));
-            link.setPaintFlags(link.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
+            // Samo naziv originalnog recepta predstavlja link.
+            String title = originalRecipe.getTitle();
+            String label = getString(R.string.recipe_original_link, title);
+            SpannableString text = new SpannableString(label);
             String id = originalRecipeId;
-            link.setOnClickListener(v -> openRelatedRecipe(id));
+
+            text.setSpan(new ClickableSpan() {
+                @Override
+                public void onClick(@NonNull View widget) {
+                    openRelatedRecipe(id);
+                }
+            }, label.length() - title.length(), label.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+
+            link.setText(text);
+            link.setMovementMethod(LinkMovementMethod.getInstance());
         }
     }
 

@@ -79,22 +79,7 @@
                             tools:text="Username"
                             android:maxLines="2"
                             android:ellipsize="end" />
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btn_recipe_detail_report"
-                            style="@style/ReportFlagButton"
-                            android:layout_width="48dp"
-                            android:layout_height="48dp"
-                            android:contentDescription="@string/report_recipe_action"
-                            android:visibility="gone" />
                     </LinearLayout>
-                    <TextView
-                        android:id="@+id/tv_recipe_detail_original"
-                        style="@style/AppText"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textColor="@color/app_primary"
-                        android:visibility="gone"
-                        android:layout_marginTop="4dp" />
                     <com.google.android.material.card.MaterialCardView
                         android:id="@+id/recipe_detail_main_photo"
                         android:layout_width="match_parent"
@@ -197,6 +182,15 @@
                         android:layout_height="wrap_content"
                         android:gravity="center"
                         android:layout_marginTop="4dp" />
+                    <TextView
+                        android:id="@+id/tv_recipe_detail_original"
+                        style="@style/AppText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/app_text"
+                        android:textColorLink="@color/app_primary"
+                        android:visibility="gone"
+                        android:layout_marginTop="8dp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
             <!-- ==================== YOUR RATING & FAVORITE ==================== -->
@@ -214,7 +208,20 @@
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
-                    android:padding="12dp">
+                    android:paddingHorizontal="6dp"
+                    android:paddingVertical="12dp">
+                    <FrameLayout
+                        android:layout_width="48dp"
+                        android:layout_height="48dp">
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_recipe_detail_report"
+                            style="@style/ReportFlagButton"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:contentDescription="@string/report_recipe_action"
+                            android:visibility="gone"
+                            app:strokeWidth="0dp" />
+                    </FrameLayout>
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -239,20 +246,24 @@
                             android:minHeight="@dimen/min_touch_target"
                             android:mirrorForRtl="true" />
                     </LinearLayout>
-                    <com.siit.recipeapp.ui.animation.FavoriteImageButton
-                        android:id="@+id/btn_recipe_detail_favorite"
+                    <FrameLayout
                         android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        style="@style/RecipeCardFavoriteButton"
-                        android:layout_margin="0dp"
-                        android:foreground="@drawable/bg_favorite_ripple"
-                        android:defaultFocusHighlightEnabled="false"
-                        android:contentDescription="@string/recipe_favorite_add"
-                        android:padding="10dp"
-                        android:scaleType="centerInside"
-                        android:src="@drawable/ic_recipe_favorite_outline"
-                        android:tint="?attr/colorPrimary"
-                        android:visibility="gone" />
+                        android:layout_height="48dp">
+                        <com.siit.recipeapp.ui.animation.FavoriteImageButton
+                            android:id="@+id/btn_recipe_detail_favorite"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            style="@style/RecipeCardFavoriteButton"
+                            android:layout_margin="0dp"
+                            android:foreground="@drawable/bg_favorite_ripple"
+                            android:defaultFocusHighlightEnabled="false"
+                            android:contentDescription="@string/recipe_favorite_add"
+                            android:padding="10dp"
+                            android:scaleType="centerInside"
+                            android:src="@drawable/ic_recipe_favorite_outline"
+                            android:tint="?attr/colorPrimary"
+                            android:visibility="gone" />
+                    </FrameLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
             <!-- ==================== MANAGE RECIPE ==================== -->

@@ -50,10 +50,10 @@ public class CookingFragment extends Fragment implements SensorEventListener {
 
     private static final String ARG_RECIPE_ID = "recipe_id";
     private static final String ARG_SAVED = "saved_recipe";
-    private static final float MIN_LIGHT_BASELINE = 10f;
-    private static final float LIGHT_NEAR_RATIO = 0.25f;
-    private static final float LIGHT_FAR_RATIO = 0.60f;
-    private static final long MIN_LIGHT_GESTURE_NS = 200_000_000L;
+    private static final float MIN_LIGHT_BASELINE = 0.5f;
+    private static final float LIGHT_NEAR_RATIO = 0.60f;
+    private static final float LIGHT_FAR_RATIO = 0.80f;
+    private static final long MIN_LIGHT_GESTURE_NS = 120_000_000L;
     private static final long LONG_PROXIMITY_NS = 3_000_000_000L;
 
     // Koraci pocinju od jedan
@@ -220,7 +220,7 @@ public class CookingFragment extends Fragment implements SensorEventListener {
 
     private boolean registerNavigationSensor(Sensor sensor) {
         if (sensor == null) return false;
-        boolean registered = sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL);
+        boolean registered = sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME);
         if (registered) navigationSensor = sensor;
         return registered;
     }

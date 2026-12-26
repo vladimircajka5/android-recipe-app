@@ -4,7 +4,7 @@
     <string name="recipe_editor_modify_title">Modify Recipe</string>
     <string name="recipe_editor_save_modification">Save Modification</string>
     <string name="recipe_editor_modification_description">Description of changes (optional)</string>
-    <string name="recipe_original_link">This recipe is a modification of %1$s.</string>
+    <string name="recipe_original_link">Modification of: %1$s</string>
     <string name="recipe_original_loading">Loading original recipe…</string>
     <string name="recipe_original_unavailable">Original recipe is unavailable.</string>
     <string name="recipe_modification_description_title">Description of changes</string>
