@@ -1,4 +1,4 @@
-package com.siit.recipeapp.ui.recipe;
+package com.siit.recipeapp.ui.comments;
 
 import android.net.Uri;
 import android.util.Log;
@@ -22,6 +22,7 @@ import com.siit.recipeapp.data.model.report.ReportTarget;
 import com.siit.recipeapp.data.remote.UserDataSession;
 import com.siit.recipeapp.data.repository.firebase.FirebaseCommentRepository;
 import com.siit.recipeapp.data.repository.supabase.SupabaseCommentPhotos;
+import com.siit.recipeapp.ui.recipe.RecipeDetailFragment;
 import com.siit.recipeapp.ui.report.ReportFormFragment;
 
 import java.util.ArrayDeque;
@@ -33,7 +34,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-final class RecipeDiscussion implements CommentAdapter.Actions {
+public final class RecipeDiscussion implements CommentAdapter.Actions {
     private static final String TAG = "RecipeDiscussion";
     private static final Comparator<RecipeComment> OLDEST_FIRST =
             Comparator.comparing((RecipeComment comment) -> comment.createdAt).thenComparing(comment -> comment.id);
@@ -53,7 +54,7 @@ final class RecipeDiscussion implements CommentAdapter.Actions {
     private AlertDialog deletionDialog;
     private boolean loaded;
 
-    RecipeDiscussion(RecipeDetailFragment fragment, View root, String recipeId) {
+    public RecipeDiscussion(RecipeDetailFragment fragment, View root, String recipeId) {
         this.fragment = fragment;
         this.root = root;
         this.recipeId = recipeId;
@@ -66,7 +67,7 @@ final class RecipeDiscussion implements CommentAdapter.Actions {
         sort = root.findViewById(R.id.recipe_comment_sort);
     }
 
-    void start() {
+    public void start() {
         list.setLayoutManager(new LinearLayoutManager(activity));
         list.setAdapter(adapter);
         root.findViewById(R.id.recipe_add_comment).setOnClickListener(view -> openEditor(null, false));
@@ -235,7 +236,7 @@ final class RecipeDiscussion implements CommentAdapter.Actions {
         return ids;
     }
 
-    void stop() {
+    public void stop() {
         if (listener != null) {
             listener.remove();
         }

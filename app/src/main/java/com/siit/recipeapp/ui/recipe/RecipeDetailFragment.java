@@ -40,6 +40,7 @@ import com.siit.recipeapp.data.model.report.ReportTarget;
 import com.siit.recipeapp.data.remote.UserDataSession;
 import com.siit.recipeapp.data.repository.AppRepositories;
 import com.siit.recipeapp.ui.animation.FavoriteMotion;
+import com.siit.recipeapp.ui.comments.RecipeDiscussion;
 import com.siit.recipeapp.ui.cooking.CookingFragment;
 import com.siit.recipeapp.ui.cooking.CookingIntroFragment;
 import com.siit.recipeapp.ui.cooking.CookingSessionStore;

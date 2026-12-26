@@ -1,4 +1,4 @@
-package com.siit.recipeapp.ui.recipe;
+package com.siit.recipeapp.ui.comments;
 
 import android.net.Uri;
 import android.widget.ImageView;
