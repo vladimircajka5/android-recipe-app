@@ -11,6 +11,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
 import androidx.camera.core.CameraSelector;
@@ -32,9 +33,7 @@ import com.google.mlkit.vision.barcode.common.Barcode;
 import com.google.mlkit.vision.common.InputImage;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.ingredient.Product;
-import com.siit.recipeapp.data.model.pantry.PantryItem;
 import com.siit.recipeapp.domain.service.OpenFoodFactsLookupService;
-import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -92,7 +91,9 @@ public final class BarcodeScannerFragment extends Fragment {
             input.setError(getString(R.string.barcode_required));
             return;
         }
-        handleBarcode(barcode);
+        if (handled.compareAndSet(false, true)) {
+            handleBarcode(barcode);
+        }
     }
 
     private void startCamera() {
@@ -144,7 +145,6 @@ public final class BarcodeScannerFragment extends Fragment {
         if (cameraProvider != null) {
             cameraProvider.unbindAll();
         }
-        handled.set(true);
         if (status != null) {
             status.setText(R.string.barcode_lookup_loading);
         }
@@ -157,22 +157,48 @@ public final class BarcodeScannerFragment extends Fragment {
     }
 
     private void addKnownProduct(Product existing) {
-        PantryItem item = viewModel.findItemByProductId(existing.getId());
-        if (item != null) {
-            new MaterialAlertDialogBuilder(requireContext()).setTitle(R.string.barcode_duplicate_title)
-                    .setMessage(R.string.barcode_duplicate_message)
-                    .setNegativeButton(R.string.pantry_cancel, (dialog, which) -> { handled.set(false); startCamera(); })
-                    .setPositiveButton(R.string.barcode_add_package, (dialog, which) -> {
-                        double count = item.getQuantity() == null ? 1.0 : item.getQuantity() + 1.0;
-                        viewModel.saveItem(new PantryItem(item.getId(), item.getOwnerId(), item.getIngredientId(), item.getProductId(), item.getBrand(), count, "piece", item.getExpirationDate()));
-                        Toast.makeText(requireContext(), R.string.barcode_package_added, Toast.LENGTH_SHORT).show();
-                        getParentFragmentManager().popBackStack();
-                    }).show();
-        } else {
-            viewModel.saveItem(new PantryItem(UUID.randomUUID().toString(), "pantry-preview", existing.getIngredientId(), existing.getId(), existing.getBrandName(), 1.0, "piece", null));
-            Toast.makeText(requireContext(), R.string.barcode_product_added, Toast.LENGTH_SHORT).show();
-            getParentFragmentManager().popBackStack();
+        if (viewModel.findItemByProductId(existing.getId()) == null) {
+            Bundle args = new Bundle();
+            args.putString(PantryProductReviewFragment.ARG_BARCODE, existing.getBarcode());
+            args.putString(PantryProductReviewFragment.ARG_SAVED_PRODUCT_ID, existing.getId());
+            openProductReview(args);
+            return;
         }
+
+        View content = getLayoutInflater().inflate(R.layout.dialog_barcode_package_count, null);
+        EditText countField = content.findViewById(R.id.product_package_count);
+        AlertDialog dialog = new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.barcode_duplicate_title)
+                .setMessage(R.string.barcode_duplicate_message)
+                .setView(content)
+                .setNegativeButton(R.string.pantry_cancel, (window, which) -> window.cancel())
+                .setOnCancelListener(window -> {
+                    handled.set(false);
+                    if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.CAMERA)
+                            == PackageManager.PERMISSION_GRANTED) {
+                        startCamera();
+                    } else {
+                        showManualOnly();
+                    }
+                })
+                .setPositiveButton(R.string.barcode_add_packages, null)
+                .show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(button -> {
+            Integer count = PackageCountInput.read(countField);
+            if (count == null) {
+                return;
+            }
+            try {
+                viewModel.addPackages(existing, count, null);
+            } catch (RuntimeException error) {
+                android.util.Log.e("BarcodeScanner", "Could not add packages", error);
+                Toast.makeText(requireContext(), R.string.pantry_save_failed, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            dialog.dismiss();
+            Toast.makeText(requireContext(), R.string.barcode_packages_added, Toast.LENGTH_SHORT).show();
+            getParentFragmentManager().popBackStack();
+        });
     }
 
     private void lookUpProduct(String barcode) {
@@ -196,6 +222,10 @@ public final class BarcodeScannerFragment extends Fragment {
             }
             args.putString(PantryProductReviewFragment.ARG_UNIT, result.unitId);
         }
+        openProductReview(args);
+    }
+
+    private void openProductReview(Bundle args) {
         PantryProductReviewFragment review = new PantryProductReviewFragment();
         review.setArguments(args);
         getParentFragmentManager().beginTransaction().replace(R.id.fragment_container, review)

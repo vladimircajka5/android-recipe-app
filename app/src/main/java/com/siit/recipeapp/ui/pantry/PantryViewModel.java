@@ -8,6 +8,7 @@ import com.siit.recipeapp.data.model.pantry.PantryItem;
 import com.siit.recipeapp.domain.service.IngredientService;
 import com.siit.recipeapp.domain.service.PantryService;
 import com.siit.recipeapp.domain.service.ProductService;
+import java.time.LocalDate;
 import java.util.List;
 
 import android.os.Handler;
@@ -105,6 +106,10 @@ public final class PantryViewModel extends ViewModel {
     public Product findProductByBarcode(String barcode) { return productService.findProductByBarcode(barcode); }
 
     public void saveItem(PantryItem item) { pantryService.saveItem(item); }
+
+    void addPackages(Product product, int count, LocalDate expiry) {
+        pantryService.addPackages(product, count, expiry);
+    }
 
     public void saveIngredient(Ingredient ingredient) { ingredientService.saveIngredient(ingredient); }
 

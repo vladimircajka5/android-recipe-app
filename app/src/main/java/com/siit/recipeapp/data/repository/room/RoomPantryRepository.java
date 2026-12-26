@@ -8,6 +8,7 @@ import com.siit.recipeapp.data.local.RecipeDatabase;
 import com.siit.recipeapp.data.local.SyncState;
 import com.siit.recipeapp.data.local.entity.PantryEntity;
 import com.siit.recipeapp.data.local.entity.SyncTombstoneEntity;
+import com.siit.recipeapp.data.model.ingredient.Product;
 import com.siit.recipeapp.data.model.pantry.PantryItem;
 import com.siit.recipeapp.data.remote.UserDataSession;
 import com.siit.recipeapp.data.repository.PantryRepository;
@@ -15,9 +16,11 @@ import com.siit.recipeapp.data.repository.PantryRepository;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.Transformations;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 
 public final class RoomPantryRepository implements PantryRepository {
 
@@ -97,17 +100,33 @@ public final class RoomPantryRepository implements PantryRepository {
                         "Cannot replace another owner's pantry item.");
             }
 
-            PantryEntity entity = EntityMapper.pantry(
-                    item, SyncState.PENDING);
-
-            entity.ownerId = ownerId;
-
-            database.syncDao().deleteTombstone(
-                    "pantry/" + entity.id);
-
-            database.pantryDao().upsert(entity);
+            writeItem(item);
         });
         requestSync();
+    }
+
+    @Override
+    public void addPackages(Product product, int count, LocalDate expiry) {
+        database.runInTransaction(() -> {
+            requireActiveOwner();
+            PantryEntity existing = database.pantryDao().findByProductIdForOwner(product.getId(), ownerId);
+            if (existing == null) {
+                writeItem(new PantryItem(UUID.randomUUID().toString(), ownerId, product.getIngredientId(),
+                        product.getId(), product.getBrandName(), (double) count, "piece", expiry));
+            } else {
+                double previousCount = existing.quantity == null ? 0.0 : existing.quantity;
+                writeItem(new PantryItem(existing.id, ownerId, existing.ingredientId, existing.productId,
+                        existing.brand, previousCount + count, "piece", existing.expirationDate));
+            }
+        });
+        requestSync();
+    }
+
+    private void writeItem(PantryItem item) {
+        PantryEntity entity = EntityMapper.pantry(item, SyncState.PENDING);
+        entity.ownerId = ownerId;
+        database.syncDao().deleteTombstone("pantry/" + entity.id);
+        database.pantryDao().upsert(entity);
     }
 
     @Override

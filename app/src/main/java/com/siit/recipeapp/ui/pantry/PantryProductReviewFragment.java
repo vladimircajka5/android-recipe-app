@@ -2,12 +2,14 @@ package com.siit.recipeapp.ui.pantry;
 
 import android.app.DatePickerDialog;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.AdapterView;
 import android.widget.EditText;
 import android.widget.Spinner;
 import android.widget.TextView;
+import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
@@ -15,13 +17,11 @@ import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.ViewModelProvider;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
-import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.ingredient.Ingredient;
 import com.siit.recipeapp.data.model.ingredient.IngredientKind;
 import com.siit.recipeapp.data.model.ingredient.MeasurementUnit;
 import com.siit.recipeapp.data.model.ingredient.Product;
-import com.siit.recipeapp.data.model.pantry.PantryItem;
 import com.siit.recipeapp.ui.preview.PantryPreviewData;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -35,11 +35,13 @@ public final class PantryProductReviewFragment extends Fragment {
     public static final String ARG_BRAND = "product_brand";
     public static final String ARG_QUANTITY = "package_quantity";
     public static final String ARG_UNIT = "package_unit";
+    static final String ARG_SAVED_PRODUCT_ID = "saved_product_id";
     private final List<Ingredient> ingredients = new ArrayList<>();
     private final List<MeasurementUnit> units = new ArrayList<>();
     private PantryViewModel viewModel;
     private String selectedIngredientId;
     private LocalDate expiry;
+    private Product savedProduct;
 
     public PantryProductReviewFragment() {
         super(R.layout.fragment_pantry_product_review);
@@ -54,17 +56,62 @@ public final class PantryProductReviewFragment extends Fragment {
                 PantryViewModelFactory.key(requireContext()),
                 PantryViewModel.class
         );
+        ingredients.clear();
         ingredients.addAll(viewModel.getIngredients());
+        units.clear();
         units.addAll(PantryPreviewData.UNITS);
         Bundle args = getArguments() == null ? Bundle.EMPTY : getArguments();
-        showLookupFields(root, args);
-        setupUnits(root, args.getString(ARG_UNIT));
-        setupIngredients(root, args.getString(ARG_NAME));
-        setupCategories(root);
         setupReviewActions(root);
-        ((TextView) root.findViewById(R.id.product_review_result)).setText(args.containsKey(ARG_NAME)
-                ? R.string.product_review_found : R.string.product_review_not_found);
-        updateIngredientMode(root);
+        String savedExpiry = state == null ? null : state.getString("expiry");
+        expiry = savedExpiry == null ? null : LocalDate.parse(savedExpiry);
+        updateDate(root);
+
+        String savedProductId = args.getString(ARG_SAVED_PRODUCT_ID);
+        if (savedProductId != null) {
+            savedProduct = viewModel.findProductByBarcode(args.getString(ARG_BARCODE));
+            if (savedProduct == null || !savedProductId.equals(savedProduct.getId())) {
+                ((TextView) root.findViewById(R.id.product_review_result)).setText(R.string.pantry_save_failed);
+                root.findViewById(R.id.product_save).setEnabled(false);
+                return;
+            }
+
+            showSavedProduct(root, savedProduct);
+        } else {
+            showLookupFields(root, args);
+            setupUnits(root, args.getString(ARG_UNIT));
+            setupIngredients(root, args.getString(ARG_NAME));
+            setupCategories(root);
+            ((TextView) root.findViewById(R.id.product_review_result)).setText(args.containsKey(ARG_NAME)
+                    ? R.string.product_review_found : R.string.product_review_not_found);
+            updateIngredientMode(root);
+        }
+    }
+
+    private void showSavedProduct(View root, Product product) {
+        Bundle details = new Bundle();
+        details.putString(ARG_BARCODE, product.getBarcode());
+        details.putString(ARG_BRAND, product.getBrandName());
+        if (product.getPackageQuantity() != null) {
+            details.putDouble(ARG_QUANTITY, product.getPackageQuantity());
+        }
+        for (Ingredient ingredient : ingredients) {
+            if (ingredient.getId().equals(product.getIngredientId())) {
+                details.putString(ARG_NAME, ingredient.getName());
+                break;
+            }
+        }
+
+        showLookupFields(root, details);
+        setupUnits(root, product.getUnitId());
+        ((TextView) root.findViewById(R.id.product_review_result)).setText(R.string.product_review_saved);
+        root.findViewById(R.id.product_barcode).setEnabled(false);
+        root.findViewById(R.id.product_name).setEnabled(false);
+        root.findViewById(R.id.product_brand).setEnabled(false);
+        root.findViewById(R.id.product_quantity).setEnabled(false);
+        root.findViewById(R.id.product_unit).setEnabled(false);
+        root.findViewById(R.id.product_suggestion).setVisibility(View.GONE);
+        root.findViewById(R.id.product_ingredient_input).setVisibility(View.GONE);
+        root.findViewById(R.id.product_create_ingredient).setVisibility(View.GONE);
     }
 
     private void showLookupFields(View root, Bundle args) {
@@ -170,7 +217,31 @@ public final class PantryProductReviewFragment extends Fragment {
         root.findViewById(R.id.product_clear_date).setVisibility(expiry == null ? View.GONE : View.VISIBLE);
     }
 
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putString("expiry", expiry == null ? null : expiry.toString());
+    }
+
     private void save(View root) {
+        Integer count = PackageCountInput.read(root.findViewById(R.id.product_package_count));
+        if (count == null) {
+            return;
+        }
+        try {
+            savePackages(root, count);
+        } catch (RuntimeException error) {
+            Log.e("PantryProductReview", "Could not add the scanned product", error);
+            Toast.makeText(requireContext(), R.string.pantry_save_failed, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void savePackages(View root, int count) {
+        if (savedProduct != null) {
+            addToPantry(savedProduct, count);
+            return;
+        }
+
         EditText codeField = root.findViewById(R.id.product_barcode);
         EditText nameField = root.findViewById(R.id.product_name);
         EditText quantityField = root.findViewById(R.id.product_quantity);
@@ -234,10 +305,13 @@ public final class PantryProductReviewFragment extends Fragment {
         }
         String productId = UUID.randomUUID().toString();
         Product product = new Product(productId, code, brand, packageQuantity, unitId, null, ingredientId);
-        PantryItem item = new PantryItem(UUID.randomUUID().toString(), PantryPreviewData.OWNER_ID,
-                ingredientId, productId, brand, 1.0, "piece", expiry);
         viewModel.saveProduct(product);
-        viewModel.saveItem(item);
+        savedProduct = product;
+        addToPantry(product, count);
+    }
+
+    private void addToPantry(Product product, int count) {
+        viewModel.addPackages(product, count, expiry);
         getParentFragmentManager().popBackStack("pantry-scanner", FragmentManager.POP_BACK_STACK_INCLUSIVE);
     }
 
