@@ -20,12 +20,17 @@ import com.siit.recipeapp.R;
 public class ChangePasswordFragment extends Fragment {
 
     // Veze
+
     private AuthViewModel model;
 
+
     // Constructor
+
     public ChangePasswordFragment() {
-        // Required empty public constructor
     }
+
+
+    // ===== Zivotni ciklus =====
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
@@ -37,7 +42,7 @@ public class ChangePasswordFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         model = new ViewModelProvider(this).get(AuthViewModel.class);
 
-        // ===== Povezivanje =====
+        // Povezivanje UI elemenata
 
         TextInputEditText etCurrent = view.findViewById(R.id.et_change_password_current);
         TextInputEditText etNew = view.findViewById(R.id.et_change_password_new);
@@ -48,14 +53,12 @@ public class ChangePasswordFragment extends Fragment {
         Button btnCancel = view.findViewById(R.id.btn_change_password_cancel);
         Button btnSubmit = view.findViewById(R.id.btn_change_password_submit);
 
-        // ===== Navigacija =====
+        // Navigacija
 
         // Povratak na Profile
-        btnCancel.setOnClickListener(v -> {
-            getParentFragmentManager().popBackStack();
-        });
+        btnCancel.setOnClickListener(v -> getParentFragmentManager().popBackStack());
 
-        // ===== Stanje ekrana =====
+        // Posmatranje stanja ekrana
 
         model.getBusy().observe(getViewLifecycleOwner(), busy -> {
             boolean enabled = !Boolean.TRUE.equals(busy);
@@ -64,16 +67,18 @@ public class ChangePasswordFragment extends Fragment {
         });
         model.getPasswordSuccess().observe(getViewLifecycleOwner(), success -> {
             if (!Boolean.TRUE.equals(success)) return;
+
             model.clearResult();
             handleChangePasswordSuccess(view);
         });
         model.getError().observe(getViewLifecycleOwner(), message -> {
             if (message == null) return;
+
             model.clearResult();
             handleChangePasswordError(view, btnSubmit, btnCancel, tvError, message);
         });
 
-        // ===== Funkcionalnosti =====
+        // Korisnicke akcije
 
         // Promena lozinke
         btnSubmit.setOnClickListener(v -> {
@@ -90,18 +95,15 @@ public class ChangePasswordFragment extends Fragment {
         });
     }
 
-    // ===== Privatne metode =====
+
+    // ===== Rezultati operacije =====
 
     // Uspesna promena lozinke
     private void handleChangePasswordSuccess(View view) {
 
-        if (!isAdded() || getView() != view) {
-            return;
-        }
+        if (!isAdded() || getView() != view) return;
 
-        Toast.makeText(requireContext(),
-                R.string.change_password_success,
-                Toast.LENGTH_SHORT).show();
+        Toast.makeText(requireContext(), R.string.change_password_success, Toast.LENGTH_SHORT).show();
 
         getParentFragmentManager().popBackStack();
     }
@@ -114,9 +116,7 @@ public class ChangePasswordFragment extends Fragment {
             TextView tvError,
             String message) {
 
-        if (!isAdded() || getView() != view) {
-            return;
-        }
+        if (!isAdded() || getView() != view) return;
 
         btnSubmit.setEnabled(true);
         btnCancel.setEnabled(true);

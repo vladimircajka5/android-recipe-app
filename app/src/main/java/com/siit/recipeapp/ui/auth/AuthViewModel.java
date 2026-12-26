@@ -67,10 +67,11 @@ public class AuthViewModel extends ViewModel {
 
         if (!beginOperation()) return;
 
+        // Prosledjivanje rezultata registracije posmatracima
         service.register(username, email, password, sent -> {
             busy.setValue(false);
             registration.setValue(sent);
-        }, this::finishWithError);
+        }, message -> finishWithError(message));
     }
 
 
@@ -80,10 +81,11 @@ public class AuthViewModel extends ViewModel {
 
         if (!beginOperation()) return;
 
+        // Prosledjivanje uloge prijavljenog korisnika posmatracima
         service.login(identifier, password, role -> {
             busy.setValue(false);
             loginRole.setValue(role);
-        }, this::finishWithError);
+        }, message -> finishWithError(message));
     }
 
 
@@ -93,7 +95,8 @@ public class AuthViewModel extends ViewModel {
 
         if (!beginOperation()) return;
 
-        service.sendPasswordResetEmail(email, this::finishPasswordOperation, this::finishWithError);
+        // Rezultat slanja mejla
+        service.sendPasswordResetEmail(email, () -> finishPasswordOperation(), message -> finishWithError(message));
     }
 
     public void changePassword(String currentPassword, String newPassword, String confirmPassword) {
@@ -104,8 +107,8 @@ public class AuthViewModel extends ViewModel {
                 currentPassword,
                 newPassword,
                 confirmPassword,
-                this::finishPasswordOperation,
-                this::finishWithError);
+                () -> finishPasswordOperation(),
+                message -> finishWithError(message));
     }
 
     private void finishPasswordOperation() {
@@ -125,6 +128,7 @@ public class AuthViewModel extends ViewModel {
     }
 
     public void loadCurrentRole() {
+        // Ponisti prethodni zahtev pre provere trenutne sesije.
         invalidateRoleRequest();
         int request = roleRequestVersion;
         String ownerId = service.getOwnerId();
@@ -142,6 +146,7 @@ public class AuthViewModel extends ViewModel {
     }
 
     public void invalidateRoleRequest() {
+        // Odgovori prethodnih zahteva vise nisu vazeci.
         roleRequestVersion++;
         roleOwnerId = null;
         currentRole.setValue(null);
@@ -171,6 +176,7 @@ public class AuthViewModel extends ViewModel {
 
         if (Boolean.TRUE.equals(busy.getValue())) return false;
 
+        // Ocisti prethodni rezultat i spreci paralelno pokretanje operacija.
         clearResult();
         busy.setValue(true);
         return true;

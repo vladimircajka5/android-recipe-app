@@ -21,7 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 
-// Fotografije i video URL u editoru recepta
+// Upravlja fotografijama i video zapisom u editoru recepta.
 public final class RecipeMediaGallery {
 
     // Svojstva
@@ -104,9 +104,9 @@ public final class RecipeMediaGallery {
 
         if (uri == null || !"content".equals(uri.getScheme())) return;
 
-        photos.add(new MediaAsset(uri.toString(), null, LocalDateTime.now(), MediaType.IMAGE,
-                photos.isEmpty() ? MediaPurpose.RECIPE_MAIN_PHOTO
-                        : MediaPurpose.RECIPE_ADDITIONAL_PHOTO));
+        MediaPurpose purpose = photos.isEmpty() ? MediaPurpose.RECIPE_MAIN_PHOTO
+                : MediaPurpose.RECIPE_ADDITIONAL_PHOTO;
+        photos.add(new MediaAsset(uri.toString(), null, LocalDateTime.now(), MediaType.IMAGE, purpose));
         render();
     }
 
@@ -123,8 +123,11 @@ public final class RecipeMediaGallery {
     }
 
     // Isti prikaz za fotografije recepta i fotografije pojedinacnog koraka.
-    static void renderPhotos(LinearLayout container, List<MediaAsset> photos,
-                             Runnable pickPhoto, BooleanSupplier canEdit) {
+    static void renderPhotos(
+            LinearLayout container,
+            List<MediaAsset> photos,
+            Runnable pickPhoto,
+            BooleanSupplier canEdit) {
 
         for (int i = 0; i < container.getChildCount(); i++) {
             ImageView image = container.getChildAt(i).findViewById(R.id.iv_recipe_step_photo);
@@ -166,7 +169,9 @@ public final class RecipeMediaGallery {
     public Bundle saveState() {
         Bundle state = new Bundle();
         ArrayList<Bundle> values = new ArrayList<>();
-        for (MediaAsset photo : photos) values.add(toBundle(photo));
+        for (MediaAsset photo : photos) {
+            values.add(toBundle(photo));
+        }
         state.putParcelableArrayList("photos", values);
         state.putBundle("video", video == null ? null : toBundle(video));
         state.putString("videoUrl", videoUrl.getText().toString());

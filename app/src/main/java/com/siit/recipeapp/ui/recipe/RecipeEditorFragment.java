@@ -3,8 +3,6 @@ package com.siit.recipeapp.ui.recipe;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -22,12 +20,12 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputLayout;
 import com.siit.recipeapp.R;
-import com.siit.recipeapp.ui.common.DropdownAdapter;
 import com.siit.recipeapp.data.model.account.Profile;
 import com.siit.recipeapp.data.model.catalog.Allergen;
 import com.siit.recipeapp.data.model.catalog.DietType;
@@ -44,12 +42,7 @@ import com.siit.recipeapp.data.model.recipe.PreparationType;
 import com.siit.recipeapp.data.model.recipe.Recipe;
 import com.siit.recipeapp.data.model.recipe.RecipeIngredient;
 import com.siit.recipeapp.data.model.recipe.RecipeStep;
-import com.siit.recipeapp.data.repository.AppRepositories;
-import com.siit.recipeapp.domain.service.CatalogService;
-import com.siit.recipeapp.domain.service.IngredientService;
-import com.siit.recipeapp.domain.profile.ProfileService;
-import com.siit.recipeapp.domain.recipe.RecipeService;
-import com.siit.recipeapp.domain.recipe.RecipeValidator;
+import com.siit.recipeapp.ui.common.DropdownAdapter;
 import com.siit.recipeapp.ui.preview.IngredientPreviewCatalog;
 
 import java.time.LocalDateTime;
@@ -62,6 +55,7 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Function;
 
+// S1 Prikazuje formu za kreiranje, izmenu i modifikaciju recepta.
 public class RecipeEditorFragment extends Fragment {
 
     // Argumenti
@@ -97,17 +91,14 @@ public class RecipeEditorFragment extends Fragment {
 
     // Veze
 
-    private CatalogService catalogService;
-    private IngredientService ingredientService;
-    private ProfileService profileService;
-    private RecipeService recipeService;
+    private RecipeEditorViewModel model;
     private RecipeMediaGallery gallery;
     private final ActivityResultLauncher<PickVisualMediaRequest> pickGalleryPhotos =
             registerForActivityResult(new ActivityResultContracts.PickMultipleVisualMedia(),
-                    this::onGalleryPhotosPicked);
+                    uris -> onGalleryPhotosPicked(uris));
     private final ActivityResultLauncher<PickVisualMediaRequest> pickStepPhotos =
             registerForActivityResult(new ActivityResultContracts.PickMultipleVisualMedia(),
-                    this::onStepPhotosPicked);
+                    uris -> onStepPhotosPicked(uris));
 
     private EditText etName;
     private EditText etDescription;
@@ -160,11 +151,10 @@ public class RecipeEditorFragment extends Fragment {
     }
 
 
-    // ===== Lifecycle =====
+    // ===== Zivotni ciklus =====
 
     @Override
-    public View onCreateView(LayoutInflater inflater, ViewGroup container,
-                             Bundle savedInstanceState) {
+    public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         return inflater.inflate(R.layout.fragment_recipe_editor, container, false);
     }
 
@@ -173,60 +163,24 @@ public class RecipeEditorFragment extends Fragment {
 
         super.onViewCreated(view, savedInstanceState);
 
-        // ===== Povezivanje =====
-
-        etName = view.findViewById(R.id.et_recipe_editor_name);
-        etDescription = view.findViewById(R.id.et_recipe_editor_description);
-        etServings = view.findViewById(R.id.et_recipe_editor_servings);
-        etPreparationTime = view.findViewById(R.id.et_recipe_editor_time);
-        spDishType = view.findViewById(R.id.sp_recipe_editor_dish_type);
-        spMealType = view.findViewById(R.id.sp_recipe_editor_meal_type);
-        spDietType = view.findViewById(R.id.sp_recipe_editor_diet_type);
-        etOriginCountry = view.findViewById(R.id.et_recipe_editor_origin_country);
-        etOriginRegion = view.findViewById(R.id.et_recipe_editor_origin_region);
-        etOriginCity = view.findViewById(R.id.et_recipe_editor_origin_city);
-        etStory = view.findViewById(R.id.et_recipe_editor_story);
-        etModificationDescription = view.findViewById(R.id.et_recipe_editor_modification_description);
-        modificationInput = view.findViewById(R.id.til_recipe_editor_modification_description);
-        tvAllergens = view.findViewById(R.id.tv_recipe_editor_allergens);
-        llIngredients = view.findViewById(R.id.ll_recipe_editor_ingredients);
-        llSteps = view.findViewById(R.id.ll_recipe_editor_steps);
-        btnSave = view.findViewById(R.id.btn_recipe_editor_save);
-        btnCancel = view.findViewById(R.id.btn_recipe_editor_cancel);
+        bindViews(view);
         Button btnAddIngredient = view.findViewById(R.id.btn_recipe_editor_add_ingredient);
         Button btnAddStep = view.findViewById(R.id.btn_recipe_editor_add_step);
 
-        catalogService = AppRepositories.createCatalogService(
-                AppRepositories.createCatalogRepository());
-        ingredientService = AppRepositories.createIngredientService(requireContext());
-        profileService = AppRepositories.createProfileService(requireContext());
-        recipeService = AppRepositories.createRecipeService(requireContext());
+        model = new ViewModelProvider(this).get(RecipeEditorViewModel.class);
         gallery = new RecipeMediaGallery(view.findViewById(R.id.recipe_editor_gallery),
-                this::openGalleryPhotoPicker);
-        if (savedInstanceState != null) {
-            ArrayList<Uri> restoredPhotos = savedInstanceState.getParcelableArrayList(
-                    "pendingGalleryPhotos", Uri.class);
-            if (restoredPhotos != null) {
-                pendingGalleryPhotos.clear();
-                pendingGalleryPhotos.addAll(restoredPhotos);
-            }
-            stepPhotoTarget = savedInstanceState.getString("stepPhotoTarget");
-            ArrayList<Uri> restoredStepPhotos = savedInstanceState.getParcelableArrayList(
-                    "pendingStepPhotos", Uri.class);
-            if (restoredStepPhotos != null) {
-                pendingStepPhotos.clear();
-                pendingStepPhotos.addAll(restoredStepPhotos);
-            }
-        }
+                () -> openGalleryPhotoPicker());
+        restorePhotoState(savedInstanceState);
 
-        // ===== Navigacija =====
+        // Navigacija
 
         btnCancel.setOnClickListener(v -> getParentFragmentManager().popBackStack());
 
-        // ===== Funkcionalnosti =====
+        // Funkcionalnosti
 
         ready = false;
-        saving = false;
+        saving = model.isSaving();
+        btnCancel.setEnabled(!saving);
         allergens.clear();
         allergensLoaded = false;
         allergensFailed = false;
@@ -241,21 +195,22 @@ public class RecipeEditorFragment extends Fragment {
         btnSave.setOnClickListener(v -> {
             if (!ready || saving) return;
             if (!isEditing()) {
-                saveRecipe(view);
+                saveRecipe();
             } else {
                 new MaterialAlertDialogBuilder(requireContext())
                         .setMessage(R.string.recipe_editor_update_confirm)
                         .setNegativeButton(android.R.string.cancel, null)
                         .setPositiveButton(R.string.recipe_editor_update,
-                                (dialog, which) -> saveRecipe(view))
+                                (dialog, which) -> saveRecipe())
                         .show();
             }
         });
 
-        setupOriginCountries();
+        setupOriginCountries(); // S3
         Bundle state = savedInstanceState == null ? pendingState
                 : savedInstanceState.getBundle("form");
         pendingState = state;
+        observeSaveResult(view);
         loadEditor(view, state);
     }
 
@@ -274,9 +229,52 @@ public class RecipeEditorFragment extends Fragment {
     @Override
     public void onDestroyView() {
         if (ready && gallery != null) pendingState = captureState();
+        model.stopLoading();
         gallery = null;
         ready = false;
         super.onDestroyView();
+    }
+
+
+    // ===== Inicijalizacija forme =====
+
+    private void bindViews(View view) {
+        etName = view.findViewById(R.id.et_recipe_editor_name);
+        etDescription = view.findViewById(R.id.et_recipe_editor_description);
+        etServings = view.findViewById(R.id.et_recipe_editor_servings);
+        etPreparationTime = view.findViewById(R.id.et_recipe_editor_time);
+        spDishType = view.findViewById(R.id.sp_recipe_editor_dish_type);
+        spMealType = view.findViewById(R.id.sp_recipe_editor_meal_type);
+        spDietType = view.findViewById(R.id.sp_recipe_editor_diet_type);
+        etOriginCountry = view.findViewById(R.id.et_recipe_editor_origin_country);
+        etOriginRegion = view.findViewById(R.id.et_recipe_editor_origin_region);
+        etOriginCity = view.findViewById(R.id.et_recipe_editor_origin_city);
+        etStory = view.findViewById(R.id.et_recipe_editor_story);
+        etModificationDescription = view.findViewById(R.id.et_recipe_editor_modification_description);
+        modificationInput = view.findViewById(R.id.til_recipe_editor_modification_description);
+        tvAllergens = view.findViewById(R.id.tv_recipe_editor_allergens);
+        llIngredients = view.findViewById(R.id.ll_recipe_editor_ingredients);
+        llSteps = view.findViewById(R.id.ll_recipe_editor_steps);
+        btnSave = view.findViewById(R.id.btn_recipe_editor_save);
+        btnCancel = view.findViewById(R.id.btn_recipe_editor_cancel);
+    }
+
+    private void restorePhotoState(Bundle savedInstanceState) {
+        if (savedInstanceState != null) {
+            ArrayList<Uri> restoredPhotos = savedInstanceState.getParcelableArrayList(
+                    "pendingGalleryPhotos", Uri.class);
+            if (restoredPhotos != null) {
+                pendingGalleryPhotos.clear();
+                pendingGalleryPhotos.addAll(restoredPhotos);
+            }
+            stepPhotoTarget = savedInstanceState.getString("stepPhotoTarget");
+            ArrayList<Uri> restoredStepPhotos = savedInstanceState.getParcelableArrayList(
+                    "pendingStepPhotos", Uri.class);
+            if (restoredStepPhotos != null) {
+                pendingStepPhotos.clear();
+                pendingStepPhotos.addAll(restoredStepPhotos);
+            }
+        }
     }
 
 
@@ -296,8 +294,9 @@ public class RecipeEditorFragment extends Fragment {
         boolean accessFailed = false;
         for (Uri uri : uris) {
             try {
-                requireContext().getContentResolver().takePersistableUriPermission(
-                        uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                requireContext()
+                        .getContentResolver()
+                        .takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 pendingGalleryPhotos.add(uri);
             } catch (SecurityException error) {
                 accessFailed = true;
@@ -334,55 +333,33 @@ public class RecipeEditorFragment extends Fragment {
         // Ne dozvoli unos dok se ne ucitaju postojeci podaci.
         View content = view.findViewById(R.id.sv_recipe_editor);
         content.setVisibility(View.INVISIBLE);
-        RecipeService recipes = recipeService;
-        ProfileService profiles = profileService;
-        IngredientService ingredientCatalog = ingredientService;
-        Handler handler = new Handler(Looper.getMainLooper());
-
-        new Thread(() -> {
-            try {
-                Recipe loaded = null;
-                if (recipeId != null) {
-                    loaded = modification && !savedSource
-                            ? recipes.findPublicRecipe(recipeId) : recipes.findRecipe(recipeId);
-                }
-                Profile current = profiles.getCurrentProfile();
-
-                if (current == null || (recipeId != null && (loaded == null
-                        || (!modification && !current.getUserId().equals(loaded.getAuthorId()))))) {
-                    throw new IllegalStateException();
-                }
-
-                List<Ingredient> loadedIngredients = ingredientCatalog.getIngredients();
-
-                Recipe source = loaded;
-                handler.post(() -> {
-                    if (!isAdded() || getView() != view) return;
-                    ingredients.clear();
-                    ingredients.addAll(loadedIngredients);
-                    units.clear();
-                    units.addAll(IngredientPreviewCatalog.UNITS);
-                    original = source;
-                    author = current;
-                    draftId = isEditing() ? original.getId() : UUID.randomUUID().toString();
-                    createdAt = isEditing() ? original.getCreatedAt() : LocalDateTime.now();
-                    if (original != null) fillRecipe(original);
-                    if (state != null) restoreForm(state);
-                    loadCatalogs(view, state);
-                    ready = true;
-                    applyPendingGalleryPhotos();
-                    applyPendingStepPhotos();
-                    content.setVisibility(View.VISIBLE);
-                    btnSave.setEnabled(true);
-                });
-            } catch (Exception error) {
-                handler.post(() -> {
-                    if (!isAdded() || getView() != view) return;
-                    content.setVisibility(View.VISIBLE);
-                    showMessage(getString(R.string.recipe_editor_unavailable));
-                });
+        // Posmatranje rezultata ucitavanja podataka
+        model.editorData().observe(getViewLifecycleOwner(), data -> {
+            if (data == null || getView() != view) return;
+            content.setVisibility(View.VISIBLE);
+            if (data.failed) {
+                showMessage(getString(R.string.recipe_editor_unavailable));
+                return;
             }
-        }).start();
+
+            // Popunjavanje forme
+            ingredients.clear();
+            ingredients.addAll(data.ingredients);
+            units.clear();
+            units.addAll(IngredientPreviewCatalog.UNITS);
+            original = data.recipe;
+            author = data.author;
+            draftId = isEditing() ? original.getId() : UUID.randomUUID().toString();
+            createdAt = isEditing() ? original.getCreatedAt() : LocalDateTime.now();
+            if (original != null) fillRecipe(original);
+            if (state != null) restoreForm(state);
+            loadCatalogs(view, state);
+            ready = true;
+            applyPendingGalleryPhotos();
+            applyPendingStepPhotos();
+            setSaving(model.isSaving());
+        });
+        model.load(recipeId, modification, savedSource);
     }
 
     private void fillRecipe(Recipe recipe) {
@@ -435,56 +412,70 @@ public class RecipeEditorFragment extends Fragment {
         MealType meal = original == null ? null : original.getMealType();
         DietType diet = original == null ? null : original.getDietType();
 
-        String dishId = state != null ? state.getString("dish") : dish == null ? null : dish.getId();
-        String mealId = state != null ? state.getString("meal") : meal == null ? null : meal.getId();
-        String dietId = state != null ? state.getString("diet") : diet == null ? null : diet.getId();
+        String dishId = savedSelection(state, "dish", dish == null ? null : dish.getId());
+        String mealId = savedSelection(state, "meal", meal == null ? null : meal.getId());
+        String dietId = savedSelection(state, "diet", diet == null ? null : diet.getId());
 
         // Postojeci recept zadrzava sacuvane tipove i kada nema interneta.
         fillCatalog(spDishType, dishTypes, Collections.emptyList(), dish, dishId,
-                DishType::getId, DishType::getName);
+                entry -> entry.getId(), entry -> entry.getName());
         fillCatalog(spMealType, mealTypes, Collections.emptyList(), meal, mealId,
-                MealType::getId, MealType::getName);
+                entry -> entry.getId(), entry -> entry.getName());
         fillCatalog(spDietType, dietTypes, Collections.emptyList(), diet, dietId,
-                DietType::getId, DietType::getName);
+                entry -> entry.getId(), entry -> entry.getName());
 
-        catalogService.getDishTypes(values -> {
-            if (getView() != view) return;
+        model.dishTypes().observe(getViewLifecycleOwner(), values -> {
+            if (values == null || getView() != view) return;
             fillCatalog(spDishType, dishTypes, values, dish,
-                    selectedId(spDishType, dishTypes, DishType::getId, dishId),
-                    DishType::getId, DishType::getName);
-        }, error -> showCatalogError(view));
+                    selectedId(spDishType, dishTypes, entry -> entry.getId(), dishId),
+                    entry -> entry.getId(), entry -> entry.getName());
+        });
 
-        catalogService.getMealTypes(values -> {
-            if (getView() != view) return;
+        model.mealTypes().observe(getViewLifecycleOwner(), values -> {
+            if (values == null || getView() != view) return;
             fillCatalog(spMealType, mealTypes, values, meal,
-                    selectedId(spMealType, mealTypes, MealType::getId, mealId),
-                    MealType::getId, MealType::getName);
-        }, error -> showCatalogError(view));
+                    selectedId(spMealType, mealTypes, entry -> entry.getId(), mealId),
+                    entry -> entry.getId(), entry -> entry.getName());
+        });
 
-        catalogService.getDietTypes(values -> {
-            if (getView() != view) return;
+        model.dietTypes().observe(getViewLifecycleOwner(), values -> {
+            if (values == null || getView() != view) return;
             fillCatalog(spDietType, dietTypes, values, diet,
-                    selectedId(spDietType, dietTypes, DietType::getId, dietId),
-                    DietType::getId, DietType::getName);
-        }, error -> showCatalogError(view));
+                    selectedId(spDietType, dietTypes, entry -> entry.getId(), dietId),
+                    entry -> entry.getId(), entry -> entry.getName());
+        });
 
-        catalogService.getAllergens(values -> {
-            if (getView() != view) return;
+        model.allergens().observe(getViewLifecycleOwner(), values -> {
+            if (values == null || getView() != view) return;
             allergens.clear();
             allergens.addAll(values);
             allergensLoaded = true;
             updateAllergens();
-        }, error -> {
-            if (getView() != view) return;
+        });
+        model.catalogError().observe(getViewLifecycleOwner(), failed -> {
+            if (Boolean.TRUE.equals(failed)) showCatalogError(view);
+        });
+        model.allergenError().observe(getViewLifecycleOwner(), failed -> {
+            if (!Boolean.TRUE.equals(failed) || getView() != view) return;
             allergensFailed = true;
             updateAllergens();
         });
+        model.loadCatalogs();
+    }
+
+    private String savedSelection(Bundle state, String key, String fallback) {
+        return state == null ? fallback : state.getString(key);
     }
 
     // Izbor se cuva po ID-u, ne po nazivu ili poziciji u udaljenoj listi.
-    private <T> void fillCatalog(Spinner spinner, List<T> target, List<T> values,
-                                 T previous, String selected, Function<T, String> id,
-                                 Function<T, String> name) {
+    private <T> void fillCatalog(
+            Spinner spinner,
+            List<T> target,
+            List<T> values,
+            T previous,
+            String selected,
+            Function<T, String> id,
+            Function<T, String> name) {
 
         target.clear();
         target.addAll(values);
@@ -515,47 +506,13 @@ public class RecipeEditorFragment extends Fragment {
         return position >= 0 && position < values.size() ? values.get(position) : null;
     }
 
-    private <T> String selectedId(Spinner spinner, List<T> values,
-                                  Function<T, String> id, String fallback) {
+    private <T> String selectedId(Spinner spinner, List<T> values, Function<T, String> id, String fallback) {
         T value = selectedValue(spinner, values);
         return value == null ? fallback : id.apply(value);
     }
 
     private void showCatalogError(View view) {
         if (getView() == view) showMessage(getString(R.string.recipe_editor_catalog_error));
-    }
-
-
-    // ===== Poreklo recepta =====
-
-    private void setupOriginCountries() {
-        countries.clear();
-        for (String code : Locale.getISOCountries()) {
-            Locale locale = new Locale.Builder().setRegion(code).build();
-            countries.add(locale.getDisplayCountry(Locale.ENGLISH));
-        }
-        Collections.sort(countries);
-        etOriginCountry.setAdapter(new DropdownAdapter<>(requireContext(), countries, true));
-        etOriginCountry.setDropDownBackgroundResource(R.drawable.bg_dropdown);
-        etOriginCountry.setThreshold(1);
-        etOriginCountry.setOnClickListener(v -> etOriginCountry.showDropDown());
-    }
-
-    private Location readOrigin() {
-        String country = text(etOriginCountry);
-        String region = text(etOriginRegion);
-        String city = text(etOriginCity);
-        if (!country.isEmpty() && !countries.contains(country)) {
-            throw new IllegalArgumentException(getString(R.string.recipe_editor_invalid_country));
-        }
-        if (country.isEmpty() && region.isEmpty() && city.isEmpty()) return null;
-
-        Location previous = original == null ? null : original.getOrigin();
-        if (previous != null && country.equals(orEmpty(previous.getCountry()))
-                && region.equals(orEmpty(previous.getRegion()))
-                && city.equals(orEmpty(previous.getCity()))) return previous;
-
-        return new Location(country, region, city, null, null);
     }
 
 
@@ -579,16 +536,14 @@ public class RecipeEditorFragment extends Fragment {
         DropdownAdapter<String> ingredientAdapter = new DropdownAdapter<String>(requireContext(), ingredientNames) {
             @NonNull
             @Override
-            public View getView(int position, @Nullable View convertView,
-                                @NonNull ViewGroup parent) {
+            public View getView(int position, @Nullable View convertView, @NonNull ViewGroup parent) {
                 View view = super.getView(position, convertView, parent);
                 colorIngredient((TextView) view, position);
                 return view;
             }
 
             @Override
-            public View getDropDownView(int position, @Nullable View convertView,
-                                        @NonNull ViewGroup parent) {
+            public View getDropDownView(int position, @Nullable View convertView, @NonNull ViewGroup parent) {
                 View view = super.getDropDownView(position, convertView, parent);
                 colorIngredient((TextView) view, position);
                 return view;
@@ -672,8 +627,8 @@ public class RecipeEditorFragment extends Fragment {
         }
 
         try {
-            List<Allergen> detected = recipeService.detectAllergens(selected, allergens);
-            boolean unknown = RecipeService.hasUnknownAllergens(selected);
+            List<Allergen> detected = model.detectAllergens(selected, allergens);
+            boolean unknown = model.hasUnknownAllergens(selected);
             StringBuilder result = new StringBuilder();
             for (Allergen allergen : detected) {
                 if (result.length() > 0) result.append(", ");
@@ -707,7 +662,7 @@ public class RecipeEditorFragment extends Fragment {
                     : Double.valueOf(quantityText.replace(',', '.'));
 
             RecipeIngredient value = new RecipeIngredient(quantity, ingredient, unit);
-            if (!RecipeValidator.isIngredientValid(value)) {
+            if (!model.isIngredientValid(value)) {
                 throw new IllegalArgumentException("Invalid ingredient in row " + (i + 1) + ".");
             }
             result.add(value);
@@ -723,10 +678,10 @@ public class RecipeEditorFragment extends Fragment {
             Ingredient ingredient = value.getIngredient();
             MeasurementUnit unit = value.getUnit();
 
-            if (findPosition(ingredients, ingredient.getId(), Ingredient::getId) == 0) {
+            if (findPosition(ingredients, ingredient.getId(), item -> item.getId()) == 0) {
                 ingredients.add(ingredient);
             }
-            if (unit != null && findPosition(units, unit.getId(), MeasurementUnit::getId) == 0) {
+            if (unit != null && findPosition(units, unit.getId(), item -> item.getId()) == 0) {
                 units.add(unit);
             }
         }
@@ -739,10 +694,10 @@ public class RecipeEditorFragment extends Fragment {
             EditText quantity = row.findViewById(R.id.et_recipe_ingredient_quantity);
 
             spIngredient.setSelection(findPosition(ingredients,
-                    value.getIngredient().getId(), Ingredient::getId));
+                    value.getIngredient().getId(), item -> item.getId()));
             if (value.getUnit() != null) {
                 spUnit.setSelection(findPosition(units,
-                        value.getUnit().getId(), MeasurementUnit::getId));
+                        value.getUnit().getId(), item -> item.getId()));
             }
             quantity.setText(value.getQuantity() == null ? "" : String.valueOf(value.getQuantity()));
         }
@@ -865,8 +820,9 @@ public class RecipeEditorFragment extends Fragment {
         boolean accessFailed = false;
         for (Uri uri : uris) {
             try {
-                requireContext().getContentResolver().takePersistableUriPermission(
-                        uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                requireContext()
+                        .getContentResolver()
+                        .takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 pendingStepPhotos.add(uri);
             } catch (SecurityException error) {
                 accessFailed = true;
@@ -905,6 +861,7 @@ public class RecipeEditorFragment extends Fragment {
         return (StepPhotoState) row.getTag();
     }
 
+    // S1 Cuva identitet reda i fotografije koraka pripreme.
     private static final class StepPhotoState {
         private final String id;
         private final List<MediaAsset> photos = new ArrayList<>();
@@ -917,7 +874,7 @@ public class RecipeEditorFragment extends Fragment {
 
     // ===== Cuvanje recepta =====
 
-    private void saveRecipe(View view) {
+    private void saveRecipe() {
 
         if (!ready || saving) return;
         if (!allergensLoaded) {
@@ -943,7 +900,7 @@ public class RecipeEditorFragment extends Fragment {
             recipe.setAuthorLocation(isEditing() ? original.getAuthorLocation() : author.getLocation());
             recipe.setDescription(text(etDescription));
             recipe.setStory(text(etStory));
-            recipe.setOrigin(readOrigin());
+            recipe.setOrigin(readOrigin()); // S3
             recipe.setDishType(dish);
             recipe.setMealType(meal);
             recipe.setDietType(diet);
@@ -962,7 +919,7 @@ public class RecipeEditorFragment extends Fragment {
                 recipe.setModificationDescription(description.isEmpty() ? null : description);
             }
 
-            saveInBackground(view, recipe);
+            saveInBackground(recipe);
 
         } catch (NumberFormatException error) {
             showMessage(getString(R.string.recipe_editor_numeric_error));
@@ -971,40 +928,37 @@ public class RecipeEditorFragment extends Fragment {
         }
     }
 
-    private void saveInBackground(View view, Recipe recipe) {
+    private void saveInBackground(Recipe recipe) {
         setSaving(true);
-        RecipeService service = recipeService;
-        List<Allergen> catalog = new ArrayList<>(allergens);
-        Handler handler = new Handler(Looper.getMainLooper());
-        new Thread(() -> {
-            try {
-                service.saveRecipe(recipe, catalog);
-                handler.post(() -> {
-                    if (!isAdded() || getView() != view) return;
-                    setSaving(false);
-                    showMessage(getString(R.string.recipe_editor_save_local));
-                    if (!getParentFragmentManager().isStateSaved()) {
-                        getParentFragmentManager().popBackStack();
-                    }
-                });
-            } catch (Exception error) {
-                handler.post(() -> {
-                    if (!isAdded() || getView() != view) return;
-                    setSaving(false);
-                    showMessage(error.getMessage());
-                });
+        model.saveRecipe(recipe, allergens);
+    }
+
+    private void observeSaveResult(View view) {
+        model.saveResult().observe(getViewLifecycleOwner(), result -> {
+            if (result == null || getView() != view) return;
+            model.consumeSaveResult();
+            setSaving(false);
+
+            if (!result.success) {
+                showMessage(result.message);
+                return;
             }
-        }).start();
+
+            showMessage(getString(R.string.recipe_editor_save_local));
+            if (!getParentFragmentManager().isStateSaved()) getParentFragmentManager().popBackStack();
+        });
     }
 
     private void setSaving(boolean value) {
         saving = value;
-        gallery.setEnabled(!value);
-        btnSave.setEnabled(!value);
+        if (gallery != null) gallery.setEnabled(!value);
+        btnSave.setEnabled(ready && !value);
         btnCancel.setEnabled(!value);
-        btnSave.setText(value ? R.string.recipe_editor_saving
-                : isModification() ? R.string.recipe_editor_modify_action
-                : isEditing() ? R.string.recipe_editor_update_action : R.string.recipe_editor_create_action);
+        int title = R.string.recipe_editor_create_action;
+        if (isEditing()) title = R.string.recipe_editor_update_action;
+        if (isModification()) title = R.string.recipe_editor_modify_action;
+        if (value) title = R.string.recipe_editor_saving;
+        btnSave.setText(title);
     }
 
 
@@ -1023,9 +977,9 @@ public class RecipeEditorFragment extends Fragment {
         state.putString("city", etOriginCity.getText().toString());
         state.putString("story", etStory.getText().toString());
         state.putString("modificationDescription", etModificationDescription.getText().toString());
-        state.putString("dish", selectedId(spDishType, dishTypes, DishType::getId, null));
-        state.putString("meal", selectedId(spMealType, mealTypes, MealType::getId, null));
-        state.putString("diet", selectedId(spDietType, dietTypes, DietType::getId, null));
+        state.putString("dish", selectedId(spDishType, dishTypes, entry -> entry.getId(), null));
+        state.putString("meal", selectedId(spMealType, mealTypes, entry -> entry.getId(), null));
+        state.putString("diet", selectedId(spDietType, dietTypes, entry -> entry.getId(), null));
         state.putBundle("gallery", gallery.saveState());
 
         ArrayList<Bundle> ingredientRows = new ArrayList<>();
@@ -1035,8 +989,8 @@ public class RecipeEditorFragment extends Fragment {
             Spinner unit = row.findViewById(R.id.sp_recipe_ingredient_unit);
             EditText quantity = row.findViewById(R.id.et_recipe_ingredient_quantity);
             Bundle value = new Bundle();
-            value.putString("ingredient", selectedId(ingredient, ingredients, Ingredient::getId, null));
-            value.putString("unit", selectedId(unit, units, MeasurementUnit::getId, null));
+            value.putString("ingredient", selectedId(ingredient, ingredients, item -> item.getId(), null));
+            value.putString("unit", selectedId(unit, units, item -> item.getId(), null));
             value.putString("quantity", quantity.getText().toString());
             ingredientRows.add(value);
         }
@@ -1127,16 +1081,16 @@ public class RecipeEditorFragment extends Fragment {
             Spinner unit = row.findViewById(R.id.sp_recipe_ingredient_unit);
             EditText quantity = row.findViewById(R.id.et_recipe_ingredient_quantity);
             ingredient.setSelection(findPosition(ingredients,
-                    value.getString("ingredient"), Ingredient::getId));
+                    value.getString("ingredient"), item -> item.getId()));
             unit.setSelection(findPosition(units,
-                    value.getString("unit"), MeasurementUnit::getId));
+                    value.getString("unit"), item -> item.getId()));
             quantity.setText(value.getString("quantity"));
         }
         updateAllergens();
     }
 
 
-    // ===== Pomocne metode =====
+    // ===== Zajednicke pomocne metode =====
 
     private String text(EditText input) {
         return input.getText().toString().trim();
@@ -1150,5 +1104,38 @@ public class RecipeEditorFragment extends Fragment {
         Toast.makeText(requireContext(), message == null
                         ? getString(R.string.recipe_editor_operation_failed) : message,
                 Toast.LENGTH_LONG).show();
+    }
+
+
+    // ===== S3 Poreklo recepta =====
+
+    private void setupOriginCountries() {
+        countries.clear();
+        for (String code : Locale.getISOCountries()) {
+            Locale locale = new Locale.Builder().setRegion(code).build();
+            countries.add(locale.getDisplayCountry(Locale.ENGLISH));
+        }
+        Collections.sort(countries);
+        etOriginCountry.setAdapter(new DropdownAdapter<>(requireContext(), countries, true));
+        etOriginCountry.setDropDownBackgroundResource(R.drawable.bg_dropdown);
+        etOriginCountry.setThreshold(1);
+        etOriginCountry.setOnClickListener(v -> etOriginCountry.showDropDown());
+    }
+
+    private Location readOrigin() {
+        String country = text(etOriginCountry);
+        String region = text(etOriginRegion);
+        String city = text(etOriginCity);
+        if (!country.isEmpty() && !countries.contains(country)) {
+            throw new IllegalArgumentException(getString(R.string.recipe_editor_invalid_country));
+        }
+        if (country.isEmpty() && region.isEmpty() && city.isEmpty()) return null;
+
+        Location previous = original == null ? null : original.getOrigin();
+        if (previous != null && country.equals(orEmpty(previous.getCountry()))
+                && region.equals(orEmpty(previous.getRegion()))
+                && city.equals(orEmpty(previous.getCity()))) return previous;
+
+        return new Location(country, region, city, null, null);
     }
 }

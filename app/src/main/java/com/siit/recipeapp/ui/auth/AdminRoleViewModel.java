@@ -58,10 +58,12 @@ public class AdminRoleViewModel extends ViewModel {
     }
 
     private void requestAdmins() {
+        // Resetovanje prethodne liste i greske
         busy.setValue(true);
         listError.setValue(null);
         admins.setValue(null);
 
+        // Ucitavanje liste iz servisa
         service.getAdmins(result -> {
             admins.setValue(result);
             busy.setValue(false);
@@ -106,11 +108,18 @@ public class AdminRoleViewModel extends ViewModel {
     }
 
 
+    // ===== Rezultat operacije =====
+
     // Rezultat dodele ili uklanjanja administratorske uloge.
     public static final class ActionResult {
 
+        // Svojstva
+
         public final boolean grant;
         public final String error;
+
+
+        // Constructor
 
         private ActionResult(boolean grant, String error) {
             this.grant = grant;

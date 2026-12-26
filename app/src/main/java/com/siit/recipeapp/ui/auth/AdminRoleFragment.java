@@ -25,18 +25,21 @@ import java.util.List;
 public class AdminRoleFragment extends Fragment {
 
     // Svojstva
+
     private boolean busy;
 
     // Veze
+
     private AdminRoleViewModel model;
 
+
     // Constructor
+
     public AdminRoleFragment() {
-        // Required empty public constructor
     }
 
 
-    // ===== Lifecycle =====
+    // ===== Zivotni ciklus =====
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
@@ -56,7 +59,18 @@ public class AdminRoleFragment extends Fragment {
         btnGrant.setOnClickListener(v -> grantAdmin(view));
         btnBack.setOnClickListener(v -> getParentFragmentManager().popBackStack());
 
-        // Posmatranje stanja i rezultata operacija.
+        // Posmatranje stanja i rezultata operacija
+        observeAdmins(view);
+
+        if (model.getAdmins().getValue() == null && model.getListError().getValue() == null) {
+            model.loadAdmins();
+        }
+    }
+
+
+    // ===== Administratori =====
+
+    private void observeAdmins(View view) {
         model.getBusy().observe(getViewLifecycleOwner(), value -> setBusy(view, Boolean.TRUE.equals(value)));
         model.getAdmins().observe(getViewLifecycleOwner(), admins -> {
             if (admins == null) {
@@ -67,29 +81,18 @@ public class AdminRoleFragment extends Fragment {
         });
         model.getListError().observe(getViewLifecycleOwner(), message -> {
             if (message == null) return;
+
             TextView status = view.findViewById(R.id.tv_current_admins_status);
             status.setText(R.string.admin_list_failed);
             status.setVisibility(View.VISIBLE);
-            status.setOnClickListener(v -> loadAdmins(view));
+            status.setOnClickListener(v -> model.loadAdmins());
         });
         model.getActionResult().observe(getViewLifecycleOwner(), result -> {
             if (result == null) return;
+
             model.clearActionResult();
             showActionResult(view, result);
         });
-
-        if (model.getAdmins().getValue() == null && model.getListError().getValue() == null) {
-            loadAdmins(view);
-        }
-    }
-
-
-    // ===== Administratori =====
-
-    // Citanje trenutne liste administratora
-    private void loadAdmins(View view) {
-
-        model.loadAdmins();
     }
 
     private void showLoading(View view) {
@@ -128,12 +131,13 @@ public class AdminRoleFragment extends Fragment {
 
             boolean ownAccount = admin.userId.equals(ownerId);
 
-            username.setText(ownAccount
-                    ? getString(R.string.admin_list_self, admin.username) : admin.username);
+            // Sopstveni nalog se posebno oznacava.
+            String name = ownAccount ? getString(R.string.admin_list_self, admin.username) : admin.username;
+            username.setText(name);
             email.setText(admin.email);
 
-            row.findViewById(R.id.v_current_admin_divider).setVisibility(
-                    rows.getChildCount() == 0 ? View.GONE : View.VISIBLE);
+            View divider = row.findViewById(R.id.v_current_admin_divider);
+            divider.setVisibility(rows.getChildCount() == 0 ? View.GONE : View.VISIBLE);
 
             btnRevoke.setVisibility(ownAccount ? View.INVISIBLE : View.VISIBLE);
             btnRevoke.setEnabled(!ownAccount && !busy);
@@ -154,8 +158,7 @@ public class AdminRoleFragment extends Fragment {
         TextView tvError = view.findViewById(R.id.tv_admin_error);
         tvError.setVisibility(View.GONE);
 
-        String username = etUsername.getText() == null
-                ? "" : etUsername.getText().toString().trim();
+        String username = etUsername.getText() == null ? "" : etUsername.getText().toString().trim();
 
         // Validacija i dodela uloge kroz ViewModel i servis.
         model.grantAdmin(username);
@@ -192,8 +195,7 @@ public class AdminRoleFragment extends Fragment {
                 .setTitle(R.string.admin_revoke_title)
                 .setMessage(getString(R.string.admin_revoke_confirmation, admin.username))
                 .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.admin_revoke_submit,
-                        (dialog, which) -> revokeAdmin(view, admin))
+                .setPositiveButton(R.string.admin_revoke_submit, (dialog, which) -> revokeAdmin(view, admin))
                 .show();
     }
 
@@ -225,7 +227,7 @@ public class AdminRoleFragment extends Fragment {
     }
 
 
-    // ===== Pomocne metode =====
+    // ===== Zajednicke pomocne metode =====
 
     private boolean isCurrentView(View view) {
         return isAdded() && getView() == view;

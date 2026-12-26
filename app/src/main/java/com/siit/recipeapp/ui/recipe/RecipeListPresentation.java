@@ -22,7 +22,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.function.Consumer;
 
-// Upravljanje prikazom liste recepata
+// S1 Upravlja prikazom liste recepata.
 public class RecipeListPresentation {
 
     // Konstante
@@ -49,9 +49,13 @@ public class RecipeListPresentation {
 
     // Constructor
 
-    public RecipeListPresentation(RecyclerView recyclerView, ImageButton viewModeButton,
-                                  RequestManager images, ReportService reportService,
-                                  RecipeService recipeService, Consumer<Recipe> onClick) {
+    public RecipeListPresentation(
+            RecyclerView recyclerView,
+            ImageButton viewModeButton,
+            RequestManager images,
+            ReportService reportService,
+            RecipeService recipeService,
+            Consumer<Recipe> onClick) {
 
         this.recyclerView = recyclerView;
         this.viewModeButton = viewModeButton;
@@ -62,6 +66,7 @@ public class RecipeListPresentation {
 
         adapter = new RecipeCardAdapter(onClick, reportService, recipeService);
 
+        // S2 Detaljni prikaz koristi postojeci adapter pretrage.
         detailedAdapter = new RecipeSearchAdapter(onClick, images, reportService,
                 UserDataSession.currentOwnerId(context), false, recipeService);
 

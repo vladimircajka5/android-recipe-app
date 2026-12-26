@@ -37,19 +37,21 @@ public class ProfileViewModel extends AndroidViewModel {
         super(application);
         profileService = AppRepositories.createProfileService(application);
         authService = AppRepositories.createAuthService();
+        // Lokalni profil i broj sopstvenih recepata
         profile = profileService.observeCurrentProfile();
 
         if (profileService.getOwnerId() == null) {
             recipeCount = new MutableLiveData<>();
         } else {
             RecipeService recipeService = AppRepositories.createRecipeService(application);
-            recipeCount = Transformations.map(recipeService.observeOwnRecipes(), recipes ->
-                    recipes == null ? null : recipes.size());
+            recipeCount = Transformations.map(
+                    recipeService.observeOwnRecipes(),
+                    recipes -> recipes == null ? null : recipes.size());
         }
     }
 
 
-    // ===== Getters =====
+    // Getters
 
     public LiveData<Profile> getProfile() {
         return profile;
@@ -80,9 +82,14 @@ public class ProfileViewModel extends AndroidViewModel {
         if (ownerId == null) return;
 
         // Ucitavanje slike iz javnog profila i osvezavanje lokalnih podataka
-        profileService.loadPublicProfile(ownerId, null, value -> imageUrl.setValue(value.imageUrl), error -> { });
+        profileService.loadPublicProfile(ownerId, null, value -> imageUrl.setValue(value.imageUrl), error -> {
+            // Zadrzi prethodnu sliku ako udaljeni profil nije dostupan.
+        });
         profileService.refreshProfile();
     }
+
+
+    // ===== Odjava =====
 
     public void logout() {
         authService.logout();

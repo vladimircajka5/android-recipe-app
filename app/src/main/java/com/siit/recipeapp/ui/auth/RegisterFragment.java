@@ -22,11 +22,33 @@ import com.siit.recipeapp.ui.animation.EntranceMotion;
 public class RegisterFragment extends Fragment {
 
     // Veze
+
     private AuthViewModel model;
 
+
     // Constructor
+
     public RegisterFragment() {
-        // Required empty public constructor
+    }
+
+
+    // ===== Zivotni ciklus =====
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        // Dolazak sa Login ekrana - nagore
+        MaterialSharedAxis forward = new MaterialSharedAxis(MaterialSharedAxis.Y, true);
+
+        forward.setDuration(300);
+        setEnterTransition(forward);
+
+        // Povratak na Login ekran - nadole
+        MaterialSharedAxis backward = new MaterialSharedAxis(MaterialSharedAxis.Y, false);
+
+        backward.setDuration(300);
+        setReturnTransition(backward);
     }
 
     @Override
@@ -39,7 +61,7 @@ public class RegisterFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         model = new ViewModelProvider(this).get(AuthViewModel.class);
 
-        // ===== Povezivanje =====
+        // Povezivanje UI elemenata
 
         TextInputEditText etUsername = view.findViewById(R.id.et_register_username);
         TextInputEditText etEmail = view.findViewById(R.id.et_register_email);
@@ -50,14 +72,12 @@ public class RegisterFragment extends Fragment {
         Button btnBack = view.findViewById(R.id.btn_register_back);
         Button btnRegister = view.findViewById(R.id.btn_register_sumbit);
 
-        // ===== Navigacija =====
+        // Navigacija
 
         // Povratak na Login
-        btnBack.setOnClickListener(v -> {
-            getParentFragmentManager().popBackStack();
-        });
+        btnBack.setOnClickListener(v -> getParentFragmentManager().popBackStack());
 
-        // ===== Stanje ekrana =====
+        // Posmatranje stanja ekrana
 
         model.getBusy().observe(getViewLifecycleOwner(), busy -> {
             boolean enabled = !Boolean.TRUE.equals(busy);
@@ -66,16 +86,18 @@ public class RegisterFragment extends Fragment {
         });
         model.getRegistration().observe(getViewLifecycleOwner(), sent -> {
             if (sent == null) return;
+
             model.clearResult();
             handleRegisterSuccess(view, sent);
         });
         model.getError().observe(getViewLifecycleOwner(), message -> {
             if (message == null) return;
+
             model.clearResult();
             handleRegisterError(view, btnRegister, btnBack, tvError, message);
         });
 
-        // ===== Funkcionalnosti =====
+        // Korisnicke akcije
 
         // Registracija korisnika
         btnRegister.setOnClickListener(v -> {
@@ -91,30 +113,33 @@ public class RegisterFragment extends Fragment {
             model.register(username, email, password);
         });
 
-        // ===== Animacije =====
-
         // Animirani ulazak Register ekrana
         EntranceMotion.playRegister(view);
     }
 
-    // ===== Privatne metode =====
+
+    @Override
+    public void onDestroyView() {
+
+        View view = getView();
+
+        if (view != null) EntranceMotion.stopRegister(view);
+
+        super.onDestroyView();
+    }
+
+
+    // ===== Rezultati operacije =====
 
     // Uspesna registracija
     private void handleRegisterSuccess(View view, boolean verificationEmailSent) {
 
-        if (!isAdded() || getView() != view) {
-            return;
-        }
+        if (!isAdded() || getView() != view) return;
 
-        if (verificationEmailSent) {
-            Toast.makeText(requireContext(),
-                    R.string.register_verification_sent,
-                    Toast.LENGTH_LONG).show();
-        } else {
-            Toast.makeText(requireContext(),
-                    R.string.register_verification_failed,
-                    Toast.LENGTH_LONG).show();
-        }
+        // Nalog je kreiran; rezultat odredjuje poruku o aktivacionom mejlu.
+        int messageId = verificationEmailSent
+                ? R.string.register_verification_sent : R.string.register_verification_failed;
+        Toast.makeText(requireContext(), messageId, Toast.LENGTH_LONG).show();
 
         getParentFragmentManager().popBackStack();
     }
@@ -122,9 +147,7 @@ public class RegisterFragment extends Fragment {
     // Neuspesna registracija
     private void handleRegisterError(View view, Button btnRegister, Button btnBack, TextView tvError, String message) {
 
-        if (!isAdded() || getView() != view) {
-            return;
-        }
+        if (!isAdded() || getView() != view) return;
 
         btnRegister.setEnabled(true);
         btnBack.setEnabled(true);
@@ -139,39 +162,5 @@ public class RegisterFragment extends Fragment {
 
         tvError.setVisibility(View.VISIBLE);
 
-    }
-
-
-    @Override
-    public void onDestroyView() {
-
-        View view = getView();
-
-        if (view != null) {
-            EntranceMotion.stopRegister(view);
-        }
-
-        super.onDestroyView();
-    }
-
-    @Override
-    public void onCreate(@Nullable Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-
-        // ===== Tranzicije =====
-
-        // Dolazak sa Login ekrana - nagore
-        MaterialSharedAxis forward =
-                new MaterialSharedAxis(MaterialSharedAxis.Y, true);
-
-        forward.setDuration(300);
-        setEnterTransition(forward);
-
-        // Povratak na Login ekran - nadole
-        MaterialSharedAxis backward =
-                new MaterialSharedAxis(MaterialSharedAxis.Y, false);
-
-        backward.setDuration(300);
-        setReturnTransition(backward);
     }
 }

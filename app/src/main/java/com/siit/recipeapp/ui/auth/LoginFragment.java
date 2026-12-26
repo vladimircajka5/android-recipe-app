@@ -25,11 +25,33 @@ import com.siit.recipeapp.ui.home.HomeFragment;
 public class LoginFragment extends Fragment {
 
     // Veze
+
     private AuthViewModel model;
 
+
     // Constructor
+
     public LoginFragment() {
-        // Required empty public constructor
+    }
+
+
+    // ===== Zivotni ciklus =====
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        // Odlazak na Register - nagore
+        MaterialSharedAxis forward = new MaterialSharedAxis(MaterialSharedAxis.Y, true);
+
+        forward.setDuration(300);
+        setExitTransition(forward);
+
+        // Povratak sa Register ekrana - nadole
+        MaterialSharedAxis backward = new MaterialSharedAxis(MaterialSharedAxis.Y, false);
+
+        backward.setDuration(300);
+        setReenterTransition(backward);
     }
 
     @Override
@@ -42,7 +64,7 @@ public class LoginFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         model = new ViewModelProvider(this).get(AuthViewModel.class);
 
-        // ===== Povezivanje =====
+        // Povezivanje UI elemenata
 
         TextInputEditText etIdentifier = view.findViewById(R.id.et_login_identifier);
         TextInputEditText etPassword = view.findViewById(R.id.et_login_password);
@@ -54,12 +76,12 @@ public class LoginFragment extends Fragment {
         Button btnLogin = view.findViewById(R.id.btn_login_lsumbit);
         Button btnGuest = view.findViewById(R.id.btn_login_guest);
 
-        // ===== Vizuelni elementi =====
+        // Probni podaci za prijavu
 
         etIdentifier.setText("Hollow Knight");
         etPassword.setText("123456");
 
-        // ===== Navigacija =====
+        // Navigacija
 
         // Otvaranje Register ekrana
         btnRegister.setOnClickListener(v -> {
@@ -81,41 +103,29 @@ public class LoginFragment extends Fragment {
                     .commit();
         });
 
-        // Ulazak kao Guest
-        btnGuest.setOnClickListener(v -> {
-            FragmentManager manager = getParentFragmentManager();
-
-            // Brisanje prethodnih fragmenata iz Back Stack-a
-            manager.popBackStackImmediate(
-                    null,
-                    FragmentManager.POP_BACK_STACK_INCLUSIVE
-            );
-
-            manager.beginTransaction()
-                    .replace(R.id.fragment_container, new HomeFragment())
-                    .commit();
-        });
-
-        // ===== Animacije =====
+        // Ulazak na pocetnu stranicu bez naloga
+        btnGuest.setOnClickListener(v -> navigateToHome());
 
         // Animirani ulazak Login ekrana
         EntranceMotion.playLogin(view);
 
-        // ===== Stanje ekrana =====
+        // Posmatranje stanja ekrana
 
         model.getBusy().observe(getViewLifecycleOwner(), busy -> btnLogin.setEnabled(!Boolean.TRUE.equals(busy)));
         model.getLoginRole().observe(getViewLifecycleOwner(), role -> {
             if (role == null) return;
+
             model.clearResult();
             showLoginSuccess(view, role);
         });
         model.getError().observe(getViewLifecycleOwner(), message -> {
             if (message == null) return;
+
             model.clearResult();
             handleLoginError(view, btnLogin, tvError, message);
         });
 
-        // ===== Funkcionalnosti =====
+        // Korisnicke akcije
 
         // Prijava preko emaila ili korisnickog imena
         btnLogin.setOnClickListener(v -> {
@@ -131,26 +141,29 @@ public class LoginFragment extends Fragment {
         });
     }
 
-    // ===== Privatne metode =====
+
+    // Uklanjanje animacije kada se ekran ukloni
+    @Override
+    public void onDestroyView() {
+
+        View view = getView();
+
+        if (view != null) EntranceMotion.stopLogin(view);
+
+        super.onDestroyView();
+    }
+
+
+    // ===== Rezultati operacije =====
 
     // Prikaz poruke nakon uspesne prijave
     private void showLoginSuccess(View view, UserRole role) {
 
-        if (!isAdded() || getView() != view) {
-            return;
-        }
+        if (!isAdded() || getView() != view) return;
 
-        int messageId;
+        int messageId = role == UserRole.ADMIN ? R.string.login_admin_success : R.string.login_success;
 
-        if (role == UserRole.ADMIN) {
-            messageId = R.string.login_admin_success;
-        } else {
-            messageId = R.string.login_success;
-        }
-
-        Toast.makeText(requireContext(),
-                messageId,
-                Toast.LENGTH_SHORT).show();
+        Toast.makeText(requireContext(), messageId, Toast.LENGTH_SHORT).show();
 
         navigateToHome();
     }
@@ -158,9 +171,7 @@ public class LoginFragment extends Fragment {
     // Neuspesna prijava
     private void handleLoginError(View view, Button btnLogin, TextView tvError, String message) {
 
-        if (!isAdded() || getView() != view) {
-            return;
-        }
+        if (!isAdded() || getView() != view) return;
 
         btnLogin.setEnabled(true);
 
@@ -181,47 +192,10 @@ public class LoginFragment extends Fragment {
         FragmentManager manager = getParentFragmentManager();
 
         // Brisanje prethodnih fragmenata iz Back Stack-a
-        manager.popBackStackImmediate(
-                null,
-                FragmentManager.POP_BACK_STACK_INCLUSIVE
-        );
+        manager.popBackStackImmediate(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
 
         manager.beginTransaction()
                 .replace(R.id.fragment_container, new HomeFragment())
                 .commit();
-    }
-
-    @Override
-    public void onCreate(@Nullable Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-
-        // ===== Tranzicije =====
-
-        // Odlazak na Register - nagore
-        MaterialSharedAxis forward =
-                new MaterialSharedAxis(MaterialSharedAxis.Y, true);
-
-        forward.setDuration(300);
-        setExitTransition(forward);
-
-        // Povratak sa Register ekrana - nadole
-        MaterialSharedAxis backward =
-                new MaterialSharedAxis(MaterialSharedAxis.Y, false);
-
-        backward.setDuration(300);
-        setReenterTransition(backward);
-    }
-
-    // Uklanjanje animacije kada se ekran ukloni
-    @Override
-    public void onDestroyView() {
-
-        View view = getView();
-
-        if (view != null) {
-            EntranceMotion.stopLogin(view);
-        }
-
-        super.onDestroyView();
     }
 }
