@@ -49,6 +49,7 @@ public final class ReportsFragment extends Fragment {
         ReportService service = ReportUi.service(requireContext());
         MaterialToolbar toolbar = root.findViewById(R.id.reports_toolbar);
         toolbar.setTitle(admin ? R.string.reports_admin_title : R.string.reports_my_title);
+        toolbar.setSubtitle(admin ? R.string.reports_admin_subtitle : R.string.reports_my_subtitle);
         toolbar.setNavigationOnClickListener(view -> getParentFragmentManager().popBackStack());
         RecyclerView list = root.findViewById(R.id.reports_list);
         list.setLayoutManager(new LinearLayoutManager(requireContext()));
