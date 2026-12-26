@@ -8,7 +8,6 @@ import com.siit.recipeapp.data.model.report.ContentReport;
 import com.siit.recipeapp.data.model.report.ReportTarget;
 import com.siit.recipeapp.data.repository.ReportRepository;
 
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.BiConsumer;
@@ -88,16 +87,10 @@ public final class ReportService {
     }
 
     public Runnable observeRemovedRecipeIds(Consumer<Set<String>> onChanged, Consumer<Exception> onError) {
-        return repository.observeTargets(new ReportRepository.Observer<List<ReportTarget>>() {
+        return repository.observeRemovedRecipeIds(new ReportRepository.Observer<Set<String>>() {
             @Override
-            public void onData(List<ReportTarget> targets) {
-                Set<String> removedRecipeIds = new HashSet<>();
-                for (ReportTarget target : targets) {
-                    if (target.type == ReportTarget.Type.RECIPE && target.removed) {
-                        removedRecipeIds.add(target.id);
-                    }
-                }
-                onChanged.accept(removedRecipeIds);
+            public void onData(Set<String> ids) {
+                onChanged.accept(ids);
             }
 
             @Override

@@ -293,13 +293,12 @@ Record actual results before merging this branch:
 ## Content reporting (checkpoint 2)
 
 Apply the updated Firestore rules in the team's test project before running
-the report flow. Seed legacy recipe targets through the Firestore console.
+the report flow. A published recipe can be reported directly from its recipe
+details without a manually seeded target.
 
-- `reportTargets/{targetId}` holds the seeded targets. Each document has the string
-  fields `type` (`RECIPE`, `COMMENT`, or `PHOTO`), `title`, `content`, `imageKey`,
-  and `removedByReportId`. Leave `removedByReportId` empty when adding a target.
-  For reports started on a recipe screen, use that recipe's ID as the Firestore
-  document ID. Use an empty `imageKey` for these seeded targets.
+- `recipes/{recipeId}` supplies the title and description for a recipe report.
+- `reportTargets/{recipeId}` records recipe removals with `type: RECIPE` and
+  `removedByReportId`.
 - `contentReports/{reportId}` stores the reporter, reason, server timestamp,
   status, and a snapshot of the original content for review.
 - Feedback reports read their target directly from
@@ -315,6 +314,7 @@ the report flow. Seed legacy recipe targets through the Firestore console.
 - Accept and reject are final decisions. Rejection requires a reason. An
   accepted report permits a separate content removal action. Removed
   recipes disappear from Home, Search and Map, and their details are hidden.
+  Existing report IDs and report history are preserved.
 - Removing a reported comment marks the comment as deleted and hides its
   thread. Removing a reported photo detaches only that photo and records its ID
   to guard against stale edits. Existing reports retain their snapshots.

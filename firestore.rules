@@ -377,8 +377,8 @@ service cloud.firestore {
       return /databases/$(database)/documents/reportAccounts/$(ownerId)/pending/$(targetId);
     }
 
-    function reportTargetPath(targetId) {
-      return /databases/$(database)/documents/reportTargets/$(targetId);
+    function recipeModerationPath(recipeId) {
+      return /databases/$(database)/documents/reportTargets/$(recipeId);
     }
 
     function feedbackCommentPath(recipeId, commentId) {
@@ -393,14 +393,25 @@ service cloud.firestore {
       return reason is string && reason.size() <= 1000 && reason.matches('(?s).*\\S.*');
     }
 
-    // Prijava cuva kopiju prijavljenog sadrzaja
-    function matchesReportTarget(data) {
-      let target = get(reportTargetPath(data.targetId)).data;
-      return target.removedByReportId == ""
-        && data.targetType == target.type
-        && data.targetTitle == target.title
-        && data.targetContent == target.content
-        && data.targetImageKey == target.imageKey;
+    function publishedRecipePath(recipeId) {
+      return /databases/$(database)/documents/recipes/$(recipeId);
+    }
+
+    function recipeIsRemoved(recipeId) {
+      let path = recipeModerationPath(recipeId);
+      let marker = get(path).data;
+      return exists(path) && marker.get('type', '') == 'RECIPE'
+        && marker.get('removedByReportId', '') is string && marker.get('removedByReportId', '') != '';
+    }
+
+    // Prijava cuva kopiju objavljenog recepta.
+    function matchesPublishedRecipeReport(data) {
+      let recipe = get(publishedRecipePath(data.targetId)).data;
+      return recipe.deleted == false && data.targetType == 'RECIPE'
+        && data.targetTitle == recipe.title
+        && data.targetContent == (recipe.description == null ? '' : recipe.description)
+        && data.targetImageKey == ""
+        && !recipeIsRemoved(data.targetId);
     }
 
     function matchesFeedbackReport(data) {
@@ -450,7 +461,7 @@ service cloud.firestore {
     function validReportTarget(data) {
       return data.targetId is string
         && ((isRecipePhotoTarget(data.targetId) && matchesRecipePhotoReport(data))
-          || (!('targetPhotoIndex' in data) && data.targetId.matches('[a-zA-Z0-9_-]+') && matchesReportTarget(data))
+          || (!('targetPhotoIndex' in data) && data.targetId.matches('[a-zA-Z0-9_-]+') && matchesPublishedRecipeReport(data))
           || (!('targetPhotoIndex' in data)
             && (data.targetId.matches('comment~[A-Za-z0-9_-]{1,128}~[A-Za-z0-9_-]{1,128}')
             || data.targetId.matches('photo~[A-Za-z0-9_-]{1,128}~[A-Za-z0-9_-]{1,128}~[a-f0-9-]{36}'))
@@ -611,20 +622,26 @@ service cloud.firestore {
         || (isAdmin() && getAfter(reportPath(resource.data.reportId)).data.status in ["ACCEPTED", "REJECTED"]);
     }
 
-    // ===== Sadrzaj dostupan za prijavu =====
-    match /reportTargets/{targetId} {
+    function acceptedRecipeRemovalReport(recipeId, reportId) {
+      let report = get(reportPath(reportId)).data;
+      return report.targetId == recipeId
+        && report.targetType == "RECIPE"
+        && report.status == "ACCEPTED";
+    }
+
+    // ===== Moderacija recepata =====
+    match /reportTargets/{recipeId} {
       allow read: if true;
-      // Sadrzaj za prijavu se dodaje van aplikacije.
-      allow create: if false;
-      // Sadrzaj se uklanja tek nakon prihvatanja prijave.
-      allow update: if isAdmin() && resource.data.removedByReportId == ""
-        && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['removedByReportId', 'title', 'content', 'imageKey'])
-        && request.resource.data.title == "" && request.resource.data.content == ""
-        && request.resource.data.imageKey == ""
+
+      // Admin belezi uklanjanje objavljenog recepta posle prihvatanja prijave.
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['type', 'removedByReportId'])
+        && request.resource.data.type == "RECIPE"
         && request.resource.data.removedByReportId is string
-        && get(reportPath(request.resource.data.removedByReportId)).data.targetId == targetId
-        && get(reportPath(request.resource.data.removedByReportId)).data.status == "ACCEPTED";
+        && recipeId.matches('[a-zA-Z0-9_-]+')
+        && get(publishedRecipePath(recipeId)).data.deleted == false
+        && !recipeIsRemoved(recipeId)
+        && acceptedRecipeRemovalReport(recipeId, request.resource.data.removedByReportId);
     }
 
     // Istorija pregledanih recepata
