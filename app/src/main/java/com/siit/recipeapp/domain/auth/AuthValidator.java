@@ -1,4 +1,4 @@
-package com.siit.recipeapp.domain.validation;
+package com.siit.recipeapp.domain.auth;
 
 import android.util.Patterns;
 

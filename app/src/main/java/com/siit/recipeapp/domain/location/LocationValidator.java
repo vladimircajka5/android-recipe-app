@@ -1,4 +1,4 @@
-package com.siit.recipeapp.domain.validation;
+package com.siit.recipeapp.domain.location;
 
 import com.siit.recipeapp.data.model.location.Location;
 

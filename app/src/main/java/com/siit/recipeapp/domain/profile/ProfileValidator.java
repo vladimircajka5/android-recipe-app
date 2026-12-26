@@ -1,7 +1,8 @@
-package com.siit.recipeapp.domain.validation;
+package com.siit.recipeapp.domain.profile;
 
 import com.siit.recipeapp.data.model.account.Profile;
 import com.siit.recipeapp.data.model.location.Location;
+import com.siit.recipeapp.domain.location.LocationValidator;
 
 // S1 Proverava ispravnost podataka korisnickog profila.
 public final class ProfileValidator {

@@ -12,7 +12,7 @@ import androidx.lifecycle.MutableLiveData;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.account.Profile;
 import com.siit.recipeapp.data.repository.AppRepositories;
-import com.siit.recipeapp.domain.service.ProfileService;
+import com.siit.recipeapp.domain.profile.ProfileService;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;

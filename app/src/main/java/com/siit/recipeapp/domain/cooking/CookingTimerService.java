@@ -1,4 +1,4 @@
-package com.siit.recipeapp.domain.service;
+package com.siit.recipeapp.domain.cooking;
 
 import android.app.AlarmManager;
 import android.app.PendingIntent;

@@ -10,7 +10,7 @@ import androidx.lifecycle.MutableLiveData;
 import com.siit.recipeapp.data.model.account.PublicProfile;
 import com.siit.recipeapp.data.model.recipe.Recipe;
 import com.siit.recipeapp.data.repository.AppRepositories;
-import com.siit.recipeapp.domain.service.ProfileService;
+import com.siit.recipeapp.domain.profile.ProfileService;
 import com.siit.recipeapp.domain.service.ReportService;
 import com.siit.recipeapp.ui.report.ReportUi;
 

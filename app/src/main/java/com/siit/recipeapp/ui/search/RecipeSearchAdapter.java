@@ -25,7 +25,7 @@ import com.siit.recipeapp.data.model.recipe.RecipeIngredient;
 import com.siit.recipeapp.data.model.report.ReportTarget;
 import com.siit.recipeapp.data.repository.firebase.FirebaseRatingRepository;
 import com.siit.recipeapp.domain.service.ReportService;
-import com.siit.recipeapp.domain.service.RecipeService;
+import com.siit.recipeapp.domain.recipe.RecipeService;
 import com.siit.recipeapp.ui.animation.FavoriteMotion;
 import com.siit.recipeapp.domain.service.RecipeIngredientAvailability.MissingIngredient;
 

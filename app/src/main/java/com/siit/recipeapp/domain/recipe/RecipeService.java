@@ -1,4 +1,4 @@
-package com.siit.recipeapp.domain.service;
+package com.siit.recipeapp.domain.recipe;
 
 import android.net.Uri;
 import android.util.Log;
@@ -17,7 +17,7 @@ import com.siit.recipeapp.data.repository.RecipeRepository;
 import com.siit.recipeapp.data.repository.firebase.FirebaseFavoriteRepository;
 import com.siit.recipeapp.data.repository.firebase.FirebaseRecipeCatalogRepository;
 import com.siit.recipeapp.data.repository.supabase.SupabaseRecipePhotos;
-import com.siit.recipeapp.domain.validation.RecipeValidator;
+import com.siit.recipeapp.domain.service.LocationGeocodingService;
 import com.siit.recipeapp.data.model.location.Location;
 import com.siit.recipeapp.domain.service.LocationGeocodingService.Level;
 

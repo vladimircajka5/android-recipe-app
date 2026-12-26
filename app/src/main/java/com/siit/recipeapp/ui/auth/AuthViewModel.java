@@ -6,7 +6,7 @@ import androidx.lifecycle.ViewModel;
 
 import com.siit.recipeapp.data.model.account.UserRole;
 import com.siit.recipeapp.data.repository.AppRepositories;
-import com.siit.recipeapp.domain.service.AuthService;
+import com.siit.recipeapp.domain.auth.AuthService;
 
 import java.util.Objects;
 

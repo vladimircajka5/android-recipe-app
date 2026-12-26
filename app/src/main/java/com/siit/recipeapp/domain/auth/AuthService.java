@@ -1,9 +1,8 @@
-package com.siit.recipeapp.domain.service;
+package com.siit.recipeapp.domain.auth;
 
 import com.siit.recipeapp.data.model.account.AdminAccount;
 import com.siit.recipeapp.data.model.account.UserRole;
 import com.siit.recipeapp.data.repository.AuthRepository;
-import com.siit.recipeapp.domain.validation.AuthValidator;
 
 import java.util.List;
 import java.util.function.Consumer;

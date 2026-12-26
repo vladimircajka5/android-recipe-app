@@ -1,4 +1,4 @@
-package com.siit.recipeapp.domain.service;
+package com.siit.recipeapp.domain.profile;
 
 import android.net.Uri;
 import android.util.Log;
@@ -13,8 +13,8 @@ import com.siit.recipeapp.data.repository.ProfileRepository;
 import com.siit.recipeapp.data.repository.ProfileImageRepository;
 import com.siit.recipeapp.data.repository.supabase.SupabaseProfilePhotos;
 import com.siit.recipeapp.data.model.location.Location;
-import com.siit.recipeapp.domain.validation.ProfileValidator;
-import com.siit.recipeapp.domain.validation.AuthValidator;
+import com.siit.recipeapp.domain.service.LocationGeocodingService;
+import com.siit.recipeapp.domain.auth.AuthValidator;
 
 import java.util.List;
 import java.util.Locale;
