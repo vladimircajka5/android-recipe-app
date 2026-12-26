@@ -1,4 +1,4 @@
-package com.siit.recipeapp.domain.validation;
+package com.siit.recipeapp.domain.auth;
 
 import android.util.Patterns;
 
@@ -6,10 +6,17 @@ import android.util.Patterns;
 public final class AuthValidator {
 
     // Svojstva
+
     private static final int MIN_PASSWORD_LENGTH = 6;
+
+
+    // Constructor
 
     private AuthValidator() {
     }
+
+
+    // ===== Validacija =====
 
     public static boolean isValidUsername(String username) {
 
@@ -17,6 +24,7 @@ public final class AuthValidator {
 
         String value = username.trim();
 
+        // Korisnicko ime mora biti pogodno i kao identifikator dokumenta.
         return !value.isEmpty()
                 && !value.contains("/")
                 && !value.contains("@")
@@ -25,13 +33,11 @@ public final class AuthValidator {
     }
 
     public static boolean isValidEmail(String email) {
-        return email != null
-                && Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches();
+        return email != null && Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches();
     }
 
     public static boolean isValidPassword(String password) {
-        return password != null
-                && password.length() >= MIN_PASSWORD_LENGTH;
+        return password != null && password.length() >= MIN_PASSWORD_LENGTH;
     }
 
     public static boolean passwordsMatch(String password, String confirmPassword) {

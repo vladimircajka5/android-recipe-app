@@ -47,9 +47,9 @@ import com.siit.recipeapp.data.model.recipe.RecipeStep;
 import com.siit.recipeapp.data.repository.AppRepositories;
 import com.siit.recipeapp.domain.service.CatalogService;
 import com.siit.recipeapp.domain.service.IngredientService;
-import com.siit.recipeapp.domain.service.ProfileService;
-import com.siit.recipeapp.domain.service.RecipeService;
-import com.siit.recipeapp.domain.validation.RecipeValidator;
+import com.siit.recipeapp.domain.profile.ProfileService;
+import com.siit.recipeapp.domain.recipe.RecipeService;
+import com.siit.recipeapp.domain.recipe.RecipeValidator;
 import com.siit.recipeapp.ui.preview.IngredientPreviewCatalog;
 
 import java.time.LocalDateTime;

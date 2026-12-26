@@ -11,9 +11,9 @@ import androidx.lifecycle.Transformations;
 import com.siit.recipeapp.data.model.account.Profile;
 import com.siit.recipeapp.data.model.account.UserRole;
 import com.siit.recipeapp.data.repository.AppRepositories;
-import com.siit.recipeapp.domain.service.AuthService;
-import com.siit.recipeapp.domain.service.ProfileService;
-import com.siit.recipeapp.domain.service.RecipeService;
+import com.siit.recipeapp.domain.auth.AuthService;
+import com.siit.recipeapp.domain.profile.ProfileService;
+import com.siit.recipeapp.domain.recipe.RecipeService;
 
 // S1 Upravlja stanjem ekrana sopstvenog profila.
 public class ProfileViewModel extends AndroidViewModel {

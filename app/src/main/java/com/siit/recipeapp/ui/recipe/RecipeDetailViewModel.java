@@ -18,7 +18,7 @@ import com.siit.recipeapp.data.model.recipe.Recipe;
 import com.siit.recipeapp.data.remote.UserDataSession;
 import com.siit.recipeapp.data.repository.AppRepositories;
 import com.siit.recipeapp.data.repository.firebase.FirebaseRecipeCatalogRepository;
-import com.siit.recipeapp.domain.service.RecipeService;
+import com.siit.recipeapp.domain.recipe.RecipeService;
 import com.siit.recipeapp.domain.service.ReportService;
 import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData;
 import com.siit.recipeapp.ui.report.ReportUi;

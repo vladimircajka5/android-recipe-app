@@ -45,7 +45,7 @@ import com.siit.recipeapp.ui.cooking.CookingIntroFragment;
 import com.siit.recipeapp.ui.cooking.CookingSessionStore;
 import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData;
 import com.siit.recipeapp.ui.report.ReportFormFragment;
-import com.siit.recipeapp.domain.service.RecipeService;
+import com.siit.recipeapp.domain.recipe.RecipeService;
 import com.siit.recipeapp.domain.service.ReportService;
 import com.siit.recipeapp.ui.report.ReportUi;
 import com.siit.recipeapp.ui.search.RecipeSearchAdapter;

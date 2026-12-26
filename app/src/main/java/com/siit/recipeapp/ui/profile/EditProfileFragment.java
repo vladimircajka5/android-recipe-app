@@ -27,7 +27,7 @@ import com.siit.recipeapp.R;
 import com.siit.recipeapp.ui.common.DropdownAdapter;
 import com.siit.recipeapp.data.model.account.Profile;
 import com.siit.recipeapp.data.model.location.Location;
-import com.siit.recipeapp.domain.validation.ProfileValidator;
+import com.siit.recipeapp.domain.profile.ProfileValidator;
 
 import java.util.ArrayList;
 import java.util.HashMap;

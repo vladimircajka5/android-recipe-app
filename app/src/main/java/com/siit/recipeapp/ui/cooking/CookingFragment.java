@@ -36,7 +36,7 @@ import com.siit.recipeapp.data.model.recipe.Recipe;
 import com.siit.recipeapp.data.model.recipe.RecipeStep;
 import com.siit.recipeapp.data.model.report.ReportTarget;
 import com.siit.recipeapp.ui.recipe.RecipeDetailViewModel;
-import com.siit.recipeapp.domain.service.CookingTimerService;
+import com.siit.recipeapp.domain.cooking.CookingTimerService;
 import com.siit.recipeapp.domain.service.ReportService;
 import com.siit.recipeapp.ui.report.ReportUi;
 
