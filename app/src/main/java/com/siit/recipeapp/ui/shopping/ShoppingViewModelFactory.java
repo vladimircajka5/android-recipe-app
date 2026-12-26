@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModelProvider;
 import com.siit.recipeapp.RecipeApplication;
 import com.siit.recipeapp.data.local.LocalDataSeeder;
 import com.siit.recipeapp.data.local.RecipeDatabase;
+import com.siit.recipeapp.data.repository.AppRepositories;
 import com.siit.recipeapp.data.repository.room.RoomShoppingRepository;
 import com.siit.recipeapp.domain.service.ShoppingService;
 import com.siit.recipeapp.data.remote.UserDataSession;
@@ -26,7 +27,7 @@ public final class ShoppingViewModelFactory implements ViewModelProvider.Factory
             ((RecipeApplication) context.getApplicationContext()).syncSignedInUser();
 
             ShoppingService service = new ShoppingService(new RoomShoppingRepository(database, context));
-            return modelClass.cast(new ShoppingViewModel(service));
+            return modelClass.cast(new ShoppingViewModel(service, AppRepositories.createIngredientService(context)));
         }
         throw new IllegalArgumentException("Unsupported ViewModel: " + modelClass.getName());
     }

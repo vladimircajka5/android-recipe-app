@@ -15,14 +15,18 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.siit.recipeapp.R;
+import com.siit.recipeapp.data.model.ingredient.Ingredient;
 import com.siit.recipeapp.data.model.shopping.ShoppingList;
 import com.siit.recipeapp.data.model.shopping.ShoppingListItem;
 import com.siit.recipeapp.data.model.shopping.ShoppingListStatus;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public final class ShoppingDetailFragment extends Fragment {
     private final List<ShoppingListItem> items = new ArrayList<>();
+    private final Map<String, String> ingredientNames = new HashMap<>();
     private final ItemAdapter adapter = new ItemAdapter();
     private ShoppingViewModel viewModel;
     private String listId;
@@ -92,6 +96,10 @@ public final class ShoppingDetailFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
+        ingredientNames.clear();
+        for (Ingredient ingredient : viewModel.getIngredients()) {
+            ingredientNames.put(ingredient.getId(), ingredient.getName());
+        }
         refresh(requireView());
     }
 
@@ -145,7 +153,7 @@ public final class ShoppingDetailFragment extends Fragment {
             ShoppingListItem item = items.get(position);
             CheckBox purchased = row.findViewById(R.id.shopping_purchased);
             purchased.setOnCheckedChangeListener(null);
-            purchased.setText(ShoppingScreenHelper.ingredientName(item.getIngredientId()));
+            purchased.setText(ingredientNames.getOrDefault(item.getIngredientId(), item.getIngredientId()));
             purchased.setChecked(item.isPurchased());
             ShoppingList current = viewModel.findList(listId);
             boolean active = current != null && current.getStatus() == ShoppingListStatus.ACTIVE;
