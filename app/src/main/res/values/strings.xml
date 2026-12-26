@@ -775,7 +775,10 @@
     <string name="recipe_shopping_selected">Select ingredients</string>
     <string name="recipe_shopping_missing">Missing ingredients</string>
     <string name="recipe_shopping_all">All ingredients</string>
-    <string name="recipe_shopping_missing_unavailable">Missing ingredients are unavailable in this view.</string>
+    <string name="recipe_shopping_no_missing">You have all the ingredients for these servings.</string>
+    <string name="recipe_shopping_enter_amounts">Enter missing quantities and units</string>
+    <string name="recipe_shopping_save_failed">Could not add ingredients. Check that the shopping list is still active and try again.</string>
+    <string name="recipe_shopping_added">Ingredients added to the shopping list.</string>
     <string name="recipe_shopping_list_heading">Shopping list</string>
     <string name="recipe_shopping_no_list">No list selected</string>
     <string name="recipe_shopping_choose_list">Choose shopping list</string>

@@ -23,7 +23,7 @@ import java.util.List;
 
 public final class ShoppingListsFragment extends Fragment {
     static final String PICK_RESULT = "recipe_shopping_list_picked";
-    static final String PICKED_NAME = "list_name";
+    static final String PICKED_LIST_ID = "list_id";
     private static final String ARG_PICK_LIST = "pick_list";
     private static final String STATE_SHOWING_ARCHIVED = "showing_archived";
 
@@ -92,7 +92,7 @@ public final class ShoppingListsFragment extends Fragment {
             return;
         }
         Bundle result = new Bundle();
-        result.putString(PICKED_NAME, list.getName());
+        result.putString(PICKED_LIST_ID, list.getId());
         getParentFragmentManager().setFragmentResult(PICK_RESULT, result);
         getParentFragmentManager().popBackStack();
     }
