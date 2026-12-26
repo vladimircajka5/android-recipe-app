@@ -56,15 +56,12 @@ public final class AppRepositories {
 
     // ===== Recepti =====
 
-    public static RecipeRepository createRecipeRepository(
-            Context context) {
-
-        return new RoomRecipeRepository(
-                RecipeDatabase.getInstance(context),
-                context
-        );
+    // Lokalni repozitorijum radi sa zajednickom instancom Room baze.
+    public static RecipeRepository createRecipeRepository(Context context) {
+        return new RoomRecipeRepository(RecipeDatabase.getInstance(context), context);
     }
 
+    // Servis povezuje lokalne recepte, udaljeni katalog, fotografije i favorite.
     public static RecipeService createRecipeService(Context context) {
         Context applicationContext = context.getApplicationContext();
 
@@ -79,6 +76,7 @@ public final class AppRepositories {
 
     // ===== Autentifikacija =====
 
+    // Firebase implementacija autentifikacije ostaje sakrivena iza servisa.
     public static AuthService createAuthService() {
         return new AuthService(new FirebaseAuthRepository());
     }
@@ -86,6 +84,7 @@ public final class AppRepositories {
 
     // ===== Profili =====
 
+    // Sopstveni profil se cuva lokalno, a javni podaci i fotografije citaju se sa servera.
     public static ProfileService createProfileService(Context context) {
         Context applicationContext = context.getApplicationContext();
 

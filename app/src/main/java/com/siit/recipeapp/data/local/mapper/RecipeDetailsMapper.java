@@ -1,6 +1,5 @@
 package com.siit.recipeapp.data.local.mapper;
 
-
 import com.siit.recipeapp.data.model.catalog.Allergen;
 import com.siit.recipeapp.data.model.catalog.DietType;
 import com.siit.recipeapp.data.model.catalog.DishType;
@@ -25,6 +24,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+// Pretvara slozene podatke recepta u JSON za Room i obnavlja ih pri citanju.
 public final class RecipeDetailsMapper {
 
     // Constructor
@@ -40,9 +40,11 @@ public final class RecipeDetailsMapper {
         try {
             JSONObject json = new JSONObject();
 
+            // Lokacije autora i porekla recepta
             json.put("authorLocation", locationToJson(recipe.getAuthorLocation()));
             json.put("origin", locationToJson(recipe.getOrigin()));
 
+            // Kataloske vrednosti cuvamo sa njihovim ID-jem, nazivom i opisom.
             if (recipe.getDishType() != null) {
                 DishType type = recipe.getDishType();
                 json.put("dishType", catalogToJson(
@@ -61,10 +63,12 @@ public final class RecipeDetailsMapper {
                         type.getId(), type.getName(), type.getDescription()));
             }
 
+            // Mediji sadrze reference na fajlove, ne njihov binarni sadrzaj.
             json.put("mainPhoto", mediaToJson(recipe.getMainPhoto()));
             json.put("additionalPhotos", photosToJson(recipe.getAdditionalPhotos()));
             json.put("video", mediaToJson(recipe.getVideo()));
 
+            // Sastojci, koraci i alergeni kao JSON nizovi
             json.put("ingredients", ingredientsToJson(recipe.getIngredients()));
 
             JSONArray steps = new JSONArray();
@@ -90,6 +94,7 @@ public final class RecipeDetailsMapper {
             return json.toString();
 
         } catch (JSONException e) {
+            // Neispravan zapis ne sme biti sacuvan kao ispravan recept.
             throw new IllegalStateException("Cannot serialize recipe details.", e);
         }
     }
@@ -99,12 +104,11 @@ public final class RecipeDetailsMapper {
         try {
             JSONObject json = new JSONObject(value);
 
-            recipe.setAuthorLocation(
-                    locationFromJson(json.optJSONObject("authorLocation")));
+            // Opcione lokacije mogu nedostajati u JSON zapisu.
+            recipe.setAuthorLocation(locationFromJson(json.optJSONObject("authorLocation")));
+            recipe.setOrigin(locationFromJson(json.optJSONObject("origin")));
 
-            recipe.setOrigin(
-                    locationFromJson(json.optJSONObject("origin")));
-
+            // Obnavljanje sacuvanih kataloskih objekata
             JSONObject dishType = json.optJSONObject("dishType");
 
             if (dishType != null) {
@@ -135,17 +139,15 @@ public final class RecipeDetailsMapper {
                 ));
             }
 
-            recipe.setMainPhoto(
-                    mediaFromJson(json.optJSONObject("mainPhoto")));
+            // Opcioni pojedinacni mediji i obavezni niz dodatnih fotografija
+            recipe.setMainPhoto(mediaFromJson(json.optJSONObject("mainPhoto")));
+            recipe.setAdditionalPhotos(photosFromJson(json.getJSONArray("additionalPhotos")));
+            recipe.setVideo(mediaFromJson(json.optJSONObject("video")));
 
-            recipe.setAdditionalPhotos(
-                    photosFromJson(json.getJSONArray("additionalPhotos")));
-
-            recipe.setVideo(
-                    mediaFromJson(json.optJSONObject("video")));
-
+            // Stariji zapis moze biti bez niza sastojaka; tada se dobija prazna lista.
             recipe.setIngredients(ingredientsFromJson(json.optJSONArray("ingredients")));
 
+            // Koraci se obnavljaju redom kojim su sacuvani.
             List<RecipeStep> steps = new ArrayList<>();
             JSONArray stepsJson = json.getJSONArray("steps");
 
@@ -155,6 +157,7 @@ public final class RecipeDetailsMapper {
 
             recipe.setSteps(steps);
 
+            // Obnavljanje liste alergena
             List<Allergen> allergens = new ArrayList<>();
             JSONArray allergensJson = json.getJSONArray("allergens");
 
@@ -178,12 +181,10 @@ public final class RecipeDetailsMapper {
 
     // ===== Lokacije =====
 
-    private static JSONObject locationToJson(Location location)
-            throws JSONException {
+    // JSONObject.put sa Java null vrednoscu izostavlja kljuc iz objekta.
+    private static JSONObject locationToJson(Location location) throws JSONException {
 
-        if (location == null) {
-            return null;
-        }
+        if (location == null) return null;
 
         JSONObject json = new JSONObject();
 
@@ -196,12 +197,9 @@ public final class RecipeDetailsMapper {
         return json;
     }
 
-    private static Location locationFromJson(JSONObject json)
-            throws JSONException {
+    private static Location locationFromJson(JSONObject json) throws JSONException {
 
-        if (json == null) {
-            return null;
-        }
+        if (json == null) return null;
 
         return new Location(
                 getString(json, "country"),
@@ -231,12 +229,9 @@ public final class RecipeDetailsMapper {
 
     // ===== Mediji =====
 
-    private static JSONObject mediaToJson(MediaAsset media)
-            throws JSONException {
+    private static JSONObject mediaToJson(MediaAsset media) throws JSONException {
 
-        if (media == null) {
-            return null;
-        }
+        if (media == null) return null;
 
         JSONObject json = new JSONObject();
 
@@ -253,26 +248,27 @@ public final class RecipeDetailsMapper {
         return json;
     }
 
-    private static MediaAsset mediaFromJson(JSONObject json)
-            throws JSONException {
+    private static MediaAsset mediaFromJson(JSONObject json) throws JSONException {
 
-        if (json == null) {
-            return null;
-        }
+        if (json == null) return null;
 
+        // Datum se cuva kao tekst, a enum vrednosti kao nazivi konstanti.
         String uploadedAt = getString(json, "uploadedAt");
+        String uri = getString(json, "uri");
+        String caption = getString(json, "caption");
+        LocalDateTime uploadedTime = null;
+        if (uploadedAt != null) uploadedTime = LocalDateTime.parse(uploadedAt);
 
         return new MediaAsset(
-                getString(json, "uri"),
-                getString(json, "caption"),
-                uploadedAt == null ? null : LocalDateTime.parse(uploadedAt),
+                uri,
+                caption,
+                uploadedTime,
                 MediaType.valueOf(json.getString("mediaType")),
                 MediaPurpose.valueOf(json.getString("purpose"))
         );
     }
 
-    private static JSONArray photosToJson(List<MediaAsset> photos)
-            throws JSONException {
+    private static JSONArray photosToJson(List<MediaAsset> photos) throws JSONException {
 
         JSONArray json = new JSONArray();
 
@@ -283,8 +279,7 @@ public final class RecipeDetailsMapper {
         return json;
     }
 
-    private static List<MediaAsset> photosFromJson(JSONArray json)
-            throws JSONException {
+    private static List<MediaAsset> photosFromJson(JSONArray json) throws JSONException {
 
         List<MediaAsset> photos = new ArrayList<>();
 
@@ -332,11 +327,11 @@ public final class RecipeDetailsMapper {
         return ingredients;
     }
 
-    private static JSONObject ingredientToJson(RecipeIngredient value)
-            throws JSONException {
+    private static JSONObject ingredientToJson(RecipeIngredient value) throws JSONException {
 
         JSONObject json = new JSONObject();
 
+        // Sastojak i njegova kolicina se cuvaju odvojeno od jedinice mere.
         Ingredient ingredient = value.getIngredient();
         JSONObject ingredientJson = new JSONObject();
 
@@ -345,12 +340,15 @@ public final class RecipeDetailsMapper {
         ingredientJson.put("categoryId", ingredient.getCategoryId());
         ingredientJson.put("defaultUnitId", ingredient.getDefaultUnitId());
         ingredientJson.put("kind", ingredient.getKind().name());
-        ingredientJson.put("allergenIds", ingredient.getAllergenIds() == null
-                ? JSONObject.NULL : new JSONArray(ingredient.getAllergenIds()));
+        // JSON null razlikuje nepoznate alergene od poznate, prazne liste alergena.
+        Object allergenIds = JSONObject.NULL;
+        if (ingredient.getAllergenIds() != null) allergenIds = new JSONArray(ingredient.getAllergenIds());
+        ingredientJson.put("allergenIds", allergenIds);
 
         json.put("ingredient", ingredientJson);
         json.put("quantity", value.getQuantity());
 
+        // Jedinica mere je opcioni ugnjezdeni objekat.
         MeasurementUnit unit = value.getUnit();
 
         if (unit != null) {
@@ -366,9 +364,9 @@ public final class RecipeDetailsMapper {
         return json;
     }
 
-    private static RecipeIngredient ingredientFromJson(JSONObject json)
-            throws JSONException {
+    private static RecipeIngredient ingredientFromJson(JSONObject json) throws JSONException {
 
+        // Obnavljanje sastojka, ukljucujuci reference na alergene
         JSONObject ingredientJson = json.getJSONObject("ingredient");
 
         Ingredient ingredient = new Ingredient(
@@ -399,12 +397,10 @@ public final class RecipeDetailsMapper {
     }
 
 
-    private static List<String> allergenIdsFromJson(JSONObject json)
-            throws JSONException {
+    // Null lista i prazna lista imaju razlicito znacenje i moraju ostati razdvojene.
+    private static List<String> allergenIdsFromJson(JSONObject json) throws JSONException {
 
-        if (json.isNull("allergenIds")) {
-            return null;
-        }
+        if (json.isNull("allergenIds")) return null;
 
         JSONArray values = json.getJSONArray("allergenIds");
         List<String> ids = new ArrayList<>();
@@ -419,11 +415,11 @@ public final class RecipeDetailsMapper {
 
     // ===== Koraci pripreme =====
 
-    private static JSONObject stepToJson(RecipeStep step)
-            throws JSONException {
+    private static JSONObject stepToJson(RecipeStep step) throws JSONException {
 
         JSONObject json = new JSONObject();
 
+        // Pozicija odredjuje redosled koraka, a tip i trajanje se koriste u rezimu kuvanja.
         json.put("position", step.getPosition());
         json.put("title", step.getTitle());
         json.put("description", step.getDescription());
@@ -434,8 +430,7 @@ public final class RecipeDetailsMapper {
         return json;
     }
 
-    private static RecipeStep stepFromJson(JSONObject json)
-            throws JSONException {
+    private static RecipeStep stepFromJson(JSONObject json) throws JSONException {
 
         RecipeStep step = new RecipeStep(
                 json.getInt("position"),
@@ -445,8 +440,7 @@ public final class RecipeDetailsMapper {
                 PreparationType.valueOf(json.getString("preparationType"))
         );
 
-        step.setPhotos(
-                photosFromJson(json.getJSONArray("photos")));
+        step.setPhotos(photosFromJson(json.getJSONArray("photos")));
 
         return step;
     }
@@ -454,20 +448,18 @@ public final class RecipeDetailsMapper {
 
     // ===== Pomocne metode =====
 
-    private static String getString(JSONObject json, String key)
-            throws JSONException {
+    // isNull pokriva i nepostojeci kljuc i eksplicitnu JSON null vrednost.
+    private static String getString(JSONObject json, String key) throws JSONException {
 
         return json.isNull(key) ? null : json.getString(key);
     }
 
-    private static Double getDouble(JSONObject json, String key)
-            throws JSONException {
+    private static Double getDouble(JSONObject json, String key) throws JSONException {
 
         return json.isNull(key) ? null : json.getDouble(key);
     }
 
-    private static Integer getInteger(JSONObject json, String key)
-            throws JSONException {
+    private static Integer getInteger(JSONObject json, String key) throws JSONException {
 
         return json.isNull(key) ? null : json.getInt(key);
     }

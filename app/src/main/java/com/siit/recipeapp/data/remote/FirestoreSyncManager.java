@@ -654,137 +654,111 @@ public final class FirestoreSyncManager {
 
     // ===== Sinhronizacija recepata =====
 
-    // Slanje lokalnih promena i preuzimanje recepata
+    // Recepti se sinhronizuju nakon ostalih lokalnih podataka.
     private void syncRecipes(String userId, Callback callback) {
 
         try {
-
             requireRecipeSession(userId);
 
-            List<RecipeEntity> recipes =
-                    database.recipeDao().getPendingRecipes(userId);
+            // Citamo lokalne promene i evidenciju brisanja koje server jos nije potvrdio.
+            List<RecipeEntity> recipes = database.recipeDao().getPendingRecipes(userId);
+            List<SyncTombstoneEntity> tombstones = database.syncDao().getTombstones(userId);
 
-            List<SyncTombstoneEntity> tombstones =
-                    database.syncDao().getTombstones(userId);
-
+            // Zavrsen pocetni Task sluzi kao osnova lanca asinhronih operacija.
+            // next pokrece naredni zahtev tek nakon uspeha prethodnog, bez blokiranja niti.
             Task<Void> task = Tasks.forResult(null);
 
-            // Slanje obrisanih recepata
-
+            // Prvo saljemo brisanja; evidenciju fotografija obradjuje tek RecipePhotoCleanup.
             for (SyncTombstoneEntity tombstone : tombstones) {
+                if (!"recipes".equals(tombstone.collection)) continue;
 
-                if (!"recipes".equals(tombstone.collection)) {
-                    continue;
-                }
+                task = next(task, () -> pushRecipeDeletion(userId, tombstone));
 
-                task = next(task, () ->
-                        pushRecipeDeletion(userId, tombstone));
-
-                task = markAfter(task, () ->
-                        database.syncDao().deleteSyncedTombstone(
-                                tombstone.key,
-                                userId,
-                                tombstone.localRevision
-                        ));
+                // Brisemo samo tombstone cija je revizija upravo poslata.
+                task = markAfter(task, () -> database.syncDao().deleteSyncedTombstone(
+                        tombstone.key,
+                        userId,
+                        tombstone.localRevision
+                ));
             }
 
-            // Slanje novih i izmenjenih recepata
-
+            // Saljemo nove i izmenjene recepte redom.
             for (RecipeEntity recipe : recipes) {
+                task = next(task, () -> pushRecipe(userId, recipe));
 
-                task = next(task, () ->
-                        pushRecipe(userId, recipe));
-
-                task = markAfter(task, () ->
-                        database.recipeDao().markSynced(
-                                userId,
-                                recipe.id,
-                                recipe.localRevision
-                        ));
+                // Ako korisnik u medjuvremenu izmeni recept, nova revizija ostaje PENDING.
+                task = markAfter(task, () -> database.recipeDao().markSynced(
+                        userId,
+                        recipe.id,
+                        recipe.localRevision
+                ));
             }
 
-            // Preuzimanje udaljenih recepata
-
-            task.addOnSuccessListener(executor, ignored ->
-                            pullRecipes(userId, callback))
-                    .addOnFailureListener(executor, callback::onError);
+            // Preuzimanje pocinje tek kada su svi prethodni zahtevi uspesni.
+            // Pri gresci neposlate ili nepotvrdjene promene ostaju za sledecu sinhronizaciju.
+            task.addOnSuccessListener(executor, ignored -> pullRecipes(userId, callback))
+                    .addOnFailureListener(executor, error -> callback.onError(error));
 
         } catch (Exception error) {
-
             callback.onError(error);
         }
     }
 
+    // Slanje novog ili izmenjenog recepta u javnu kolekciju recipes
+    private Task<Void> pushRecipe(String userId, RecipeEntity recipe) {
 
-    // Slanje recepta na udaljenu bazu
-    private Task<Void> pushRecipe(
-            String userId, RecipeEntity recipe) {
+        DocumentReference reference = firestore.collection("recipes").document(recipe.id);
 
-        DocumentReference reference = firestore
-                .collection("recipes")
-                .document(recipe.id);
-
+        // Transakcija cita trenutno stanje dokumenta pre upisa; Firebase je moze ponoviti.
         return firestore.<RecipeEntity>runTransaction(transaction -> {
-
             requireRecipeSession(userId);
-
             DocumentSnapshot remote = transaction.get(reference);
 
             if (remote.exists()) {
 
+                // Ne smemo prepisati tudji recept niti vratiti recept koji je vec obrisan.
                 if (!userId.equals(remote.getString("authorId"))) {
-                    throw new IllegalStateException(
-                            "Cannot replace another user's recipe.");
+                    throw new IllegalStateException("Cannot replace another user's recipe.");
                 }
 
-                if (Boolean.TRUE.equals(
-                        remote.getBoolean("deleted"))) {
-                    return null;
-                }
+                if (Boolean.TRUE.equals(remote.getBoolean("deleted"))) return null;
             }
 
-            transaction.set(
-                    reference,
-                    FirestoreRecipeMapper.toMap(recipe)
-            );
+            // Room entitet se pretvara u mapu koju Firestore moze da sacuva kao dokument.
+            transaction.set(reference, FirestoreRecipeMapper.toMap(recipe));
 
-            return remote.exists()
-                    ? FirestoreRecipeMapper.fromDocument(remote, userId) : null;
+            // Vracamo staru verziju radi pronalazenja fotografija uklonjenih iz recepta.
+            if (!remote.exists()) return null;
+            return FirestoreRecipeMapper.fromDocument(remote, userId);
+
         }).onSuccessTask(executor, previous -> {
+
+            // Evidencija se upisuje tek nakon uspesne transakcije, izvan njenog tela.
             RecipePhotoCleanup.enqueueRemoved(database, previous, recipe);
             return Tasks.forResult(null);
         });
     }
 
-    // Evidentiranje brisanja recepta na udaljenoj bazi
-    private Task<Void> pushRecipeDeletion(
-            String userId, SyncTombstoneEntity tombstone) {
+    // Evidentiranje udaljenog brisanja recepta
+    private Task<Void> pushRecipeDeletion(String userId, SyncTombstoneEntity tombstone) {
 
-        DocumentReference reference = firestore
-                .collection("recipes")
-                .document(tombstone.documentId);
+        DocumentReference reference = firestore.collection("recipes").document(tombstone.documentId);
 
         return firestore.<RecipeEntity>runTransaction(transaction -> {
-
             requireRecipeSession(userId);
-
             DocumentSnapshot remote = transaction.get(reference);
 
             if (remote.exists()) {
-
                 if (!userId.equals(remote.getString("authorId"))) {
-                    throw new IllegalStateException(
-                            "Cannot delete another user's recipe.");
+                    throw new IllegalStateException("Cannot delete another user's recipe.");
                 }
 
-                if (Boolean.TRUE.equals(
-                        remote.getBoolean("deleted"))) {
-                    return null;
-                }
+                // Ponovljeno slanje vec potvrdjenog brisanja ne menja dokument.
+                if (Boolean.TRUE.equals(remote.getBoolean("deleted"))) return null;
             }
 
+            // Dokument ostaje na serveru kao oznaka brisanja za ostale uredjaje.
             Map<String, Object> values = new HashMap<>();
-
             values.put("id", tombstone.documentId);
             values.put("authorId", userId);
             values.put("updatedAt", tombstone.updatedAt);
@@ -792,9 +766,12 @@ public final class FirestoreSyncManager {
 
             transaction.set(reference, values);
 
-            return remote.exists()
-                    ? FirestoreRecipeMapper.fromDocument(remote, userId) : null;
+            if (!remote.exists()) return null;
+            return FirestoreRecipeMapper.fromDocument(remote, userId);
+
         }).onSuccessTask(executor, previous -> {
+
+            // Posle brisanja nijedna fotografija iz prethodne verzije vise ne pripada receptu.
             RecipePhotoCleanup.enqueueRemoved(database, previous, null);
             return Tasks.forResult(null);
         });
@@ -804,104 +781,73 @@ public final class FirestoreSyncManager {
     private void pullRecipes(String userId, Callback callback) {
 
         try {
-
             requireRecipeSession(userId);
 
+            // Citanje direktno sa servera je neophodno i za proveru upotrebe fotografija.
             firestore.collection("recipes")
                     .whereEqualTo("authorId", userId)
                     .get(Source.SERVER)
-                    .addOnSuccessListener(executor, snapshot -> {
-
-                        try {
-
-                            database.runInTransaction(() -> {
-
-                                requireRecipeSession(userId);
-
-                                mergeRecipes(userId, snapshot);
-                            });
-
-                            RecipePhotoCleanup.process(context, database, userId, snapshot);
-
-                        } catch (Exception error) {
-
-                            callback.onError(error);
-                            return;
-                        }
-
-                        callback.onComplete();
-
-                    })
-                    .addOnFailureListener(
-                            executor, callback::onError);
+                    .addOnSuccessListener(executor, snapshot -> applyRecipeSnapshot(userId, snapshot, callback))
+                    .addOnFailureListener(executor, error -> callback.onError(error));
 
         } catch (Exception error) {
-
             callback.onError(error);
         }
     }
 
+    // Obrada preuzetih dokumenata na radnoj niti
+    private void applyRecipeSnapshot(String userId, QuerySnapshot snapshot, Callback callback) {
+
+        try {
+            // Lokalne promene i evidencija fotografija moraju se sacuvati zajedno.
+            database.runInTransaction(() -> {
+                requireRecipeSession(userId);
+                mergeRecipes(userId, snapshot);
+            });
+
+            // Mrezno brisanje fotografija ne pripada Room transakciji.
+            RecipePhotoCleanup.process(context, database, userId, snapshot);
+
+        } catch (Exception error) {
+            callback.onError(error);
+            return;
+        }
+
+        callback.onComplete();
+    }
+
     // Objedinjavanje lokalnih i udaljenih recepata
-    private void mergeRecipes(
-            String userId, QuerySnapshot snapshot) {
+    private void mergeRecipes(String userId, QuerySnapshot snapshot) {
 
         for (DocumentSnapshot document : snapshot.getDocuments()) {
+            RecipeEntity local = database.recipeDao().findRecipe(userId, document.getId());
 
-            RecipeEntity local = database.recipeDao()
-                    .findRecipe(userId, document.getId());
-
-            // Udaljeno brisanje recepta
-
-            if (Boolean.TRUE.equals(
-                    document.getBoolean("deleted"))) {
-
+            // Potvrdjeno udaljeno brisanje ima prednost i nad lokalnom izmenom.
+            if (Boolean.TRUE.equals(document.getBoolean("deleted"))) {
                 if (local != null) {
-
                     RecipePhotoCleanup.enqueueRemoved(database, local, null);
-                    database.recipeDao().deleteLocalRecipe(
-                            userId, document.getId());
+                    database.recipeDao().deleteLocalRecipe(userId, document.getId());
                 }
-
                 continue;
             }
 
-            // Lokalne promene jos nisu poslate
+            // Neposlate lokalne izmene ne prepisujemo starijim podacima sa servera.
+            if (local != null && SyncState.PENDING.name().equals(local.syncState)) continue;
 
-            if (local != null
-                    && SyncState.PENDING.name()
-                    .equals(local.syncState)) {
+            // Dok brisanje ceka slanje, ne vracamo lokalno obrisan recept.
+            if (hasPendingDeletion(userId, "recipes", document.getId())) continue;
 
-                continue;
-            }
-
-            // Lokalno brisanje jos nije poslato
-
-            if (hasPendingDeletion(
-                    userId, "recipes", document.getId())) {
-
-                continue;
-            }
-
-            // Kreiranje ili osvezavanje lokalne kopije
-
-            RecipeEntity remote =
-                    FirestoreRecipeMapper.fromDocument(
-                            document, userId);
-
+            // Kreiranje ili osvezavanje lokalne kopije iz Firestore dokumenta.
+            RecipeEntity remote = FirestoreRecipeMapper.fromDocument(document, userId);
             RecipePhotoCleanup.enqueueRemoved(database, local, remote);
             database.recipeDao().upsertRecipe(remote);
         }
     }
 
-    // Provera aktivne korisnicke sesije
+    // Proverava sesiju i unutar transakcija, jer se nalog moze promeniti dok zahtev traje.
     private void requireRecipeSession(String userId) {
-
-        if (userId == null
-                || !userId.equals(
-                UserDataSession.currentOwnerId(context))) {
-
-            throw new IllegalStateException(
-                    "Account changed during recipe synchronization.");
+        if (userId == null || !userId.equals(UserDataSession.currentOwnerId(context))) {
+            throw new IllegalStateException("Account changed during recipe synchronization.");
         }
     }
 }

@@ -10,6 +10,7 @@ import com.siit.recipeapp.data.local.entity.RecipeEntity;
 
 import java.util.List;
 
+// Definise Room upite za lokalno cuvanje i sinhronizaciju recepata.
 @Dao
 public interface RecipeDao {
 
@@ -53,6 +54,7 @@ public interface RecipeDao {
             "AND syncState = 'PENDING'")
     List<RecipeEntity> getPendingRecipes(String ownerId);
 
+    // Potvrda vazi samo za poslatu reviziju, ne i za noviju lokalnu izmenu.
     @Query("UPDATE recipes SET syncState = 'SYNCED' " +
             "WHERE ownerId = :ownerId AND authorId = :ownerId " +
             "AND id = :id AND localRevision = :revision " +

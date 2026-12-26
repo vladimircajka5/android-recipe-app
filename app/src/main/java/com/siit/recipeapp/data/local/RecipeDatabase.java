@@ -153,6 +153,7 @@ public abstract class RecipeDatabase extends RoomDatabase {
                 }
             };
 
+    // Verzija 5 uvodi lokalnu tabelu recepata.
     private static final Migration MIGRATION_4_5 =
             new Migration(4, 5) {
                 @Override
@@ -214,6 +215,8 @@ public abstract class RecipeDatabase extends RoomDatabase {
                 }
             };
 
+
+    // Verzija 9 prosiruje sastojke referencama na alergene.
     private static final Migration MIGRATION_8_9 =
             new Migration(8, 9) {
                 @Override
@@ -222,6 +225,8 @@ public abstract class RecipeDatabase extends RoomDatabase {
                 }
             };
 
+    // Slozeni detalji recepta cuvaju se kao JSON; lokalne kopije razdvajamo po ownerId i id.
+    // syncState i localRevision omogucavaju slanje i potvrdu pojedinacnih lokalnih izmena.
     private static void createRecipesTable(SupportSQLiteDatabase database) {
         database.execSQL(
                 "CREATE TABLE IF NOT EXISTS recipes (" +

@@ -9,13 +9,11 @@ import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.siit.recipeapp.data.repository.ProfileImageRepository;
 
-// S1 Cuva referencu profilne fotografije u Firestore bazi.
+// Cuva referencu profilne fotografije u Firestore bazi.
 public class FirebaseProfileImageRepository implements ProfileImageRepository {
     // Veze
-
     private final FirebaseAuth auth = FirebaseAuth.getInstance();
     private final FirebaseFirestore firestore = FirebaseFirestore.getInstance();
-
 
 
     // ===== Zamena fotografije =====
@@ -24,17 +22,21 @@ public class FirebaseProfileImageRepository implements ProfileImageRepository {
     // Poziva se van UI niti.
     @Override
     public String replaceImageUrl(String ownerId, String imageUrl) throws Exception {
+        // Promena je dozvoljena samo vlasniku verifikovane sesije.
         FirebaseUser user = auth.getCurrentUser();
         if (user == null || !user.isEmailVerified() || !user.getUid().equals(ownerId)) {
             throw new IllegalStateException("A verified Firebase session is required.");
         }
 
+        // Prazan URL oznacava uklanjanje profilne fotografije.
         String url = imageUrl.trim();
         if (!url.isEmpty() && !isValidImageUrl(url)) {
             throw new IllegalArgumentException("Invalid profile image URL.");
         }
 
         DocumentReference reference = firestore.collection("users").document(ownerId);
+        // Tasks.await blokira radnu nit do potvrde transakcije.
+        // Prethodni URL koristimo za ciscenje stare fotografije nakon uspesnog upisa.
         return Tasks.await(firestore.runTransaction(transaction -> {
             String previous = transaction.get(reference).getString("profileImageUrl");
             transaction.update(reference, "profileImageUrl", url);
@@ -47,9 +49,7 @@ public class FirebaseProfileImageRepository implements ProfileImageRepository {
     // Dozvoljavamo samo HTTPS URL-ove
     private boolean isValidImageUrl(String url) {
 
-        if (url.length() > 2048) {
-            return false;
-        }
+        if (url.length() > 2048) return false;
 
         Uri uri = Uri.parse(url);
 

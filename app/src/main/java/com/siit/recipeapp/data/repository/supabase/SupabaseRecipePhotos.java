@@ -12,22 +12,19 @@ import java.net.URL;
 import java.nio.file.Files;
 import java.util.UUID;
 
-// S1 Skladistenje fotografija recepata u Supabase Storage-u.
+// Skladistenje fotografija recepata u Supabase Storage-u.
 public final class SupabaseRecipePhotos {
 
     // Konstante
-
     private static final String BUCKET = "recipe-photos";
     private static final long MAX_BYTES = SupabaseStorage.MAX_BYTES;
 
     // Veze
-
     private final Context context;
     private final SupabaseStorage storage;
 
 
     // Constructor
-
     public SupabaseRecipePhotos(Context context) {
         this.context = context.getApplicationContext();
         storage = new SupabaseStorage(context);
@@ -38,8 +35,10 @@ public final class SupabaseRecipePhotos {
 
     public String upload(Uri source, String ownerId, String recipeId, boolean stepPhoto) throws Exception {
 
+        // Provera konfiguracije i Firebase identiteta pre formiranja putanje.
         SupabaseStorage.checkConfiguration();
         String token = SupabaseStorage.requestToken(ownerId);
+        // Jedinstven naziv sprecuje prepisivanje postojece fotografije.
         String path = photoFolder(ownerId, recipeId, stepPhoto) + UUID.randomUUID();
         return storage.upload(source, BUCKET, path, token);
     }
@@ -58,21 +57,25 @@ public final class SupabaseRecipePhotos {
         if (!isRecipePhoto(source)) {
             throw new IOException("Invalid source recipe photo.");
         }
+        // Dozvoljen je samo poznati format putanje naseg bucket-a.
         String path = source.substring(publicUrl("").length());
         if (!path.matches("[A-Za-z0-9_-]+/[A-Za-z0-9_-]+/(gallery|steps)/"
                 + "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")) {
             throw new IOException("Invalid source recipe photo path.");
         }
 
+        // Kopija se prvo preuzima u privremeni fajl, bez ucitavanja cele slike u memoriju.
         File file = File.createTempFile("recipe-photo-copy-", ".img", context.getCacheDir());
         HttpURLConnection connection = null;
         try {
             connection = (HttpURLConnection) new URL(source).openConnection();
+            // Ne pratimo preusmerenja na drugu adresu.
             connection.setInstanceFollowRedirects(false);
             connection.setConnectTimeout(15_000);
             connection.setReadTimeout(30_000);
             connection.setRequestMethod("GET");
             SupabaseStorage.checkResponse(connection);
+            // Prenos po blokovima uz ogranicenje ukupne velicine.
             try (InputStream input = connection.getInputStream();
                  OutputStream output = Files.newOutputStream(file.toPath())) {
                 byte[] buffer = new byte[8192];
@@ -86,6 +89,7 @@ public final class SupabaseRecipePhotos {
                     output.write(buffer, 0, count);
                 }
             }
+            // Isti upload postupak kreira novu fotografiju u folderu novog vlasnika.
             return upload(Uri.fromFile(file), ownerId, recipeId, stepPhoto);
         } finally {
             if (connection != null) connection.disconnect();
@@ -116,6 +120,7 @@ public final class SupabaseRecipePhotos {
                 || recipeId == null || !recipeId.matches("[A-Za-z0-9_-]+")) {
             throw new IllegalArgumentException("Invalid photo path.");
         }
+        // Galerija recepta i fotografije koraka imaju odvojene foldere.
         return ownerId + "/" + recipeId + "/" + (stepPhoto ? "steps/" : "gallery/");
     }
 
@@ -133,6 +138,7 @@ public final class SupabaseRecipePhotos {
     }
 
     private static String ownedPhotoPath(String url, String ownerId, String recipeId) {
+        // Provera celog prefiksa i UUID naziva pre bilo kakvog brisanja.
         if (url != null) {
             for (boolean stepPhoto : new boolean[]{false, true}) {
                 String folder = photoFolder(ownerId, recipeId, stepPhoto);

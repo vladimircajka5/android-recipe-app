@@ -22,20 +22,18 @@ import java.util.concurrent.Executors;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
-// S1 Ucitava javne profile i objavljene recepte iz Firestore baze.
+// Ucitava javne profile i objavljene recepte iz Firestore baze.
 public class FirebasePublicProfileRepository {
 
     // Svojstva
-
+    // Mapiranje velikog broja recepata izvrsava se redom, van glavne niti.
     private static final Executor READER = Executors.newSingleThreadExecutor();
 
     // Veze
-
     private final FirebaseFirestore firestore = FirebaseFirestore.getInstance();
     private final Executor mainExecutor;
 
     // Constructor
-
     public FirebasePublicProfileRepository(Context context) {
         mainExecutor = ContextCompat.getMainExecutor(context.getApplicationContext());
     }
@@ -44,6 +42,7 @@ public class FirebasePublicProfileRepository {
     // ===== Profil =====
 
     public void findUserId(String usernameKey, Consumer<String> onLoaded, Consumer<Exception> onError) {
+        // Rezervacija korisnickog imena povezuje normalizovan kljuc sa UID-jem.
         firestore.collection("usernames")
                 .document(usernameKey)
                 .get()
@@ -55,7 +54,7 @@ public class FirebasePublicProfileRepository {
                     }
                     onLoaded.accept(id);
                 })
-                .addOnFailureListener(onError::accept);
+                .addOnFailureListener(error -> onError.accept(error));
     }
 
     public void loadProfile(String userId, Consumer<PublicProfile> onLoaded, Consumer<Exception> onError) {
@@ -67,13 +66,18 @@ public class FirebasePublicProfileRepository {
                         onError.accept(new IllegalStateException("Profile not found."));
                         return;
                     }
-                    Location location = new Location(document.getString("country"),
-                            document.getString("region"), document.getString("city"), null, null);
+                    // Javni profil sadrzi samo javne podatke; koordinate se ovde ne ucitavaju.
+                    Location location = new Location(
+                            document.getString("country"),
+                            document.getString("region"),
+                            document.getString("city"),
+                            null,
+                            null);
                     onLoaded.accept(new PublicProfile(document.getId(),
                             document.getString("username"), document.getString("biography"),
                             document.getString("profileImageUrl"), location));
                 })
-                .addOnFailureListener(onError::accept);
+                .addOnFailureListener(error -> onError.accept(error));
     }
 
 
@@ -83,6 +87,7 @@ public class FirebasePublicProfileRepository {
             String authorId,
             BiConsumer<List<Recipe>, Boolean> onLoaded,
             Consumer<Exception> onError) {
+        // Posmatramo samo neobrisane recepte izabranog autora.
         ListenerRegistration listener = firestore.collection("recipes")
                 .whereEqualTo("authorId", authorId)
                 .whereEqualTo("deleted", false)
@@ -93,6 +98,7 @@ public class FirebasePublicProfileRepository {
                         return;
                     }
 
+                    // Neispravan pojedinacni dokument ne treba da prekine citanje ostatka liste.
                     List<Recipe> recipes = new ArrayList<>();
                     for (DocumentSnapshot document : snapshot.getDocuments()) {
                         try {
@@ -107,8 +113,10 @@ public class FirebasePublicProfileRepository {
                     }
                     recipes.sort((first, second) -> second.getCreatedAt().compareTo(first.getCreatedAt()));
                     boolean fromCache = snapshot.getMetadata().isFromCache();
+                    // Rezultat se prosledjuje na glavnu nit radi bezbednog azuriranja LiveData i UI-ja.
                     mainExecutor.execute(() -> onLoaded.accept(recipes, fromCache));
                 });
-        return listener::remove;
+        // Pozivalac uklanja listener kada vise ne posmatra listu.
+        return () -> listener.remove();
     }
 }

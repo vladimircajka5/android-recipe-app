@@ -5,12 +5,12 @@ import com.siit.recipeapp.data.model.account.UserRole;
 
 import java.util.List;
 
-// S1 Definise operacije autentifikacije i upravljanja korisnickim ulogama.
+// Definise operacije autentifikacije i upravljanja korisnickim ulogama.
 public interface AuthRepository {
 
     // ===== Registracija =====
 
-    // Rezultat registracije
+    // Uspesno kreiran nalog i rezultat slanja aktivacionog mejla nisu ista stvar.
     interface RegisterCallback {
         void onSuccess(boolean verificationEmailSent);
         void onError(String message);
@@ -22,7 +22,7 @@ public interface AuthRepository {
 
     // ===== Prijava =====
 
-    // Rezultat operacije bez povratne vrednosti
+    // Poziva se po zavrsetku asinhrone operacije koja nema povratnu vrednost.
     interface OperationCallback {
         void onSuccess();
         void onError(String message);
@@ -51,6 +51,7 @@ public interface AuthRepository {
     // Provera da li postoji prijavljen i verifikovan korisnik
     boolean hasVerifiedSession();
 
+    // ID verifikovanog korisnika ili null ako nema aktivne sesije.
     String getOwnerId();
 
     // ===== Administratorske uloge =====
