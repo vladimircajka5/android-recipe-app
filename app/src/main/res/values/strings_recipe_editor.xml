@@ -1,19 +1,18 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='UTF-8'?>
 <resources>
     <!-- Preparation steps -->
     <string name="recipe_editor_step_position">Step %1$d</string>
     <string name="recipe_editor_step_name">Step Title</string>
     <string name="recipe_editor_step_description">Instructions</string>
     <string name="recipe_editor_step_type">Preparation Type</string>
-    <string name="recipe_editor_step_duration">Duration (minutes)</string>
-    <string name="recipe_editor_step_optional_duration">Duration (optional)</string>
+    <string name="recipe_editor_step_duration">Duration (min) *</string>
+    <string name="recipe_editor_step_optional_duration">Duration (min, optional)</string>
     <string name="recipe_editor_step_photos">Photos</string>
     <string name="recipe_editor_step_add_photos">Add Photos</string>
     <string name="recipe_editor_step_remove_photo">Remove</string>
     <string name="recipe_editor_step_remove">Remove Step</string>
     <string name="recipe_editor_step_move_up">Move Up</string>
     <string name="recipe_editor_step_move_down">Move Down</string>
-
     <!-- Origin and story -->
     <string name="recipe_editor_origin">Recipe Origin (optional)</string>
     <string name="recipe_editor_origin_country">Country</string>
@@ -21,7 +20,6 @@
     <string name="recipe_editor_origin_city">City</string>
     <string name="recipe_editor_invalid_country">Select a valid country.</string>
     <string name="recipe_editor_story">Recipe Story (optional)</string>
-
     <!-- Media -->
     <string name="recipe_media_add">Add Media</string>
     <string name="recipe_media_remove">Remove Selected Media</string>
@@ -37,8 +35,7 @@
     <string name="recipe_media_unavailable">Cannot open video.</string>
     <string name="recipe_media_replace">Replace</string>
     <string name="recipe_media_photo_access_error">Unable to retain access to the selected photo. Please select another photo.</string>
-    <string name="recipe_editor_saving">Saving...</string>
-
+    <string name="recipe_editor_saving">Saving…</string>
     <!-- Recipe management -->
     <string name="recipe_editor_not_implemented">Not implemented yet.</string>
     <string name="recipe_editor_allergens_title">Allergens</string>
@@ -60,11 +57,33 @@
     <string name="recipe_editor_ingredient_quantity">Quantity (optional)</string>
     <string name="recipe_editor_add_ingredient">Add Ingredient</string>
     <string name="recipe_editor_remove_ingredient">Remove Ingredient</string>
-
     <!-- Automatic allergens -->
-    <string name="recipe_editor_allergens_loading">Loading allergens...</string>
+    <string name="recipe_editor_allergens_loading">Loading allergens…</string>
     <string name="recipe_editor_allergens_error">Unable to load allergens. Reopen the editor to try again.</string>
     <string name="recipe_editor_allergens_no_ingredients">No ingredients selected.</string>
     <string name="recipe_editor_allergens_unknown">Some ingredients have unknown allergen information.</string>
     <string name="recipe_editor_allergens_none">No allergens recorded.</string>
+    <!-- Editor sections and actions -->
+    <string name="recipe_editor_create_title">Create Recipe</string>
+    <string name="recipe_editor_change_title">Change Recipe</string>
+    <string name="recipe_editor_create_action">Create</string>
+    <string name="recipe_editor_update_action">Update</string>
+    <string name="recipe_editor_modify_action">Modify</string>
+    <string name="recipe_editor_types">Types</string>
+    <string name="recipe_editor_media_title">Media</string>
+    <string name="recipe_editor_ingredient_position">%1$d.</string>
+    <string name="recipe_editor_servings_short">Servings</string>
+    <string name="recipe_editor_time_short">Prep time (min)</string>
+    <string name="recipe_editor_required_note">* Required fields</string>
+    <string name="recipe_editor_name_required">Recipe Name *</string>
+    <string name="recipe_editor_servings_required">Servings *</string>
+    <string name="recipe_editor_time_required">Prep time (min) *</string>
+    <string name="recipe_editor_dish_type_required">Dish Type *</string>
+    <string name="recipe_editor_meal_type_required">Meal Type *</string>
+    <string name="recipe_editor_diet_type_required">Diet Type *</string>
+    <string name="recipe_editor_steps_required">Preparation Steps *</string>
+    <string name="recipe_editor_ingredient_required">Ingredient *</string>
+    <string name="recipe_editor_unit_condition">Unit is required when a quantity is entered.</string>
+    <string name="recipe_editor_step_type_required">Preparation Type *</string>
+    <string name="recipe_editor_photos_required">Photos * (at least one)</string>
 </resources>

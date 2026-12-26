@@ -1,153 +1,143 @@
-<?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<?xml version='1.0' encoding='UTF-8'?>
+<com.google.android.material.card.MaterialCardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="24dp"
-    android:orientation="vertical">
-
-    <TextView
-        android:id="@+id/tv_recipe_step_position"
-        style="@style/AppSubtitle"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content" />
-
-    <!-- Title -->
-
-    <com.google.android.material.textfield.TextInputLayout
-        style="@style/AppInput"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:hint="@string/recipe_editor_step_name">
-
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/et_recipe_step_title"
-            style="@style/AppEditText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:inputType="textCapSentences" />
-
-    </com.google.android.material.textfield.TextInputLayout>
-
-    <!-- Instructions -->
-
-    <com.google.android.material.textfield.TextInputLayout
-        style="@style/AppInput"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:hint="@string/recipe_editor_step_description">
-
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/et_recipe_step_description"
-            style="@style/AppEditText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:inputType="textMultiLine"
-            android:gravity="top|start"
-            android:minLines="3" />
-
-    </com.google.android.material.textfield.TextInputLayout>
-
-    <!-- Preparation Type -->
-
-    <TextView
-        style="@style/AppText"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:text="@string/recipe_editor_step_type" />
-
-    <Spinner
-        android:id="@+id/sp_recipe_step_type"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:minHeight="48dp" />
-
-    <!-- Duration -->
-
-    <com.google.android.material.textfield.TextInputLayout
-        android:id="@+id/til_recipe_step_duration"
-        style="@style/AppInput"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:hint="@string/recipe_editor_step_duration">
-
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/et_recipe_step_duration"
-            style="@style/AppEditText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:inputType="number" />
-
-    </com.google.android.material.textfield.TextInputLayout>
-
-    <!-- Photos -->
-
-    <TextView
-        style="@style/AppText"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:text="@string/recipe_editor_step_photos" />
-
-    <HorizontalScrollView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:fillViewport="false">
-
-        <LinearLayout
-            android:id="@+id/ll_recipe_step_photos"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal" />
-
-    </HorizontalScrollView>
-
-    <Button
-        android:id="@+id/btn_recipe_step_add_photos"
-        style="@style/SecondaryButton"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/recipe_editor_step_add_photos" />
-
-    <!-- Step Order -->
-
+    android:layout_marginBottom="12dp"
+    app:cardBackgroundColor="@color/app_surface"
+    app:cardCornerRadius="14dp"
+    app:cardElevation="0dp"
+    app:strokeColor="@color/app_outline"
+    app:strokeWidth="1dp">
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:layout_marginTop="12dp">
-
-        <Button
-            android:id="@+id/btn_recipe_step_up"
-            style="@style/SecondaryButton"
-            android:layout_width="0dp"
+        android:orientation="vertical"
+        android:padding="12dp">
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginEnd="4dp"
-            android:text="@string/recipe_editor_step_move_up" />
-
-        <Button
-            android:id="@+id/btn_recipe_step_down"
-            style="@style/SecondaryButton"
-            android:layout_width="0dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+            <TextView
+                android:id="@+id/tv_recipe_step_position"
+                style="@style/AppSubtitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textColor="@color/app_primary"
+                android:textSize="16sp"/>
+            <androidx.appcompat.widget.AppCompatImageButton
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:id="@+id/btn_recipe_step_up"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:padding="12dp"
+                android:scaleType="fitCenter"
+                android:contentDescription="@string/recipe_editor_step_move_up"
+                app:srcCompat="@drawable/ic_detail_chevron"
+                app:tint="@color/app_primary"
+                android:rotation="180"/>
+            <androidx.appcompat.widget.AppCompatImageButton
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:id="@+id/btn_recipe_step_down"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:padding="12dp"
+                android:scaleType="fitCenter"
+                android:contentDescription="@string/recipe_editor_step_move_down"
+                app:srcCompat="@drawable/ic_detail_chevron"
+                app:tint="@color/app_primary"/>
+            <androidx.appcompat.widget.AppCompatImageButton
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:id="@+id/btn_recipe_step_remove"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:padding="12dp"
+                android:scaleType="fitCenter"
+                android:contentDescription="@string/recipe_editor_step_remove"
+                app:srcCompat="@drawable/ic_action_delete"
+                app:tint="?attr/colorError"/>
+        </LinearLayout>
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/AppInput"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginStart="4dp"
-            android:text="@string/recipe_editor_step_move_down" />
-
+            android:layout_marginTop="12dp"
+            android:hint="@string/recipe_editor_step_name">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/et_recipe_step_title"
+                style="@style/AppEditText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textCapSentences"
+                android:minHeight="56dp"/>
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/AppInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:hint="@string/recipe_editor_step_description">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/et_recipe_step_description"
+                style="@style/AppEditText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textMultiLine"
+                android:gravity="top|start"
+                android:minLines="3"/>
+        </com.google.android.material.textfield.TextInputLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginTop="12dp">
+            <TextView
+                style="@style/AppText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/recipe_editor_step_type_required"
+                android:textSize="14sp"/>
+            <Spinner
+                android:id="@+id/sp_recipe_step_type"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:minHeight="56dp"
+                style="@style/AppSpinner"/>
+        </LinearLayout>
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/til_recipe_step_duration"
+            style="@style/AppInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/recipe_editor_step_duration"
+            android:layout_marginTop="12dp">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/et_recipe_step_duration"
+                style="@style/AppEditText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="number"
+                android:minHeight="56dp"/>
+        </com.google.android.material.textfield.TextInputLayout>
+        <TextView
+            style="@style/AppText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/recipe_editor_step_photos"/>
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fillViewport="false"
+            android:layout_marginTop="8dp">
+            <LinearLayout
+                android:id="@+id/ll_recipe_step_photos"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"/>
+        </HorizontalScrollView>
     </LinearLayout>
-
-    <!-- Remove Step -->
-
-    <Button
-        android:id="@+id/btn_recipe_step_remove"
-        style="@style/SecondaryButton"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="@string/recipe_editor_step_remove" />
-
-</LinearLayout>
+</com.google.android.material.card.MaterialCardView>

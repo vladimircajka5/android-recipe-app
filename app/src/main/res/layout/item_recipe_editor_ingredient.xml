@@ -1,50 +1,85 @@
-<?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<?xml version='1.0' encoding='UTF-8'?>
+<com.google.android.material.card.MaterialCardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginTop="12dp"
-    android:orientation="vertical">
-
-    <!-- Ingredient -->
-
-    <Spinner
-        android:id="@+id/sp_recipe_ingredient"
+    android:layout_marginBottom="8dp"
+    app:cardBackgroundColor="@color/app_surface"
+    app:cardCornerRadius="14dp"
+    app:cardElevation="0dp"
+    app:strokeColor="@color/app_outline"
+    app:strokeWidth="1dp">
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:minHeight="48dp" />
-
-    <!-- Quantity -->
-
-    <com.google.android.material.textfield.TextInputLayout
-        style="@style/AppInput"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:hint="@string/recipe_editor_ingredient_quantity">
-
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/et_recipe_ingredient_quantity"
-            style="@style/AppEditText"
+        android:orientation="vertical"
+        android:padding="10dp">
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:inputType="numberDecimal" />
-
-    </com.google.android.material.textfield.TextInputLayout>
-
-    <!-- Measurement Unit -->
-
-    <Spinner
-        android:id="@+id/sp_recipe_ingredient_unit"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:minHeight="48dp" />
-
-    <!-- Remove Ingredient -->
-
-    <Button
-        android:id="@+id/btn_recipe_ingredient_remove"
-        style="@style/SecondaryButton"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/recipe_editor_remove_ingredient" />
-
-</LinearLayout>
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:id="@+id/tv_recipe_ingredient_position"
+                android:textColor="@color/app_primary"
+                android:textSize="16sp"
+                style="@style/AppSubtitle"
+                android:layout_weight="1"/>
+            <androidx.appcompat.widget.AppCompatImageButton
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:id="@+id/btn_recipe_ingredient_remove"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:padding="12dp"
+                android:scaleType="fitCenter"
+                android:contentDescription="@string/recipe_editor_remove_ingredient"
+                app:srcCompat="@drawable/ic_action_delete"
+                app:tint="?attr/colorError"/>
+        </LinearLayout>
+        <TextView
+            style="@style/AppTextSecondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textSize="14sp"
+            android:text="@string/recipe_editor_ingredient_required"/>
+        <Spinner
+            android:id="@+id/sp_recipe_ingredient"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:minHeight="56dp"
+            style="@style/AppSpinner"/>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="bottom"
+            android:layout_marginTop="8dp">
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/AppInput"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:hint="@string/recipe_editor_ingredient_quantity"
+                android:layout_weight="1"
+                android:layout_marginEnd="8dp">
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/et_recipe_ingredient_quantity"
+                    style="@style/AppEditText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="numberDecimal"
+                    android:minHeight="56dp"/>
+            </com.google.android.material.textfield.TextInputLayout>
+            <Spinner
+                android:id="@+id/sp_recipe_ingredient_unit"
+                android:layout_width="0dp"
+                android:layout_height="56dp"
+                android:minHeight="56dp"
+                style="@style/AppSpinner"
+                android:layout_weight="1"/>
+        </LinearLayout>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>
