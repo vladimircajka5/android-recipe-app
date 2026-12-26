@@ -330,7 +330,11 @@
     <string name="shopping_date_label">Planned purchase date and time (optional)</string>
     <string name="shopping_choose_date">Choose date and time</string>
     <string name="shopping_clear_date">Clear planned date</string>
-    <string name="shopping_reminder_notice">Planning only: reminders and notifications will be added later.</string>
+    <string name="shopping_reminder_notice">Set or change the planned time to get a reminder on this phone when notifications are enabled.</string>
+    <string name="shopping_reminder_title">Shopping reminder</string>
+    <string name="shopping_reminder_message">It’s time to shop for %1$s.</string>
+    <string name="shopping_reminder_channel">Shopping reminders</string>
+    <string name="shopping_reminder_channel_description">Alerts for planned shopping trips</string>
     <string name="shopping_item_missing_item">This item or its shopping list is no longer available.</string>
     <string name="shopping_item_edit_title">Edit shopping item</string>
     <string name="shopping_item_quantity_hint">Quantity (required)</string>

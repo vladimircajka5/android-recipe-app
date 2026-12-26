@@ -16,6 +16,7 @@ import com.siit.recipeapp.data.local.RecipeDatabase;
 import com.siit.recipeapp.data.remote.FirestoreSyncManager;
 import com.siit.recipeapp.data.remote.UserDataSession;
 import com.siit.recipeapp.data.remote.ProposalNotificationSync;
+import com.siit.recipeapp.notifications.ShoppingReminders;
 import com.siit.recipeapp.notifications.SystemNotificationHelper;
 
 public final class RecipeApplication extends Application {
@@ -25,6 +26,7 @@ public final class RecipeApplication extends Application {
 
     private FirestoreSyncManager syncManager;
     private ProposalNotificationSync proposalNotificationSync;
+    private ShoppingReminders shoppingReminders;
 
     // Ova polja koristi samo glavna nit
     private boolean syncRunning;
@@ -52,11 +54,17 @@ public final class RecipeApplication extends Application {
         }
 
         if (!FirebaseApp.getApps(this).isEmpty()) {
+            shoppingReminders = new ShoppingReminders(this, RecipeDatabase.getInstance(this));
             FirebaseAuth.getInstance().addAuthStateListener(auth -> {
                 syncSignedInUser();
                 proposalNotificationSync.refreshSession();
+                shoppingReminders.refreshSession();
             });
         }
+    }
+
+    public ShoppingReminders getShoppingReminders() {
+        return shoppingReminders;
     }
 
     public void refreshProposalNotifications() {
