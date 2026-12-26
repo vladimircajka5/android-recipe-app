@@ -7,6 +7,7 @@ import androidx.room.Entity;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+// Predstavlja lokalnu kopiju recepta i podatke potrebne za sinhronizaciju.
 @Entity(
         tableName = "recipes",
         primaryKeys = {"ownerId", "id"}
@@ -33,6 +34,7 @@ public final class RecipeEntity {
 
     // Veze
 
+    // Vlasnik lokalne kopije je deo slozenog primarnog kljuca.
     @NonNull
     public String ownerId;
 
@@ -44,7 +46,7 @@ public final class RecipeEntity {
 
     public String originalRecipeId;
 
-    // Slozeni podaci recepta
+    // Slozeni podaci recepta (sastojci, koraci, mediji i ostali detalji u JSON-u)
 
     @NonNull
     public String detailsJson;
@@ -56,9 +58,11 @@ public final class RecipeEntity {
 
     public long updatedAt;
 
+    // Jedinstvena oznaka verzije lokalne izmene.
     @NonNull
     @ColumnInfo(defaultValue = "''")
     public String localRevision = UUID.randomUUID().toString();
+
 
     // Constructor
 

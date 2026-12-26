@@ -7,7 +7,7 @@ import androidx.room.PrimaryKey;
 
 import java.util.UUID;
 
-// S1 Predstavlja lokalno sacuvan korisnicki profil.
+// Predstavlja lokalno sacuvan korisnicki profil.
 @Entity(tableName = "user_profiles")
 public final class UserProfileEntity {
 
@@ -30,11 +30,14 @@ public final class UserProfileEntity {
     // Putanja slike dostupne na ovom uredjaju
     public String localImageUri;
 
+    // Sinhronizacija
+
     @NonNull
     public String syncState = "SYNCED";
 
     public long updatedAt;
 
+    // Oznaka izmene koja se proverava pri potvrdi sinhronizacije.
     @NonNull
     @ColumnInfo(defaultValue = "''")
     public String localRevision = UUID.randomUUID().toString();

@@ -4,14 +4,19 @@ import androidx.lifecycle.LiveData;
 
 import com.siit.recipeapp.data.model.account.Profile;
 
-// S1 Definise pristup lokalnom korisnickom profilu.
+// Definise pristup lokalnom korisnickom profilu.
 public interface ProfileRepository {
+
+    // ===== Citanje =====
 
     String getOwnerId();
 
     Profile getCurrentProfile();
 
     LiveData<Profile> observeCurrentProfile();
+
+
+    // ===== Cuvanje i sinhronizacija =====
 
     void updateProfile(Profile profile);
 

@@ -8,7 +8,7 @@ import androidx.room.Query;
 
 import com.siit.recipeapp.data.local.entity.UserProfileEntity;
 
-// S1 Definise lokalne upite i operacije sinhronizacije profila.
+// Definise lokalne upite i operacije sinhronizacije profila.
 @Dao
 public interface UserProfileDao {
 
@@ -30,6 +30,7 @@ public interface UserProfileDao {
             "WHERE ownerId = :ownerId AND syncState = 'PENDING' LIMIT 1")
     UserProfileEntity getPending(String ownerId);
 
+    // Ako je profil u medjuvremenu promenjen, nova revizija ostaje PENDING.
     @Query("UPDATE user_profiles SET syncState = 'SYNCED' " +
             "WHERE ownerId = :ownerId AND localRevision = :revision " +
             "AND syncState = 'PENDING'")

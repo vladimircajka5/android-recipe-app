@@ -21,10 +21,12 @@ import com.siit.recipeapp.data.repository.supabase.RecipePhotoCleanup;
 import java.util.ArrayList;
 import java.util.List;
 
+// Cuva recepte u Room bazi i pokrece slanje lokalnih promena na Firestore.
 public final class RoomRecipeRepository implements RecipeRepository {
 
     // Svojstva
 
+    // Repozitorijum je vezan za korisnika koji je bio prijavljen pri kreiranju.
     private final String ownerId;
 
     // Veze
@@ -50,18 +52,15 @@ public final class RoomRecipeRepository implements RecipeRepository {
     @Override
     public Recipe findRecipe(String id) {
 
-        if (!isActiveOwner()) {
-            return null;
-        }
+        if (!isActiveOwner()) return null;
 
         RecipeEntity entity = recipeDao.findRecipe(ownerId, id);
 
-        if (entity == null) {
-            return null;
-        }
+        if (entity == null) return null;
 
         return EntityMapper.recipe(entity);
     }
+
 
     // ===== Posmatranje =====
 
@@ -77,9 +76,8 @@ public final class RoomRecipeRepository implements RecipeRepository {
                 recipeDao.observeOwnRecipes(ownerId),
                 entities -> {
 
-                    if (!isActiveOwner()) {
-                        return new ArrayList<>();
-                    }
+                    // LiveData moze emitovati podatke i posle promene naloga.
+                    if (!isActiveOwner()) return new ArrayList<>();
 
                     return mapRecipes(entities);
                 }
@@ -93,37 +91,35 @@ public final class RoomRecipeRepository implements RecipeRepository {
     @Override
     public void saveRecipe(Recipe recipe) {
 
+        // Sve lokalne promene moraju uspeti zajedno ili se sve ponistavaju.
         database.runInTransaction(() -> {
 
             requireActiveOwner();
 
+            // Provera autora, postojece lokalne kopije i evidentiranog brisanja
             if (!ownerId.equals(recipe.getAuthorId())) {
-                throw new IllegalStateException(
-                        "Cannot save another user's recipe.");
+                throw new IllegalStateException("Cannot save another user's recipe.");
             }
 
-            RecipeEntity existing = recipeDao.findRecipe(
-                    ownerId, recipe.getId());
+            RecipeEntity existing = recipeDao.findRecipe(ownerId, recipe.getId());
 
-            if (existing != null
-                    && !ownerId.equals(existing.authorId)) {
-                throw new IllegalStateException(
-                        "Cannot replace another user's recipe.");
+            if (existing != null && !ownerId.equals(existing.authorId)) {
+                throw new IllegalStateException("Cannot replace another user's recipe.");
             }
 
-            if (database.syncDao().findTombstone(
-                    "recipes/" + recipe.getId(), ownerId) != null) {
-                throw new IllegalStateException(
-                        "Cannot save a deleted recipe.");
+            if (database.syncDao().findTombstone("recipes/" + recipe.getId(), ownerId) != null) {
+                throw new IllegalStateException("Cannot save a deleted recipe.");
             }
 
-            RecipeEntity entity = EntityMapper.recipe(
-                    recipe, ownerId, SyncState.PENDING);
+            // Nova lokalna verzija ceka slanje na server.
+            RecipeEntity entity = EntityMapper.recipe(recipe, ownerId, SyncState.PENDING);
 
+            // Evidentiranje starih fotografija i cuvanje nove verzije recepta
             RecipePhotoCleanup.enqueueRemoved(database, existing, entity);
             recipeDao.upsertRecipe(entity);
         });
 
+        // Tek nakon uspesnog lokalnog upisa pokrecemo sinhronizaciju.
         requestSync();
     }
 
@@ -138,28 +134,21 @@ public final class RoomRecipeRepository implements RecipeRepository {
 
             requireActiveOwner();
 
-            RecipeEntity entity = recipeDao.findRecipe(
-                    ownerId, id);
+            RecipeEntity entity = recipeDao.findRecipe(ownerId, id);
 
-            if (entity == null) {
-                return;
-            }
+            if (entity == null) return;
 
             if (!ownerId.equals(entity.authorId)) {
-                throw new IllegalStateException(
-                        "Cannot delete another user's recipe.");
+                throw new IllegalStateException("Cannot delete another user's recipe.");
             }
 
-            SyncTombstoneEntity tombstone =
-                    new SyncTombstoneEntity(
-                            ownerId,
-                            "recipes",
-                            id,
-                            System.currentTimeMillis()
-                    );
+            // Tombstone cuva podatak o brisanju dok server ne potvrdi promenu.
+            SyncTombstoneEntity tombstone = new SyncTombstoneEntity(
+                    ownerId, "recipes", id, System.currentTimeMillis());
 
             database.syncDao().upsertTombstone(tombstone);
 
+            // Evidentiranje fotografija za kasnije ciscenje i brisanje lokalne kopije
             RecipePhotoCleanup.enqueueRemoved(database, entity, null);
             recipeDao.deleteLocalRecipe(ownerId, id);
         });
@@ -173,16 +162,14 @@ public final class RoomRecipeRepository implements RecipeRepository {
     // Provera da li je korisnik i dalje prijavljen
     private boolean isActiveOwner() {
 
-        return ownerId != null
-                && ownerId.equals(UserDataSession.currentOwnerId(context));
+        return ownerId != null && ownerId.equals(UserDataSession.currentOwnerId(context));
     }
 
     // Zahtevanje aktivne korisnicke sesije
     private void requireActiveOwner() {
 
         if (!isActiveOwner()) {
-            throw new IllegalStateException(
-                    "Sign in again before changing recipes.");
+            throw new IllegalStateException("Sign in again before changing recipes.");
         }
     }
 
@@ -201,8 +188,7 @@ public final class RoomRecipeRepository implements RecipeRepository {
     // Pokretanje sinhronizacije korisnickih podataka
     private void requestSync() {
 
-        RecipeApplication application =
-                (RecipeApplication) context.getApplicationContext();
+        RecipeApplication application = (RecipeApplication) context.getApplicationContext();
 
         application.syncSignedInUser();
     }

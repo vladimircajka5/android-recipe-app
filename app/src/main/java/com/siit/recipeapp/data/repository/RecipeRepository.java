@@ -6,6 +6,7 @@ import com.siit.recipeapp.data.model.recipe.Recipe;
 
 import java.util.List;
 
+// Definise pristup lokalno sacuvanim receptima.
 public interface RecipeRepository {
 
     // ===== Citanje =====

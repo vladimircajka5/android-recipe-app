@@ -17,11 +17,12 @@ import com.siit.recipeapp.data.repository.ProfileRepository;
 
 import java.util.UUID;
 
-// S1 Ucitava i cuva profil prijavljenog korisnika u lokalnoj bazi.
+// Ucitava i cuva profil prijavljenog korisnika u lokalnoj bazi.
 public final class RoomProfileRepository implements ProfileRepository {
 
     // Svojstva
 
+    // Identitet korisnika za koji je ovaj repozitorijum kreiran.
     private final String ownerId;
 
     // Veze
@@ -37,6 +38,7 @@ public final class RoomProfileRepository implements ProfileRepository {
         this.context = context.getApplicationContext();
         this.ownerId = UserDataSession.currentOwnerId(this.context);
     }
+
 
     // ===== Ucitavanje profila =====
 
@@ -58,11 +60,12 @@ public final class RoomProfileRepository implements ProfileRepository {
 
         if (!isActiveOwner()) return new MutableLiveData<>(null);
 
-        return Transformations.map(database.userProfileDao().observeProfile(ownerId), this::toProfile);
+        return Transformations.map(database.userProfileDao().observeProfile(ownerId), entity -> toProfile(entity));
     }
 
     private Profile toProfile(UserProfileEntity entity) {
 
+        // Provera sesije je potrebna i kada LiveData naknadno emituje rezultat.
         if (!isActiveOwner() || entity == null) return null;
 
         if (entity.username == null || entity.username.trim().isEmpty()) return null;
@@ -77,17 +80,18 @@ public final class RoomProfileRepository implements ProfileRepository {
     @Override
     public void updateProfile(Profile profile) {
 
+        // Citamo i menjamo profil unutar iste Room transakcije.
         database.runInTransaction(() -> {
+
+            // Provera sesije i identiteta profila
             if (!isActiveOwner() || !ownerId.equals(profile.getUserId())) {
-                throw new IllegalStateException(
-                        "Sign in again before changing profile data.");
+                throw new IllegalStateException("Sign in again before changing profile data.");
             }
 
             UserProfileEntity entity = database.userProfileDao().getProfile(ownerId);
 
             if (entity == null || !entity.username.equals(profile.getUsername())) {
-                throw new IllegalStateException(
-                        "Own profile must be downloaded before editing.");
+                throw new IllegalStateException("Own profile must be downloaded before editing.");
             }
 
             // Menjamo samo podatke profila, ostala lokalna polja ostaju nepromenjena.
@@ -100,7 +104,7 @@ public final class RoomProfileRepository implements ProfileRepository {
             entity.latitude = location.getLatitude();
             entity.longitude = location.getLongitude();
 
-            // Evidentiranje lokalne izmene za sinhronizaciju
+            // PENDING oznacava da izmena jos nije poslata, a revizija razlikuje uzastopne izmene.
             entity.syncState = SyncState.PENDING.name();
             entity.updatedAt = System.currentTimeMillis();
             entity.localRevision = UUID.randomUUID().toString();
@@ -108,6 +112,7 @@ public final class RoomProfileRepository implements ProfileRepository {
             database.userProfileDao().upsert(entity);
         });
 
+        // Sinhronizacija pocinje tek nakon uspesne transakcije.
         refreshProfile();
     }
 
