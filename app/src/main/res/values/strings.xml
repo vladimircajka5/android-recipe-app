@@ -12,7 +12,8 @@
     <string name="login_guest">Continue as Guest</string>
     <string name="login_invalid_data">Enter your email or username and password.</string>
     <string name="login_failed">Invalid email or password, or login failed.</string>
-    <string name="login_email_not_verified">Please verify your email before logging in.</string>
+    <string name="login_verification_resent">Please verify your email. A new verification email has been sent.</string>
+    <string name="login_verification_send_failed">Please verify your email. Unable to resend the verification email. Try again later.</string>
     <string name="login_success">Successfully logged in!</string>
 
     <!-- Register Fragment -->
