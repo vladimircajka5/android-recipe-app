@@ -4,20 +4,24 @@ import com.siit.recipeapp.data.model.media.MediaAsset;
 
 import java.time.LocalDateTime;
 
+// S1 Predstavlja korisnicki nalog sa ulogom i profilom.
 public class User {
+
+    // Svojstva
 
     private String username;
     private String email;
-    // private String passwordHash;
     private UserRole role;
     private boolean emailVerified;
     private LocalDateTime createdAt;
     private MediaAsset profileImage;
     private Profile profile;
 
+
     // Constructor
 
-    public User(String username, String email, UserRole role, boolean emailVerified, LocalDateTime createdAt, MediaAsset profileImage, Profile profile) {
+    public User(String username, String email, UserRole role, boolean emailVerified,
+                LocalDateTime createdAt, MediaAsset profileImage, Profile profile) {
         this.username = username;
         this.email = email;
         this.role = role;
@@ -27,7 +31,9 @@ public class User {
         this.profile = profile;
     }
 
-    // Getters
+
+    // ===== Getters =====
+
     public String getUsername() {
         return username;
     }
@@ -56,7 +62,9 @@ public class User {
         return profile;
     }
 
-    // Setters
+
+    // ===== Setters =====
+
     public void setUsername(String username) {
         this.username = username;
     }

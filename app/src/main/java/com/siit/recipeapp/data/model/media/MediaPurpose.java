@@ -1,5 +1,6 @@
 package com.siit.recipeapp.data.model.media;
 
+// S1 Definise namenu medijskog sadrzaja.
 public enum MediaPurpose {
     PROFILE_IMAGE,
     RECIPE_MAIN_PHOTO,

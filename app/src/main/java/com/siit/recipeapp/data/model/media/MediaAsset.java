@@ -2,14 +2,20 @@ package com.siit.recipeapp.data.model.media;
 
 import java.time.LocalDateTime;
 
+// S1 Predstavlja medijski sadrzaj sa podacima o vrsti i nameni.
 public class MediaAsset {
+
+    // Svojstva
+
     private String uri;
     private String caption;
     private LocalDateTime uploadedAt;
     private MediaType mediaType;
     private MediaPurpose purpose;
 
+
     // Constructor
+
     public MediaAsset(String uri, String caption, LocalDateTime uploadedAt, MediaType mediaType, MediaPurpose purpose) {
         this.uri = uri;
         this.caption = caption;
@@ -18,7 +24,9 @@ public class MediaAsset {
         this.purpose = purpose;
     }
 
-    // Getters
+
+    // ===== Getters =====
+
     public String getUri() {
         return uri;
     }
@@ -39,7 +47,9 @@ public class MediaAsset {
         return purpose;
     }
 
-    // Setters
+
+    // ===== Setters =====
+
     public void setUri(String uri) {
         this.uri = uri;
     }
