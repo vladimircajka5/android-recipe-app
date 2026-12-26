@@ -96,6 +96,14 @@ public final class RecipeDetailViewModel extends AndroidViewModel {
         }
     }
 
+    // Osvezavanje lokalnog recepta nakon povratka iz editora.
+    public void refreshSaved(String recipeId) {
+        String owner = UserDataSession.currentOwnerId(getApplication());
+        started = true;
+        savedOwner = owner;
+        loadSavedRecipe(recipeId, owner);
+    }
+
     private void loadSavedRecipe(String recipeId, @Nullable String owner) {
         Object request = new Object();
         savedLoad = request;

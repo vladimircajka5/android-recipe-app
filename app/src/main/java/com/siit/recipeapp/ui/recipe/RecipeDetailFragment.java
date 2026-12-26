@@ -1,14 +1,12 @@
 package com.siit.recipeapp.ui.recipe;
 
-import android.content.ActivityNotFoundException;
-import android.content.Intent;
 import android.graphics.Paint;
-import android.net.Uri;
 import android.os.Bundle;
-import android.text.SpannableStringBuilder;
-import android.text.Spanned;
-import android.text.style.ForegroundColorSpan;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -24,7 +22,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
-import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.siit.recipeapp.MainActivity;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.catalog.Allergen;
@@ -46,6 +44,7 @@ import com.siit.recipeapp.ui.report.ReportFormFragment;
 import com.siit.recipeapp.domain.service.RecipeService;
 import com.siit.recipeapp.domain.service.ReportService;
 import com.siit.recipeapp.ui.report.ReportUi;
+import com.siit.recipeapp.ui.search.RecipeSearchAdapter;
 import com.siit.recipeapp.ui.shopping.RecipeIngredientsToListFragment;
 
 import java.text.NumberFormat;
@@ -80,7 +79,7 @@ public class RecipeDetailFragment extends Fragment {
     private boolean originalLoaded;
     private boolean modificationsFailed;
     private boolean moderationFailed;
-    private RecipeCardAdapter modificationsAdapter;
+    private RecipeSearchAdapter modificationsAdapter;
     private Runnable stopOriginal;
     private Runnable stopModifications;
     private Runnable stopModificationModeration;
@@ -121,9 +120,13 @@ public class RecipeDetailFragment extends Fragment {
         root.findViewById(R.id.recipe_rating_stars).setEnabled(false);
         root.findViewById(R.id.recipe_add_comment).setEnabled(false);
 
-        MaterialToolbar toolbar = root.findViewById(R.id.recipe_detail_preview_toolbar);
-        toolbar.setVisibility(View.VISIBLE);
-        toolbar.setNavigationOnClickListener(view -> getParentFragmentManager().popBackStack());
+        bindSection(root, R.id.header_ingredients, R.id.content_ingredients, R.id.arrow_ingredients, state);
+        bindSection(root, R.id.header_allergens, R.id.content_allergens, R.id.arrow_allergens, state);
+        bindSection(root, R.id.header_info, R.id.content_info, R.id.arrow_info, state);
+        bindSection(root, R.id.header_steps, R.id.content_steps, R.id.arrow_steps, state);
+        bindSection(root, R.id.header_manage, R.id.content_manage, R.id.arrow_manage, state);
+        bindSection(root, R.id.header_modifications, R.id.content_modifications, R.id.arrow_modifications, state);
+        bindSection(root, R.id.header_discussion, R.id.content_discussion, R.id.arrow_discussion, state);
         hidePlaceholderControls(root);
 
         root.findViewById(R.id.recipe_detail_scroll).setVisibility(View.GONE);
@@ -132,22 +135,25 @@ public class RecipeDetailFragment extends Fragment {
         if (arguments == null) {
             arguments = Bundle.EMPTY;
         }
-        viewModel.load(arguments.getString(ARG_SAVED_ID), arguments.getString(ARG_PUBLIC_ID),
-                arguments.getString(ARG_PREVIEW_ID));
+        if (arguments.getString(ARG_SAVED_ID) != null) {
+            viewModel.refreshSaved(arguments.getString(ARG_SAVED_ID));
+        } else {
+            viewModel.load(null, arguments.getString(ARG_PUBLIC_ID), arguments.getString(ARG_PREVIEW_ID));
+        }
 
         viewModel.state().observe(
                 getViewLifecycleOwner(),
                 detail -> {
-                    renderDetail(root, toolbar, detail);
+                    renderDetail(root, detail);
 
                     if (detail.recipe != null && detail.notice == 0) {
                         viewModel.recordView(detail.recipe);
                     }
                 }
-        );    }
+        );
+    }
 
     private void hidePlaceholderControls(View root) {
-        root.findViewById(R.id.tv_recipe_detail_title).setVisibility(View.GONE);
         root.findViewById(R.id.tv_recipe_detail_region).setVisibility(View.GONE);
         root.findViewById(R.id.recipe_detail_actions).setVisibility(View.GONE);
         root.findViewById(R.id.btn_recipe_detail_decrease).setVisibility(View.GONE);
@@ -156,20 +162,30 @@ public class RecipeDetailFragment extends Fragment {
     }
 
     private void showPreviewRecipe(
-            View root, MaterialToolbar toolbar, RecipeSearchPreviewData.Recipe recipe) {
-        setupRecipeMenu(toolbar, recipe.id);
+            View root, RecipeSearchPreviewData.Recipe recipe) {
+        setupRecipeMenu(root, recipe.id);
         setupFeedback(root, recipe.id);
         photoGallery.showPreview(recipe.photo);
         text(root, R.id.tv_recipe_detail_name).setText(recipe.title);
-        text(root, R.id.tv_recipe_detail_author).setText(R.string.search_sample_author);
+        text(root, R.id.tv_recipe_detail_author).setText(getString(R.string.search_sample_author).replaceFirst("^By\\s+", ""));
         text(root, R.id.tv_recipe_detail_duration).setText(getString(
-                R.string.search_detail_duration, recipe.minutes));
+                R.string.detail_minutes, recipe.minutes));
         text(root, R.id.tv_recipe_detail_description).setVisibility(View.VISIBLE);
         text(root, R.id.tv_recipe_detail_description).setText(recipe.description);
-        text(root, R.id.tv_recipe_detail_servings).setText(getResources().getQuantityString(
-                R.plurals.search_detail_servings, recipe.servings, recipe.servings));
+        text(root, R.id.tv_recipe_detail_servings).setText(String.valueOf(recipe.servings));
         ArrayList<String> ingredientRows = formatIngredientRows(recipe);
-        text(root, R.id.tv_recipe_detail_ingredients_preview).setText(String.join("\n", ingredientRows));
+        LinearLayout rows = root.findViewById(R.id.ll_recipe_detail_ingredients);
+        rows.removeAllViews();
+        for (Amount amount : recipe.ingredients) {
+            addIngredientRow(rows, RecipeSearchPreviewData.ingredientName(amount.ingredientId), amount.quantity, false);
+        }
+        setOptionalText(root, R.id.tv_recipe_detail_meal_type,
+                getString(recipe.meal));
+        setOptionalText(root, R.id.tv_recipe_detail_dish_type,
+                getString(recipe.dish));
+        setOptionalText(root, R.id.tv_recipe_detail_diet_type,
+                getString(recipe.diet));
+        stripeInfoRows(root);
         setupAddToShoppingList(root, recipe, ingredientRows);
         text(root, R.id.tv_recipe_detail_allergens).setText(formatAllergens(recipe));
         clearPreparationSteps(root);
@@ -177,12 +193,12 @@ public class RecipeDetailFragment extends Fragment {
         text(root, R.id.tv_recipe_detail_steps_preview).setText(recipe.directions);
     }
 
-    private void renderDetail(View root, MaterialToolbar toolbar, RecipeDetailViewModel.State detail) {
+    private void renderDetail(View root, RecipeDetailViewModel.State detail) {
         if (detail.preview != null) {
             if (discussion == null) {
-                showPreviewRecipe(root, toolbar, detail.preview);
+                showPreviewRecipe(root, detail.preview);
             }
-            toolbar.getMenu().findItem(R.id.recipe_detail_report).setVisible(detail.notice == 0);
+            root.findViewById(R.id.btn_recipe_detail_report).setVisibility(detail.notice == 0 ? View.VISIBLE : View.GONE);
         } else if (detail.recipe != null) {
             bindRecipe(root, detail.recipe);
             if (discussion == null) {
@@ -198,6 +214,7 @@ public class RecipeDetailFragment extends Fragment {
         bindFavorite(root, showContent && detail.recipe != null ? detail.recipe.getId() : null);
         bindCooking(root, showContent ? detail.recipe : null);
         bindModify(root, showContent ? detail.recipe : null);
+        bindManagement(root, showContent ? detail.recipe : null);
         bindModifications(root, showContent ? detail.recipe : null);
         TextView notice = text(root, R.id.recipe_removed_notice);
         if (detail.notice == 0) {
@@ -221,7 +238,7 @@ public class RecipeDetailFragment extends Fragment {
         text(root, R.id.tv_recipe_detail_name).setText(recipe.getTitle());
         bindAuthor(root, recipe);
         text(root, R.id.tv_recipe_detail_duration).setText(
-                getString(R.string.search_detail_duration, recipe.getPreparationMinutes()));
+                getString(R.string.detail_minutes, recipe.getPreparationMinutes()));
         TextView description = text(root, R.id.tv_recipe_detail_description);
         String recipeDescription = recipe.getDescription();
         description.setText(recipeDescription);
@@ -236,15 +253,18 @@ public class RecipeDetailFragment extends Fragment {
         if (recipeId == null || recipeId.isBlank()
                 || UserDataSession.currentOwnerId(requireContext()) == null) {
             stopObservingFavorites();
-            button.setVisibility(View.GONE);
-            button.setOnClickListener(null);
+            button.setVisibility(recipeId == null ? View.GONE : View.VISIBLE);
+            button.setImageResource(R.drawable.ic_recipe_favorite_outline);
+            button.setEnabled(true);
+            button.setOnClickListener(recipeId == null ? null : v -> ((MainActivity) requireActivity()).requireVerifiedSession());
             return;
         }
         if (recipeId.equals(favoriteRecipeId)) return;
 
         stopObservingFavorites();
         favoriteRecipeId = recipeId;
-        button.setVisibility(View.GONE);
+        button.setVisibility(View.VISIBLE);
+        button.setEnabled(false);
 
         RecipeService service = AppRepositories.createRecipeService(requireContext());
         Object binding = new Object();
@@ -279,7 +299,7 @@ public class RecipeDetailFragment extends Fragment {
             if (favoriteBinding != binding) return;
 
             favoriteReady = false;
-            button.setVisibility(View.GONE);
+            button.setEnabled(false);
             Toast.makeText(requireContext(), R.string.recipe_favorites_load_failed,
                     Toast.LENGTH_SHORT).show();
         });
@@ -301,11 +321,13 @@ public class RecipeDetailFragment extends Fragment {
 
     private void bindAuthor(View root, Recipe recipe) {
         TextView author = text(root, R.id.tv_recipe_detail_author);
-        author.setText(getString(R.string.recipe_detail_author, recipe.getAuthorUsername()));
+        author.setText(recipe.getAuthorUsername());
         String authorId = recipe.getAuthorId();
         if (authorId == null || authorId.isBlank()) {
             author.setOnClickListener(null);
             author.setClickable(false);
+            author.setPaintFlags(author.getPaintFlags() & ~Paint.UNDERLINE_TEXT_FLAG);
+            author.setTextColor(requireContext().getColor(R.color.app_text));
             return;
         }
         author.setTextColor(ContextCompat.getColor(requireContext(), R.color.app_primary));
@@ -319,30 +341,26 @@ public class RecipeDetailFragment extends Fragment {
 
     private void bindRecipeInformation(View root, Recipe recipe) {
         setOptionalText(root, R.id.tv_recipe_detail_meal_type,
-                recipe.getMealType() == null ? null : getString(
-                        R.string.recipe_detail_meal_type_value, recipe.getMealType().getName()));
+                recipe.getMealType() == null ? null : recipe.getMealType().getName());
         setOptionalText(root, R.id.tv_recipe_detail_dish_type,
-                recipe.getDishType() == null ? null : getString(
-                        R.string.recipe_detail_dish_type_value, recipe.getDishType().getName()));
+                recipe.getDishType() == null ? null : recipe.getDishType().getName());
         setOptionalText(root, R.id.tv_recipe_detail_diet_type,
-                recipe.getDietType() == null ? null : getString(
-                        R.string.recipe_detail_diet_type_value, recipe.getDietType().getName()));
+                recipe.getDietType() == null ? null : recipe.getDietType().getName());
 
         String origin = formatLocation(recipe.getOrigin());
         setOptionalText(root, R.id.tv_recipe_detail_origin,
-                origin.isEmpty() ? null : getString(R.string.recipe_detail_origin_value, origin));
+                origin.isEmpty() ? null : origin);
 
         String authorLocation = formatLocation(recipe.getAuthorLocation());
         setOptionalText(root, R.id.tv_recipe_detail_region,
-                authorLocation.isEmpty() ? null : getString(
-                        R.string.recipe_detail_author_location_value, authorLocation));
+                authorLocation.isEmpty() ? null : authorLocation);
 
         String story = recipe.getStory();
         setOptionalText(root, R.id.tv_recipe_detail_story, story);
         root.findViewById(R.id.tv_recipe_detail_story_title).setVisibility(
                 story == null || story.isBlank() ? View.GONE : View.VISIBLE);
 
-        bindVideo(root, recipe.getVideo());
+        stripeInfoRows(root);
     }
 
     private String formatLocation(Location location) {
@@ -361,34 +379,14 @@ public class RecipeDetailFragment extends Fragment {
         view.setVisibility(value == null || value.isBlank() ? View.GONE : View.VISIBLE);
     }
 
-    private void bindVideo(View root, MediaAsset video) {
-        View button = root.findViewById(R.id.btn_recipe_detail_video);
-        button.setVisibility(View.GONE);
-        button.setOnClickListener(null);
-        if (video == null || video.getUri() == null) return;
-
-        Uri uri = Uri.parse(video.getUri());
-        if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null
-                || uri.getHost().isBlank()) return;
-
-        button.setVisibility(View.VISIBLE);
-        button.setOnClickListener(v -> {
-            try {
-                startActivity(new Intent(Intent.ACTION_VIEW, uri));
-            } catch (ActivityNotFoundException error) {
-                Toast.makeText(requireContext(), R.string.recipe_detail_video_unavailable,
-                        Toast.LENGTH_SHORT).show();
-            }
-        });
-    }
-
     // ===== Modifikacije =====
 
     private void bindModify(View root, Recipe recipe) {
+        View row = root.findViewById(R.id.recipe_detail_modification_row);
         View button = root.findViewById(R.id.btn_recipe_detail_modify);
         boolean available = recipe != null
                 && UserDataSession.currentOwnerId(requireContext()) != null;
-        button.setVisibility(available ? View.VISIBLE : View.GONE);
+        row.setVisibility(available ? View.VISIBLE : View.GONE);
         button.setOnClickListener(null);
         if (!available) return;
 
@@ -433,9 +431,8 @@ public class RecipeDetailFragment extends Fragment {
 
         RecipeService service = AppRepositories.createRecipeService(requireContext());
         ReportService reports = ReportUi.serviceIfConfigured(requireContext());
-        int cardWidth = Math.round(176 * getResources().getDisplayMetrics().density);
-        modificationsAdapter = new RecipeCardAdapter(modification -> openRelatedRecipe(modification.getId()),
-                reports, service, cardWidth);
+        modificationsAdapter = new RecipeSearchAdapter(modification -> openRelatedRecipe(modification.getId()),
+                Glide.with(this), reports, UserDataSession.currentOwnerId(requireContext()), false, service);
         list.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
         list.setAdapter(modificationsAdapter);
         list.setNestedScrollingEnabled(false);
@@ -489,16 +486,17 @@ public class RecipeDetailFragment extends Fragment {
         View section = root.findViewById(R.id.ll_recipe_detail_modifications);
         RecyclerView list = root.findViewById(R.id.rv_recipe_detail_modifications);
         TextView notice = text(root, R.id.tv_recipe_detail_modifications_notice);
+        section.setVisibility(View.VISIBLE);
         if (modificationsFailed || moderationFailed) {
-            modificationsAdapter.setRecipes(new ArrayList<>());
-            section.setVisibility(View.VISIBLE);
+            modificationsAdapter.submitRecipes(new ArrayList<>());
             list.setVisibility(View.GONE);
             notice.setText(R.string.recipe_modifications_load_failed);
             notice.setVisibility(View.VISIBLE);
             return;
         }
         if (modifications == null || removedRecipeIds == null) {
-            section.setVisibility(View.GONE);
+            list.setVisibility(View.GONE);
+            notice.setVisibility(View.GONE);
             return;
         }
 
@@ -506,8 +504,7 @@ public class RecipeDetailFragment extends Fragment {
         for (Recipe modification : modifications) {
             if (!removedRecipeIds.contains(modification.getId())) visible.add(modification);
         }
-        modificationsAdapter.setRecipes(visible);
-        section.setVisibility(visible.isEmpty() ? View.GONE : View.VISIBLE);
+        modificationsAdapter.submitRecipes(visible);
         list.setVisibility(visible.isEmpty() ? View.GONE : View.VISIBLE);
         notice.setVisibility(View.GONE);
     }
@@ -564,38 +561,24 @@ public class RecipeDetailFragment extends Fragment {
     // ===== Rezim kuvanja =====
 
     private void bindCooking(View root, Recipe recipe) {
-
-        TextView button = root.findViewById(R.id.btn_recipe_detail_cook);
-
+        View row = root.findViewById(R.id.recipe_detail_cooking_row_steps);
+        View button = root.findViewById(R.id.btn_recipe_detail_cook_steps);
         boolean available = recipe != null && recipe.getSteps() != null
                 && !recipe.getSteps().isEmpty();
-
-        button.setVisibility(available ? View.VISIBLE : View.GONE);
+        row.setVisibility(available ? View.VISIBLE : View.GONE);
         button.setOnClickListener(null);
-
         if (!available) return;
 
-        CookingSessionStore session =
-                new CookingSessionStore(requireContext(), recipe.getId());
-
-        button.setText(session.exists()
-                ? R.string.recipe_detail_continue_cooking
-                : R.string.recipe_detail_cook);
-
+        CookingSessionStore session = new CookingSessionStore(requireContext(), recipe.getId());
+        int description = session.exists() ? R.string.recipe_detail_continue_cooking : R.string.recipe_detail_cook;
+        text(root, R.id.tv_recipe_detail_cook_label_steps).setText(description);
+        button.setContentDescription(getString(description));
+        button.setTooltipText(getString(description));
         button.setOnClickListener(v -> {
-
-            boolean saved = getArguments() != null
-                    && getArguments().containsKey(ARG_SAVED_ID);
-
-            Fragment fragment;
-
-            if (session.exists()) {
-                fragment = CookingFragment.newInstance(recipe.getId(), saved);
-            } else {
-                fragment = CookingIntroFragment.newInstance(
-                        recipe.getId(), saved, displayedServings(recipe));
-            }
-
+            boolean saved = getArguments() != null && getArguments().containsKey(ARG_SAVED_ID);
+            Fragment fragment = session.exists()
+                    ? CookingFragment.newInstance(recipe.getId(), saved)
+                    : CookingIntroFragment.newInstance(recipe.getId(), saved, displayedServings(recipe));
             getParentFragmentManager().beginTransaction()
                     .setReorderingAllowed(true)
                     .replace(R.id.fragment_container, fragment)
@@ -650,8 +633,7 @@ public class RecipeDetailFragment extends Fragment {
         int servings = displayedServings(recipe);
         if (servings == originalServings) selectedServings = 0;
 
-        text(root, R.id.tv_recipe_detail_servings).setText(getResources().getQuantityString(
-                R.plurals.search_detail_servings, servings, servings));
+        text(root, R.id.tv_recipe_detail_servings).setText(String.valueOf(servings));
         root.findViewById(R.id.btn_recipe_detail_decrease).setEnabled(servings > 1);
         root.findViewById(R.id.btn_recipe_detail_increase).setEnabled(
                 servings > 0 && servings < Integer.MAX_VALUE);
@@ -663,29 +645,63 @@ public class RecipeDetailFragment extends Fragment {
     }
 
     private void bindIngredients(View root, Recipe recipe, double factor) {
-        SpannableStringBuilder ingredients = new SpannableStringBuilder();
+        LinearLayout rows = root.findViewById(R.id.ll_recipe_detail_ingredients);
+        rows.removeAllViews();
+        text(root, R.id.tv_recipe_detail_ingredients_preview).setVisibility(View.GONE);
         NumberFormat quantityFormat = NumberFormat.getNumberInstance();
         quantityFormat.setMaximumFractionDigits(6);
         for (RecipeIngredient ingredient : recipe.getIngredients()) {
-            if (ingredients.length() > 0) {
-                ingredients.append('\n');
+            String amount = "";
+            if (ingredient.getQuantity() != null) {
+                amount = quantityFormat.format(ingredient.getQuantity() * factor);
+                if (ingredient.getUnit() != null) amount += " " + ingredient.getUnit().getAbbreviation();
             }
-            int start = ingredients.length();
-            if (ingredient.getQuantity() == null) {
-                ingredients.append(ingredient.getIngredient().getName());
-            } else {
-                ingredients.append(getString(R.string.recipe_detail_saved_ingredient,
-                        ingredient.getIngredient().getName(),
-                        quantityFormat.format(ingredient.getQuantity() * factor),
-                        ingredient.getUnit().getAbbreviation()));
-            }
-            if (ingredient.getIngredient().getKind() == IngredientKind.BRANDED
-                    && ingredients.length() > start) {
-                ingredients.setSpan(new ForegroundColorSpan(requireContext().getColor(R.color.app_primary)),
-                        start, ingredients.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            }
+            addIngredientRow(rows, ingredient.getIngredient().getName(), amount,
+                    ingredient.getIngredient().getKind() == IngredientKind.BRANDED);
         }
-        text(root, R.id.tv_recipe_detail_ingredients_preview).setText(ingredients);
+    }
+
+    private void addIngredientRow(LinearLayout rows, String name, String quantity, boolean branded) {
+        LinearLayout row = new LinearLayout(requireContext());
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(8), dp(8), dp(8), dp(8));
+        if (rows.getChildCount() % 2 == 0) {
+            row.setBackgroundColor(requireContext().getColor(R.color.app_surface));
+        }
+        TextView nameView = new TextView(requireContext());
+        nameView.setText(name);
+        nameView.setTextSize(14);
+        nameView.setTextColor(requireContext().getColor(branded ? R.color.app_primary : R.color.app_text));
+        row.addView(nameView, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+
+        TextView amountView = new TextView(requireContext());
+        amountView.setText(quantity);
+        amountView.setTextSize(14);
+        amountView.setTextColor(requireContext().getColor(R.color.app_text));
+        amountView.setGravity(Gravity.END);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.setMarginStart(dp(12));
+        row.addView(amountView, params);
+        rows.addView(row);
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private void stripeInfoRows(View root) {
+        LinearLayout rows = root.findViewById(R.id.recipe_detail_info_rows);
+        int index = 0;
+        for (int i = 0; i < rows.getChildCount(); i++) {
+            LinearLayout row = (LinearLayout) rows.getChildAt(i);
+            View value = row.getChildAt(2);
+            row.setVisibility(value.getVisibility());
+            if (row.getVisibility() != View.VISIBLE) continue;
+            row.setBackgroundColor(index++ % 2 == 0
+                    ? requireContext().getColor(R.color.app_surface) : android.graphics.Color.TRANSPARENT);
+        }
     }
 
     private void bindAllergens(View root, Recipe recipe) {
@@ -717,14 +733,14 @@ public class RecipeDetailFragment extends Fragment {
                 String name = step.getPreparationType().name().replace('_', ' ')
                         .toLowerCase(Locale.ROOT);
                 name = name.substring(0, 1).toUpperCase(Locale.ROOT) + name.substring(1);
-                type.setText(getString(R.string.recipe_detail_step_type, name));
+                type.setText(name);
             } else {
                 type.setVisibility(View.GONE);
             }
 
             TextView duration = text(row, R.id.tv_recipe_detail_step_duration);
             if (step.getDurationMinutes() != null) {
-                duration.setText(getString(R.string.recipe_detail_step_duration,
+                duration.setText(getString(R.string.detail_minutes,
                         step.getDurationMinutes()));
             } else {
                 duration.setVisibility(View.GONE);
@@ -769,17 +785,80 @@ public class RecipeDetailFragment extends Fragment {
         discussion.start();
     }
 
-    private void setupRecipeMenu(MaterialToolbar toolbar, String recipeId) {
-        toolbar.inflateMenu(R.menu.recipe_detail_menu);
-        toolbar.setOnMenuItemClickListener(item -> {
-            if (item.getItemId() != R.id.recipe_detail_report) {
-                return false;
-            }
-
+    private void setupRecipeMenu(View root, String recipeId) {
+        View button = root.findViewById(R.id.btn_recipe_detail_report);
+        button.setVisibility(View.VISIBLE);
+        button.setOnClickListener(v -> {
             MainActivity activity = (MainActivity) requireActivity();
             activity.openProtectedFragment(ReportFormFragment.newForTarget(recipeId));
-            return true;
         });
+    }
+
+    // Upravljanje sopstvenim receptom
+    private void bindManagement(View root, Recipe recipe) {
+        String owner = UserDataSession.currentOwnerId(requireContext());
+        boolean own = recipe != null && owner != null && owner.equals(recipe.getAuthorId());
+        View actions = root.findViewById(R.id.recipe_detail_actions);
+        actions.setVisibility(own ? View.VISIBLE : View.GONE);
+        if (!own) return;
+
+        root.findViewById(R.id.btn_recipe_detail_edit).setOnClickListener(v ->
+                getParentFragmentManager().beginTransaction()
+                        .replace(R.id.fragment_container, RecipeEditorFragment.newInstance(recipe.getId()))
+                        .addToBackStack(null).commit());
+        root.findViewById(R.id.btn_recipe_detail_delete).setOnClickListener(v ->
+                new MaterialAlertDialogBuilder(requireContext())
+                        .setMessage(getString(R.string.recipe_editor_delete_confirm, recipe.getTitle()))
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton(R.string.recipe_editor_delete, (dialog, which) -> deleteRecipe(root, recipe.getId()))
+                        .show());
+    }
+
+    private void deleteRecipe(View root, String id) {
+        RecipeService service = AppRepositories.createRecipeService(requireContext());
+        Handler handler = new Handler(Looper.getMainLooper());
+        View button = root.findViewById(R.id.btn_recipe_detail_delete);
+        button.setEnabled(false);
+        new Thread(() -> {
+            try {
+                service.deleteRecipe(id);
+                handler.post(() -> {
+                    if (!isAdded() || getView() != root) return;
+                    Toast.makeText(requireContext(), R.string.recipe_editor_deleted, Toast.LENGTH_SHORT).show();
+                    if (!getParentFragmentManager().isStateSaved()) getParentFragmentManager().popBackStack();
+                });
+            } catch (Exception error) {
+                handler.post(() -> {
+                    if (!isAdded() || getView() != root) return;
+                    button.setEnabled(true);
+                    Toast.makeText(requireContext(), error.getMessage() == null
+                            ? getString(R.string.recipe_editor_operation_failed) : error.getMessage(), Toast.LENGTH_LONG).show();
+                });
+            }
+        }).start();
+    }
+
+    // Prosirivanje i skupljanje odeljaka
+    private void bindSection(View root, int headerId, int contentId, int arrowId, Bundle state) {
+        View header = root.findViewById(headerId);
+        View content = root.findViewById(contentId);
+        View arrow = root.findViewById(arrowId);
+        if (state != null && state.getBoolean("section_" + contentId)) content.setVisibility(View.VISIBLE);
+        updateSection(header, content, arrow);
+        View.OnClickListener toggle = v -> {
+            content.setVisibility(content.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
+            updateSection(header, content, arrow);
+        };
+        header.setOnClickListener(toggle);
+        arrow.setOnClickListener(toggle);
+    }
+
+    private void updateSection(View header, View content, View arrow) {
+        boolean expanded = content.getVisibility() == View.VISIBLE;
+        arrow.setRotation(expanded ? 180f : 0f);
+        String description = getString(expanded ? R.string.detail_collapse : R.string.detail_expand);
+        header.setTooltipText(description);
+        arrow.setContentDescription(description);
     }
 
     private void setupAddToShoppingList(View root, RecipeSearchPreviewData.Recipe recipe, ArrayList<String> ingredientRows) {
@@ -837,6 +916,12 @@ public class RecipeDetailFragment extends Fragment {
     public void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putInt(STATE_SERVINGS, selectedServings);
+        if (getView() != null) {
+            for (int id : new int[]{R.id.content_ingredients, R.id.content_allergens, R.id.content_info, R.id.content_steps,
+                    R.id.content_manage, R.id.content_modifications, R.id.content_discussion}) {
+                outState.putBoolean("section_" + id, requireView().findViewById(id).getVisibility() == View.VISIBLE);
+            }
+        }
     }
 
     @Override
