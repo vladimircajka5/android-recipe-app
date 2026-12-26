@@ -34,12 +34,14 @@ public class RecipeListPresentation {
     // Svojstva
 
     private boolean detailedView;
+    private boolean keepAtTop;
     private List<List<Object>> displayedRecipeState;
 
 
     // Veze
 
     private final RecyclerView recyclerView;
+    private final LinearLayoutManager layoutManager;
     private final ImageButton viewModeButton;
     private final SharedPreferences settings;
 
@@ -70,7 +72,8 @@ public class RecipeListPresentation {
         detailedAdapter = new RecipeSearchAdapter(onClick, images, reportService,
                 UserDataSession.currentOwnerId(context), false, recipeService);
 
-        recyclerView.setLayoutManager(new LinearLayoutManager(context));
+        layoutManager = new LinearLayoutManager(context);
+        recyclerView.setLayoutManager(layoutManager);
         recyclerView.setItemAnimator(null);
 
         detailedView = settings.getBoolean(RECIPE_DETAILED_VIEW, false);
@@ -78,6 +81,10 @@ public class RecipeListPresentation {
         updateViewMode();
 
         viewModeButton.setOnClickListener(v -> toggleViewMode());
+
+        adapter.registerAdapterDataObserver(dataObserver);
+        detailedAdapter.registerAdapterDataObserver(dataObserver);
+        recyclerView.addOnScrollListener(scrollListener);
     }
 
 
@@ -100,8 +107,20 @@ public class RecipeListPresentation {
         detailedAdapter.submitRecipes(recipes);
     }
 
+    // Pri otvaranju My Recipes ne obnavljamo staru poziciju skrolovanja.
+    public void startAtTop(boolean enabled) {
+        keepAtTop = enabled;
+        recyclerView.setSaveFromParentEnabled(!enabled);
+        recyclerView.setPreserveFocusAfterLayout(!enabled);
+        scrollToTopIfNeeded();
+    }
+
     // Oslobadjanje resursa
     public void dispose() {
+
+        adapter.unregisterAdapterDataObserver(dataObserver);
+        detailedAdapter.unregisterAdapterDataObserver(dataObserver);
+        recyclerView.removeOnScrollListener(scrollListener);
 
         viewModeButton.setOnClickListener(null);
         recyclerView.setAdapter(null);
@@ -126,6 +145,7 @@ public class RecipeListPresentation {
     private void updateViewMode() {
 
         recyclerView.setAdapter(detailedView ? detailedAdapter : adapter);
+        scrollToTopIfNeeded();
 
         int icon = detailedView
                 ? R.drawable.ic_view_simple
@@ -141,6 +161,56 @@ public class RecipeListPresentation {
 
         viewModeButton.setContentDescription(text);
         viewModeButton.setTooltipText(text);
+    }
+
+
+    // ===== Pocetna pozicija liste =====
+
+    // Oba adaptera mogu naknadno dobiti podatke iz lokalne baze ili sa servera.
+    private final RecyclerView.AdapterDataObserver dataObserver = new RecyclerView.AdapterDataObserver() {
+        @Override
+        public void onChanged() {
+            scrollToTopIfNeeded();
+        }
+
+        @Override
+        public void onItemRangeInserted(int positionStart, int itemCount) {
+            scrollToTopIfNeeded();
+        }
+
+        @Override
+        public void onItemRangeRemoved(int positionStart, int itemCount) {
+            scrollToTopIfNeeded();
+        }
+
+        @Override
+        public void onItemRangeMoved(int fromPosition, int toPosition, int itemCount) {
+            scrollToTopIfNeeded();
+        }
+
+        @Override
+        public void onItemRangeChanged(int positionStart, int itemCount) {
+            scrollToTopIfNeeded();
+        }
+    };
+
+    // Nakon rucnog skrolovanja korisnik zadrzava svoju poziciju.
+    private final RecyclerView.OnScrollListener scrollListener = new RecyclerView.OnScrollListener() {
+        @Override
+        public void onScrollStateChanged(RecyclerView view, int newState) {
+            if (keepAtTop && newState != RecyclerView.SCROLL_STATE_IDLE) {
+                keepAtTop = false;
+                recyclerView.setPreserveFocusAfterLayout(true);
+            }
+        }
+    };
+
+    // Prva kartica treba da bude poravnata sa gornjom ivicom liste.
+    private void scrollToTopIfNeeded() {
+        RecyclerView.Adapter<?> current = recyclerView.getAdapter();
+        if (keepAtTop && current != null && current.getItemCount() > 0) {
+            layoutManager.scrollToPositionWithOffset(0, 0);
+        }
     }
 
 
