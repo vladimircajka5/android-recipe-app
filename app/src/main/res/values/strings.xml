@@ -10,7 +10,6 @@
     <string name="login_password_hint">Enter password</string>
     <string name="login_forgot_password">Forgot Password?</string>
     <string name="login_guest">Continue as Guest</string>
-
     <string name="login_invalid_data">Enter your email or username and password.</string>
     <string name="login_failed">Invalid email or password, or login failed.</string>
     <string name="login_email_not_verified">Please verify your email before logging in.</string>
@@ -24,11 +23,9 @@
     <string name="register_username_hint">Enter your new username</string>
     <string name="register_email_hint">Enter your email</string>
     <string name="register_password_hint">Enter password</string>
-
     <string name="register_verification_sent">Account created! Check your email to verify your account.</string>
     <string name="register_verification_failed">Account created, but verification email could not be sent.</string>
     <string name="register_failed">Registration failed: %1$s</string>
-
     <string name="register_invalid_data">Please enter a valid username, email and password (at least 6 characters).</string>
     <string name="register_username_taken">This username is already taken.</string>
     <string name="register_failed_generic">Registration failed. Check your details and try again.</string>
@@ -49,7 +46,6 @@
     <string name="profile_recipes_section">My Recipes</string>
     <string name="profile_settings_section">Account Settings</string>
     <string name="profile_light_theme">Light theme</string>
-
     <string name="profile_region_empty">Region not set</string>
     <string name="profile_bio_empty">No biography yet</string>
 
@@ -64,7 +60,6 @@
     <string name="edit_profile_cancel">Cancel</string>
     <string name="edit_profile_username_label">Username (cannot be changed)</string>
     <string name="edit_profile_avatar_description">User profile picture</string>
-
     <string name="edit_profile_username_value">Username: %1$s (cannot be changed)</string>
     <string name="edit_profile_invalid_country">Select a country from the list.</string>
     <string name="edit_profile_invalid_data">Invalid profile data.</string>
@@ -73,6 +68,12 @@
     <string name="edit_profile_image_failed">Unable to save image URL. Check the link and connection.</string>
     <string name="edit_profile_success">Profile updated successfully!</string>
     <string name="edit_profile_username">Username</string>
+    <string name="edit_profile_choose_photo">Tap the photo to change it</string>
+    <string name="edit_profile_remove_photo">Remove Photo</string>
+    <string name="edit_profile_saving">Saving...</string>
+    <string name="edit_profile_photo_access_error">Unable to access the selected photo.</string>
+    <string name="edit_profile_photo_save_failed">Unable to save the profile photo. Check your connection and try again.</string>
+    <string name="edit_profile_data_failed_after_photo">Photo saved, but other profile changes could not be saved. Try again.</string>
 
     <!-- Change password -->
     <string name="change_password_title">Change Password</string>
@@ -82,7 +83,6 @@
     <string name="change_password_confirm">Confirm New Password</string>
     <string name="change_password_cancel">Cancel</string>
     <string name="change_password_submit">Change Password</string>
-
     <string name="change_password_current_required">Please enter your current password.</string>
     <string name="change_password_invalid">New password must contain at least 6 characters.</string>
     <string name="change_password_mismatch">New passwords do not match.</string>
@@ -98,7 +98,6 @@
     <string name="forgot_password_submit">Send Reset Email</string>
     <string name="forgot_password_cancel">Cancel</string>
     <string name="forgot_password_reset_requested">If an account exists for this email, you will receive password reset instructions.</string>
-
     <string name="forgot_password_invalid_email">Please enter a valid email address.</string>
     <string name="forgot_password_failed">Unable to send the reset email. Please try again.</string>
     <string name="forgot_password_sent">If an account exists, check your email for a reset link.</string>
@@ -114,6 +113,12 @@
     <string name="recipe_list_empty_favorites">You do not have any favorite recipes yet.</string>
     <string name="recipe_list_show_simple">Show simple recipe cards</string>
     <string name="recipe_list_show_detailed">Show detailed recipe cards</string>
+    <string name="recipe_favorite_add">Add to favorites</string>
+    <string name="recipe_favorite_remove">Remove from favorites</string>
+    <string name="recipe_favorites_load_failed">Could not load favorite recipes.</string>
+    <string name="recipe_favorite_save_failed">Could not update favorite recipe.</string>
+    <string name="recipe_favorites_loading">Loading favorite recipes…</string>
+    <string name="recipe_favorites_not_available">Favorite recipes are not available yet.</string>
 
     <!-- Recipe Detail -->
     <string name="recipe_detail_title">Recipe Details</string>
@@ -133,6 +138,40 @@
     <string name="recipe_detail_manage_title">Manage Recipe</string>
     <string name="recipe_detail_edit">Edit Recipe</string>
     <string name="recipe_detail_delete">Delete Recipe</string>
+    <string name="detail_by">By</string>
+    <string name="detail_info">Recipe Info</string>
+    <string name="detail_description">Description</string>
+    <string name="detail_rating_value">%1$.1f / 5</string>
+    <string name="detail_rating_unrated">— / 5</string>
+    <string name="detail_minutes">%1$d min</string>
+    <string name="detail_expand">Expand section</string>
+    <string name="detail_collapse">Collapse section</string>
+    <string name="detail_rating_count">%1$d ratings</string>
+    <string name="detail_location">Location</string>
+    <string name="detail_origin">Origin</string>
+    <string name="detail_rating_count_unrated">— ratings</string>
+    <string name="detail_add_modification">Add Modification</string>
+    <string name="recipe_detail_meal_type_value">Meal type: %1$s</string>
+    <string name="recipe_detail_dish_type_value">Dish type: %1$s</string>
+    <string name="recipe_detail_diet_type_value">Diet type: %1$s</string>
+    <string name="recipe_detail_origin_value">Recipe origin: %1$s</string>
+    <string name="recipe_detail_author_location_value">Author location at publication: %1$s</string>
+    <string name="recipe_detail_story_title">Recipe Story</string>
+    <string name="recipe_detail_watch_video">Watch Video</string>
+    <string name="recipe_detail_video_unavailable">No app available to open this video.</string>
+    <string name="recipe_detail_step_title">%1$d. %2$s</string>
+    <string name="recipe_detail_step_type">Preparation type: %1$s</string>
+    <string name="recipe_detail_step_duration">Duration: %1$d min</string>
+    <string name="recipe_detail_reset_servings">Reset to original</string>
+    <string name="recipe_detail_scaling_minus">&#8722;</string>
+    <string name="recipe_detail_continue_cooking">Continue Cooking</string>
+    <string name="recipe_detail_modify">Modify Recipe</string>
+    <string name="recipe_original_link">Modification of: %1$s</string>
+    <string name="recipe_original_loading">Loading original recipe…</string>
+    <string name="recipe_original_unavailable">Original recipe is unavailable.</string>
+    <string name="recipe_modification_description_title">Description of changes</string>
+    <string name="recipe_modifications_title">Recipe Modifications</string>
+    <string name="recipe_modifications_load_failed">Could not load recipe modifications.</string>
 
     <!-- Recipe Editor -->
     <string name="recipe_editor_title">Recipe Editor</string>
@@ -150,13 +189,94 @@
     <string name="recipe_editor_add_step">Add Step</string>
     <string name="recipe_editor_save">Save Recipe</string>
     <string name="recipe_editor_cancel">Cancel</string>
-
     <string name="recipe_editor_time">Preparation Time (minutes)</string>
     <string name="recipe_editor_dish_type">Dish Type</string>
     <string name="recipe_editor_meal_type">Meal Type</string>
     <string name="recipe_editor_diet_type">Diet Type</string>
     <string name="recipe_editor_select_type">Select a type</string>
     <string name="recipe_editor_catalog_error">Cannot load recipe types.</string>
+    <string name="recipe_editor_step_position">Step %1$d</string>
+    <string name="recipe_editor_step_name">Step Title</string>
+    <string name="recipe_editor_step_description">Instructions</string>
+    <string name="recipe_editor_step_type">Preparation Type</string>
+    <string name="recipe_editor_step_duration">Duration (min) *</string>
+    <string name="recipe_editor_step_optional_duration">Duration (min, optional)</string>
+    <string name="recipe_editor_step_photos">Photos</string>
+    <string name="recipe_editor_step_add_photos">Add Photos</string>
+    <string name="recipe_editor_step_remove_photo">Remove</string>
+    <string name="recipe_editor_step_remove">Remove Step</string>
+    <string name="recipe_editor_step_move_up">Move Up</string>
+    <string name="recipe_editor_step_move_down">Move Down</string>
+    <string name="recipe_editor_origin">Recipe Origin (optional)</string>
+    <string name="recipe_editor_origin_country">Country</string>
+    <string name="recipe_editor_origin_region">Region</string>
+    <string name="recipe_editor_origin_city">City</string>
+    <string name="recipe_editor_invalid_country">Select a valid country.</string>
+    <string name="recipe_editor_story">Recipe Story (optional)</string>
+    <string name="recipe_media_add">Add Media</string>
+    <string name="recipe_media_remove">Remove Selected Media</string>
+    <string name="recipe_media_image">Image</string>
+    <string name="recipe_media_video">Video</string>
+    <string name="recipe_media_url">HTTPS URL</string>
+    <string name="recipe_media_invalid_url">Enter a valid HTTPS URL.</string>
+    <string name="recipe_media_replace_video">Replace existing video?</string>
+    <string name="recipe_media_play">Play Video</string>
+    <string name="recipe_media_open_video">Open Video</string>
+    <string name="recipe_media_cover">Cover</string>
+    <string name="recipe_media_empty">No media added</string>
+    <string name="recipe_media_unavailable">Cannot open video.</string>
+    <string name="recipe_media_replace">Replace</string>
+    <string name="recipe_media_photo_access_error">Unable to retain access to the selected photo. Please select another photo.</string>
+    <string name="recipe_editor_saving">Saving…</string>
+    <string name="recipe_editor_not_implemented">Not implemented yet.</string>
+    <string name="recipe_editor_allergens_title">Allergens</string>
+    <string name="recipe_editor_edit_title">Edit Recipe</string>
+    <string name="recipe_editor_update">Update Recipe</string>
+    <string name="recipe_editor_edit">Edit</string>
+    <string name="recipe_editor_delete">Delete</string>
+    <string name="recipe_editor_delete_confirm">Delete %1$s?</string>
+    <string name="recipe_editor_save_local">Recipe saved locally.</string>
+    <string name="recipe_editor_deleted">Recipe deleted locally.</string>
+    <string name="recipe_editor_unavailable">Recipe or current profile is unavailable. Open the editor again after synchronization.</string>
+    <string name="recipe_editor_numeric_error">Enter valid numeric values.</string>
+    <string name="recipe_editor_select_types_error">Select all recipe types.</string>
+    <string name="recipe_editor_update_confirm">Save changes to this recipe?</string>
+    <string name="recipe_editor_operation_failed">Recipe operation failed.</string>
+    <string name="recipe_editor_select_ingredient">Select an ingredient</string>
+    <string name="recipe_editor_select_unit">Select a unit</string>
+    <string name="recipe_editor_ingredient_quantity">Quantity (optional)</string>
+    <string name="recipe_editor_add_ingredient">Add Ingredient</string>
+    <string name="recipe_editor_remove_ingredient">Remove Ingredient</string>
+    <string name="recipe_editor_allergens_loading">Loading allergens…</string>
+    <string name="recipe_editor_allergens_error">Unable to load allergens. Reopen the editor to try again.</string>
+    <string name="recipe_editor_allergens_no_ingredients">No ingredients selected.</string>
+    <string name="recipe_editor_allergens_unknown">Some ingredients have unknown allergen information.</string>
+    <string name="recipe_editor_allergens_none">No allergens recorded.</string>
+    <string name="recipe_editor_create_title">Create Recipe</string>
+    <string name="recipe_editor_change_title">Change Recipe</string>
+    <string name="recipe_editor_create_action">Create</string>
+    <string name="recipe_editor_update_action">Update</string>
+    <string name="recipe_editor_modify_action">Modify</string>
+    <string name="recipe_editor_types">Types</string>
+    <string name="recipe_editor_media_title">Media</string>
+    <string name="recipe_editor_ingredient_position">%1$d.</string>
+    <string name="recipe_editor_servings_short">Servings</string>
+    <string name="recipe_editor_time_short">Prep time (min)</string>
+    <string name="recipe_editor_required_note">* Required fields</string>
+    <string name="recipe_editor_name_required">Recipe Name *</string>
+    <string name="recipe_editor_servings_required">Servings *</string>
+    <string name="recipe_editor_time_required">Prep time (min) *</string>
+    <string name="recipe_editor_dish_type_required">Dish Type *</string>
+    <string name="recipe_editor_meal_type_required">Meal Type *</string>
+    <string name="recipe_editor_diet_type_required">Diet Type *</string>
+    <string name="recipe_editor_steps_required">Preparation Steps *</string>
+    <string name="recipe_editor_ingredient_required">Ingredient *</string>
+    <string name="recipe_editor_unit_condition">Unit is required when a quantity is entered.</string>
+    <string name="recipe_editor_step_type_required">Preparation Type *</string>
+    <string name="recipe_editor_photos_required">Photos * (at least one)</string>
+    <string name="recipe_editor_modify_title">Modify Recipe</string>
+    <string name="recipe_editor_save_modification">Save Modification</string>
+    <string name="recipe_editor_modification_description">Description of changes (optional)</string>
 
     <!-- Cooking Mode -->
     <string name="cooking_title">Cooking Mode</string>
@@ -168,6 +288,47 @@
     <string name="cooking_previous">Previous</string>
     <string name="cooking_next">Next</string>
     <string name="cooking_finish">Finish Cooking</string>
+    <string name="cooking_loading">Loading recipe…</string>
+    <string name="cooking_no_steps">This recipe has no preparation steps.</string>
+    <string name="cooking_no_ingredients">No ingredients specified.</string>
+    <string name="cooking_start_steps">Start Steps</string>
+    <string name="cooking_step_counter">Step %1$d of %2$d</string>
+    <string name="cooking_exit_title">Leave Cooking Mode?</string>
+    <string name="cooking_exit_message">You have not finished preparing this recipe. Do you want to leave cooking mode?</string>
+    <string name="cooking_exit_cancel">Keep Cooking</string>
+    <string name="cooking_exit_confirm">Leave</string>
+    <string name="cooking_timer_channel">Cooking timers</string>
+    <string name="cooking_timer_channel_description">Alerts when preparation timers finish.</string>
+    <string name="cooking_timer_finished_title">Cooking timer finished</string>
+    <string name="cooking_timer_finished_message">%1$s — %2$s is ready.</string>
+    <string name="cooking_timer_ready">Ready</string>
+    <string name="cooking_timer_running">Remaining</string>
+    <string name="cooking_timer_done">Finished</string>
+    <string name="cooking_timer_start">Start Timer</string>
+    <string name="cooking_timer_restart">Restart Timer</string>
+    <string name="cooking_timer_cancel">Cancel Timer</string>
+    <string name="cooking_timer_active">Active timers</string>
+    <string name="cooking_timer_active_item">Step %1$d — %2$s: %3$s</string>
+    <string name="cooking_timer_exact_permission">Allow exact alarms in system settings, then start the timer again.</string>
+    <string name="cooking_timer_settings">Open Settings</string>
+    <string name="cooking_timer_notification_required">Enable notifications to receive cooking timer alerts.</string>
+    <string name="cooking_timer_retry_start">Tap Start Timer or repeat the short sensor gesture to start.</string>
+    <string name="cooking_timer_started">Timer started — Step %1$d</string>
+    <string name="cooking_timer_start_failed">Could not start the timer. Please try again.</string>
+    <string name="cooking_timer_exit_message">Leave cooking mode? All active timers will be cancelled.</string>
+    <string name="cooking_timer_finish_title">Finish Cooking?</string>
+    <string name="cooking_timer_finish_message">Have you finished cooking? All active timers will be cancelled.\n\nShort gesture: Yes, Finish\nLong gesture: Not Yet</string>
+    <string name="cooking_timer_finish_cancel">Not Yet</string>
+    <string name="cooking_timer_finish_confirm">Yes, Finish</string>
+    <string name="cooking_minimize">Minimize Cooking</string>
+    <string name="cooking_stop">Stop Cooking</string>
+    <string name="cooking_stop_title">Stop Cooking?</string>
+    <string name="cooking_stop_message">All timers for this cooking session will be cancelled and its progress discarded.</string>
+    <string name="cooking_finish_short">Finish</string>
+    <string name="cooking_previous_photo">Previous photo</string>
+    <string name="cooking_next_photo">Next photo</string>
+    <string name="cooking_stopped">Cooking stopped</string>
+    <string name="cooking_finished">Cooking finished</string>
 
     <!-- Administrators -->
     <string name="login_admin_success">Successfully logged in as administrator!</string>
@@ -202,12 +363,14 @@
     <string name="user_recipes_region_placeholder">Region</string>
     <string name="user_recipes_count">%1$d recipes</string>
     <string name="user_recipes_empty">This user has no recipes yet.</string>
-
     <string name="other_profile_unavailable">User profile is not available.</string>
     <string name="user_recipes_not_ready">User recipes will appear here when available.</string>
     <string name="other_profile_open_title">Open User Profile</string>
     <string name="other_profile_username_hint">Enter username</string>
     <string name="other_profile_open">Open</string>
+    <string name="user_recipes_loading">Loading published recipes…</string>
+    <string name="user_recipes_load_failed">Could not load this profile or its recipes.</string>
+    <string name="user_recipes_not_cached">No published recipes available in the offline cache.</string>
 
     <!-- Bottom Navigation -->
     <string name="nav_home">Home</string>
