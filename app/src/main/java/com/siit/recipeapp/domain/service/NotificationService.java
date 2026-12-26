@@ -60,9 +60,8 @@ public final class NotificationService {
     }
 
     @WorkerThread
-    public void replaceReportNotifications(List<AppNotification> notifications) {
-        Objects.requireNonNull(notifications);
-        repository.replaceReportNotifications(notifications);
+    public List<AppNotification> syncReportNotifications(List<AppNotification> notifications) {
+        return repository.syncReportNotifications(Objects.requireNonNull(notifications));
     }
 
     private void validateId(String notificationId) {

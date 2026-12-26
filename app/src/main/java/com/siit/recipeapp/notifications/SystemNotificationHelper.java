@@ -24,6 +24,8 @@ public final class SystemNotificationHelper {
     private static final String SHOPPING_TAG = "shopping_reminder_owner:";
     private static final String PROPOSAL_CHANNEL = "category_proposals";
     private static final String PROPOSAL_TAG = "proposal_notification_";
+    private static final String REPORT_CHANNEL = "report_decisions";
+    private static final String REPORT_TAG = "report_decision_owner:";
     private SystemNotificationHelper() {
     }
     public static void createChannels(Context context) {
@@ -48,9 +50,24 @@ public final class SystemNotificationHelper {
         shopping.setDescription(context.getString(R.string.shopping_reminder_channel_description));
         shopping.enableVibration(true);
         manager.createNotificationChannel(shopping);
+
+        NotificationChannel reports = new NotificationChannel(REPORT_CHANNEL,
+                context.getString(R.string.notification_channel_reports), NotificationManager.IMPORTANCE_DEFAULT);
+        reports.setDescription(context.getString(R.string.notification_channel_reports_description));
+        manager.createNotificationChannel(reports);
     }
 
     public static void showProposal(Context context, AppNotification notification) {
+        showDecision(context, notification, PROPOSAL_CHANNEL, PROPOSAL_TAG + notification.getId());
+    }
+
+    public static void showReportDecision(Context context, AppNotification notification) {
+        String tag = REPORT_TAG + notification.getOwnerId() + "/" + notification.getId();
+        showDecision(context, notification, REPORT_CHANNEL, tag);
+    }
+
+    private static void showDecision(Context context, AppNotification notification,
+                                     String channel, String tag) {
         if (!notification.getOwnerId().equals(UserDataSession.currentOwnerId(context))) {
             return;
         }
@@ -69,10 +86,8 @@ public final class SystemNotificationHelper {
             return;
         }
 
-        Intent intent = new Intent(context, MainActivity.class);
-
-        intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-
+        Intent intent = new Intent(context, MainActivity.class)
+                .setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent pendingIntent = PendingIntent.getActivity(
                 context,
                 0,
@@ -82,7 +97,7 @@ public final class SystemNotificationHelper {
         NotificationCompat.Builder builder =
                 new NotificationCompat.Builder(
                         context,
-                        PROPOSAL_CHANNEL)
+                        channel)
                         .setSmallIcon(R.drawable.ic_home_notifications)
                         .setContentTitle(notification.getTitle())
                         .setContentText(notification.getMessage())
@@ -93,7 +108,7 @@ public final class SystemNotificationHelper {
                         .setContentIntent(pendingIntent)
                         .setAutoCancel(true);
 
-        manager.notify(PROPOSAL_TAG + notification.getId(), 1, builder.build());
+        manager.notify(tag, 1, builder.build());
     }
 
     public static void clearProposalNotifications(Context context) {
@@ -144,15 +159,23 @@ public final class SystemNotificationHelper {
         manager.notify(SHOPPING_TAG + ownerId + "/" + notification.getId(), 1, builder.build());
     }
 
+    public static void clearOtherOwnersReportDecisions(Context context, String ownerId) {
+        clearOtherOwnersNotifications(context, ownerId, REPORT_TAG);
+    }
+
     static void clearOtherOwnersShoppingReminders(Context context, String ownerId) {
+        clearOtherOwnersNotifications(context, ownerId, SHOPPING_TAG);
+    }
+
+    private static void clearOtherOwnersNotifications(Context context, String ownerId, String prefix) {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         if (manager == null) {
             return;
         }
         for (StatusBarNotification notification : manager.getActiveNotifications()) {
             String tag = notification.getTag();
-            if (tag != null && tag.startsWith(SHOPPING_TAG)
-                    && (ownerId == null || !tag.startsWith(SHOPPING_TAG + ownerId + "/"))) {
+            if (tag != null && tag.startsWith(prefix)
+                    && (ownerId == null || !tag.startsWith(prefix + ownerId + "/"))) {
                 manager.cancel(tag, notification.getId());
             }
         }

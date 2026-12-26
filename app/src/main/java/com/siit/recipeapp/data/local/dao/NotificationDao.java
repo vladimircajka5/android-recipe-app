@@ -39,6 +39,9 @@ public interface NotificationDao {
             @Nullable Long readAt,
             boolean isAdmin);
 
+    @Query("SELECT id FROM notifications WHERE ownerId = :ownerId AND type = 'REPORT'")
+    List<String> getReportNotificationIds(String ownerId);
+
     @Query("DELETE FROM notifications " +
             "WHERE ownerId = :ownerId AND type = 'REPORT'")
     void deleteReportNotifications(String ownerId);

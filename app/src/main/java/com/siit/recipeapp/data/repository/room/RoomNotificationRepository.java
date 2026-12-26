@@ -18,7 +18,9 @@ import com.siit.recipeapp.data.repository.NotificationRepository;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public final class RoomNotificationRepository implements NotificationRepository {
     private final RecipeDatabase database;
@@ -114,7 +116,7 @@ public final class RoomNotificationRepository implements NotificationRepository 
 
     @WorkerThread
     @Override
-    public void replaceReportNotifications(List<AppNotification> notifications) {
+    public List<AppNotification> syncReportNotifications(List<AppNotification> notifications) {
 
         requireActiveOwner();
 
@@ -133,13 +135,21 @@ public final class RoomNotificationRepository implements NotificationRepository 
             entities.add(toEntity(notification));
         }
 
-        database.runInTransaction(() -> {
+        return database.runInTransaction(() -> {
             requireActiveOwner();
+            Set<String> existingIds = new HashSet<>(notificationDao.getReportNotificationIds(ownerId));
             notificationDao.deleteReportNotifications(ownerId);
-
             if (!entities.isEmpty()) {
                 notificationDao.insertAll(entities);
             }
+
+            List<AppNotification> added = new ArrayList<>();
+            for (AppNotification notification : notifications) {
+                if (!existingIds.contains(notification.getId())) {
+                    added.add(notification);
+                }
+            }
+            return added;
         });
     }
 

@@ -1,6 +1,8 @@
 package com.siit.recipeapp.data.remote;
 
 import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 
 import com.siit.recipeapp.R;
@@ -13,6 +15,7 @@ import com.siit.recipeapp.data.repository.ReportRepository;
 import com.siit.recipeapp.data.repository.firebase.FirebaseReportRepository;
 import com.siit.recipeapp.domain.service.NotificationService;
 import com.siit.recipeapp.domain.service.ReportService;
+import com.siit.recipeapp.notifications.SystemNotificationHelper;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,10 +25,12 @@ import java.util.concurrent.Executors;
 public final class ReportNotificationSync {
     private static final String TAG = "ReportNotificationSync";
     private final Context context;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private String ownerId;
     private Runnable stopListener;
     private volatile int session;
+    private boolean hasServerSnapshot;
 
     public ReportNotificationSync(Context context) {
         this.context = context.getApplicationContext();
@@ -40,6 +45,7 @@ public final class ReportNotificationSync {
         disconnect();
         int request = session;
         ownerId = owner;
+        SystemNotificationHelper.clearOtherOwnersReportDecisions(context, owner);
         if (owner == null) {
             return;
         }
@@ -54,13 +60,23 @@ public final class ReportNotificationSync {
                     return;
                 }
 
+                // The first server snapshot after startup or reconnection is inbox history.
+                boolean alert = hasServerSnapshot;
+                hasServerSnapshot = true;
                 List<AppNotification> decisions = new ArrayList<>();
                 for (ContentReport report : data) {
                     if (report.status != ContentReport.Status.NEW && report.resolvedAt != null) {
                         decisions.add(toNotification(owner, report));
                     }
                 }
-                saveDecisions(inbox, owner, request, decisions);
+                saveDecisions(inbox, owner, request, decisions, alert);
+            }
+
+            @Override
+            public void onFromCache() {
+                if (isActive(owner, request)) {
+                    hasServerSnapshot = false;
+                }
             }
 
             @Override
@@ -79,16 +95,28 @@ public final class ReportNotificationSync {
             stopListener.run();
             stopListener = null;
         }
+        hasServerSnapshot = false;
     }
 
     private void saveDecisions(NotificationService inbox, String owner, int request,
-                               List<AppNotification> decisions) {
+                               List<AppNotification> decisions, boolean alert) {
         executor.execute(() -> {
             if (!isActive(owner, request)) {
                 return;
             }
             try {
-                inbox.replaceReportNotifications(decisions);
+                List<AppNotification> added = inbox.syncReportNotifications(decisions);
+                if (alert && !added.isEmpty()) {
+                    mainHandler.post(() -> {
+                        if (isActive(owner, request)) {
+                            for (AppNotification notification : added) {
+                                if (!notification.isRead()) {
+                                    SystemNotificationHelper.showReportDecision(context, notification);
+                                }
+                            }
+                        }
+                    });
+                }
             } catch (RuntimeException error) {
                 Log.e(TAG, "Could not save report decisions", error);
             }

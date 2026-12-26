@@ -48,7 +48,11 @@ public final class FirebaseReportRepository implements ReportRepository {
                 observer.onError(error);
                 return;
             }
-            if (!isCurrentOwner() || snapshot.getMetadata().isFromCache()) {
+            if (!isCurrentOwner() || snapshot == null) {
+                return;
+            }
+            if (snapshot.getMetadata().isFromCache()) {
+                observer.onFromCache();
                 return;
             }
 
