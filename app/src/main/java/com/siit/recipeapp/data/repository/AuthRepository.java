@@ -1,6 +1,9 @@
 package com.siit.recipeapp.data.repository;
 
+import com.siit.recipeapp.data.model.account.AdminAccount;
 import com.siit.recipeapp.data.model.account.UserRole;
+
+import java.util.List;
 
 public interface AuthRepository {
 
@@ -74,4 +77,16 @@ public interface AuthRepository {
 
     // Dodela ADMIN uloge korisniku na osnovu username-a
     void grantAdmin(String username, AdminCallback callback);
+
+    // Rezultat citanja liste administratora
+    interface AdminListCallback {
+        void onSuccess(List<AdminAccount> admins);
+        void onError(String message);
+    }
+
+    // Citanje svih administratora
+    void getAdmins(AdminListCallback callback);
+
+    // Uklanjanje ADMIN uloge drugom korisniku
+    void revokeAdmin(String userId, AdminCallback callback);
 }

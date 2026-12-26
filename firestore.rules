@@ -338,21 +338,28 @@ service cloud.firestore {
 
     match /roles/{userId} {
 
-      // Korisnik cita svoju ulogu, admin moze i tudju
-      allow get: if signedIn()
-        && (request.auth.uid == userId || isAdmin());
+        // Korisnik cita svoju ulogu, admin moze i tudju
+        allow get: if signedIn()
+            && (request.auth.uid == userId || isAdmin());
 
-      allow list: if false;
+        // Samo admin moze da lista administratorske uloge
+        allow list: if isAdmin()
+            && resource.data.role == "ADMIN";
 
-      // Samo admin dodeljuje ulogu drugom korisniku
-      allow create: if isAdmin()
-        && request.auth.uid != userId
-        && exists(/databases/$(database)/documents/users/$(userId))
-        && request.resource.data.keys().hasOnly(["role"])
-        && request.resource.data.role == "ADMIN";
+        // Samo admin dodeljuje ulogu drugom korisniku
+        allow create: if isAdmin()
+            && request.auth.uid != userId
+            && exists(/databases/$(database)/documents/users/$(userId))
+            && request.resource.data.keys().hasOnly(["role"])
+            && request.resource.data.role == "ADMIN";
 
-      // Uloge se ne menjaju i ne brisu iz aplikacije
-      allow update, delete: if false;
+        // Direktna izmena uloge nije dozvoljena
+        allow update: if false;
+
+        // Admin moze ukloniti ulogu drugom administratoru
+        allow delete: if isAdmin()
+            && request.auth.uid != userId
+            && resource.data.role == "ADMIN";
     }
 
 

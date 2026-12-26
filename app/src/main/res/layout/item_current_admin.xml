@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <View
+        android:id="@+id/v_current_admin_divider"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:alpha="0.45"
+        android:background="@color/app_outline" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="64dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingVertical="8dp">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:layout_marginEnd="8dp">
+
+            <TextView
+                android:id="@+id/tv_current_admin_username"
+                style="@style/AppText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_current_admin_email"
+                style="@style/AppTextSecondary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" />
+
+        </LinearLayout>
+
+        <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/btn_current_admin_revoke"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/bg_favorite_ripple"
+            android:contentDescription="@string/admin_revoke_title"
+            android:padding="8dp"
+            android:rotation="180"
+            android:scaleType="fitCenter"
+            app:srcCompat="@drawable/ic_action_upgrade"
+            app:tint="?attr/colorError" />
+
+    </LinearLayout>
+
+</LinearLayout>

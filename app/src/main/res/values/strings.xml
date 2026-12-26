@@ -182,6 +182,16 @@
     <string name="admin_grant_failed">Unable to assign the administrator role.</string>
     <string name="admin_grant_invalid">Enter a valid username.</string>
     <string name="admin_grant_back">Back</string>
+    <string name="admin_list_title">Current Administrators</string>
+    <string name="admin_list_self">%1$s (You)</string>
+    <string name="admin_list_loading">Loading administrators…</string>
+    <string name="admin_list_empty">No administrators found.</string>
+    <string name="admin_list_failed">Unable to load administrators. Tap to retry.</string>
+    <string name="admin_revoke_title">Remove Administrator Role</string>
+    <string name="admin_revoke_confirmation">Remove the administrator role from %1$s? Their account and recipes will remain unchanged.</string>
+    <string name="admin_revoke_submit">Remove role</string>
+    <string name="admin_revoke_success">Administrator role removed.</string>
+    <string name="admin_revoke_failed">Unable to remove the administrator role.</string>
 
     <!-- Recipe Card -->
     <string name="recipe_card_add_favorite">Add to favorites</string>
