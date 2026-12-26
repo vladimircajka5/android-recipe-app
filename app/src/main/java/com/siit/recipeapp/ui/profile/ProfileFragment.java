@@ -10,7 +10,6 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.ViewModelProvider;
 
-import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -21,13 +20,9 @@ import com.bumptech.glide.Glide;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.siit.recipeapp.R;
-import com.siit.recipeapp.data.model.location.Location;
 import com.siit.recipeapp.ui.auth.AdminRoleFragment;
 import com.siit.recipeapp.ui.auth.ChangePasswordFragment;
 import com.siit.recipeapp.ui.auth.LoginFragment;
-
-import java.util.ArrayList;
-import java.util.List;
 
 // S1 Prikazuje sopstveni profil i podesavanja naloga.
 public class ProfileFragment extends Fragment {
@@ -40,10 +35,15 @@ public class ProfileFragment extends Fragment {
     // Constructor
 
     public ProfileFragment() {
-
     }
 
+
     // ===== Zivotni ciklus =====
+
+    @Override
+    public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
+        return inflater.inflate(R.layout.fragment_profile, container, false);
+    }
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
@@ -55,11 +55,6 @@ public class ProfileFragment extends Fragment {
         observeProfile(view);
         setupTheme(view);
         model.loadProfile();
-    }
-
-    @Override
-    public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        return inflater.inflate(R.layout.fragment_profile, container, false);
     }
 
 
@@ -79,10 +74,7 @@ public class ProfileFragment extends Fragment {
             model.logout();
             FragmentManager fm = getParentFragmentManager();
 
-            fm.popBackStack(
-                    null,
-                    FragmentManager.POP_BACK_STACK_INCLUSIVE
-            );
+            fm.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
 
             fm.beginTransaction()
                     .setReorderingAllowed(true)
@@ -91,40 +83,30 @@ public class ProfileFragment extends Fragment {
         });
 
         // Izmena profila
-        btnEdit.setOnClickListener(v -> {
-            getParentFragmentManager()
-                    .beginTransaction()
-                    .replace(R.id.fragment_container, new EditProfileFragment())
-                    .addToBackStack(null)
-                    .commit();
-        });
+        btnEdit.setOnClickListener(v -> openScreen(new EditProfileFragment()));
 
         // Promena lozinke
-        btnChangePassword.setOnClickListener(v -> {
-            getParentFragmentManager()
-                    .beginTransaction()
-                    .replace(R.id.fragment_container, new ChangePasswordFragment())
-                    .addToBackStack(null)
-                    .commit();
-        });
+        btnChangePassword.setOnClickListener(v -> openScreen(new ChangePasswordFragment()));
 
         // Administratorske funkcionalnosti
-        btnGrantAdmin.setOnClickListener(v -> {
-            getParentFragmentManager()
-                    .beginTransaction()
-                    .replace(R.id.fragment_container, new AdminRoleFragment())
-                    .addToBackStack(null)
-                    .commit();
-        });
+        btnGrantAdmin.setOnClickListener(v -> openScreen(new AdminRoleFragment()));
 
         // Sopstveni recepti
         cardRecipes.setOnClickListener(v -> {
 
-            BottomNavigationView bottomNavigation =
-                    requireActivity().findViewById(R.id.bottom_navigation);
+            BottomNavigationView bottomNavigation = requireActivity().findViewById(R.id.bottom_navigation);
 
             bottomNavigation.setSelectedItemId(R.id.nav_recipes);
         });
+    }
+
+
+    private void openScreen(Fragment fragment) {
+        getParentFragmentManager()
+                .beginTransaction()
+                .replace(R.id.fragment_container, fragment)
+                .addToBackStack(null)
+                .commit();
     }
 
 
@@ -144,13 +126,7 @@ public class ProfileFragment extends Fragment {
 
         switchTheme.setOnCheckedChangeListener((buttonView, isChecked) -> {
 
-            int mode;
-
-            if (isChecked) {
-                mode = AppCompatDelegate.MODE_NIGHT_NO;
-            } else {
-                mode = AppCompatDelegate.MODE_NIGHT_YES;
-            }
+            int mode = isChecked ? AppCompatDelegate.MODE_NIGHT_NO : AppCompatDelegate.MODE_NIGHT_YES;
 
             // Sacuvaj izbor teme
             requireActivity()
@@ -190,6 +166,8 @@ public class ProfileFragment extends Fragment {
     private void loadProfileImage(ImageView ivAvatar, String imageUrl) {
 
         if (imageUrl == null || imageUrl.isEmpty()) {
+            // Prekini prethodno ucitavanje kako stara slika ne bi zamenila placeholder.
+            Glide.with(this).clear(ivAvatar);
             ivAvatar.setImageResource(R.drawable.ic_avatar_placeholder);
             return;
         }
@@ -211,32 +189,16 @@ public class ProfileFragment extends Fragment {
         TextView tvBio = view.findViewById(R.id.tv_profile_bio);
 
         model.getProfile().observe(getViewLifecycleOwner(), profile -> {
-            if (profile == null) {
-                return;
-            }
+            if (profile == null) return;
 
             tvUsername.setText(profile.getUsername());
-            Location location = profile.getLocation();
 
             // Prikaz samo popunjenih polja lokacije
-            List<String> locationParts = new ArrayList<>();
-
-            if (location.getCountry() != null && !location.getCountry().trim().isEmpty()) {
-                locationParts.add(CountryFlag.format(location.getCountry()));
-            }
-
-            if (location.getRegion() != null && !location.getRegion().trim().isEmpty()) {
-                locationParts.add(location.getRegion().trim());
-            }
-
-            if (location.getCity() != null && !location.getCity().trim().isEmpty()) {
-                locationParts.add(location.getCity().trim());
-            }
-
-            if (locationParts.isEmpty()) {
+            String location = CountryFlag.formatLocation(profile.getLocation());
+            if (location.isEmpty()) {
                 tvRegion.setText(R.string.profile_region_empty);
             } else {
-                tvRegion.setText(TextUtils.join(", ", locationParts));
+                tvRegion.setText(location);
             }
 
             String biography = profile.getBiography();
@@ -247,6 +209,5 @@ public class ProfileFragment extends Fragment {
                 tvBio.setText(biography);
             }
         });
-
     }
 }

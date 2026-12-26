@@ -1,7 +1,6 @@
 package com.siit.recipeapp.ui.profile;
 
 import android.os.Bundle;
-import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -16,10 +15,6 @@ import androidx.lifecycle.ViewModelProvider;
 import com.bumptech.glide.Glide;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.account.PublicProfile;
-import com.siit.recipeapp.data.model.location.Location;
-
-import java.util.ArrayList;
-import java.util.List;
 
 // S1 Prikazuje javne podatke i broj objavljenih recepata korisnika.
 public class PublicProfileFragment extends Fragment {
@@ -66,11 +61,12 @@ public class PublicProfileFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        // Povezivanje ViewModel-a i kontrola
         model = new ViewModelProvider(this).get(PublicProfileViewModel.class);
 
         TextView tvCount = view.findViewById(R.id.tv_profile_recipe_count);
         View cardRecipes = view.findViewById(R.id.card_profile_recipes);
-        tvCount.setText("—");
+        tvCount.setText("\u2014");
         cardRecipes.setEnabled(false);
 
         // Prikaz korisnickih podataka
@@ -91,7 +87,7 @@ public class PublicProfileFragment extends Fragment {
 
         // Broj objavljenih recepata
         model.getRecipeCount().observe(getViewLifecycleOwner(), count ->
-                tvCount.setText(count == null ? "—" : String.valueOf(count)));
+                tvCount.setText(count == null ? "\u2014" : String.valueOf(count)));
 
         Bundle args = requireArguments();
         model.loadProfile(args.getString(ARG_USER_ID), args.getString(ARG_USERNAME));
@@ -117,28 +113,11 @@ public class PublicProfileFragment extends Fragment {
         tvUsername.setText(profile.username);
 
         // Lokacija
-        List<String> parts = new ArrayList<>();
-        Location location = profile.location;
-
-        if (location != null) {
-
-            if (location.getCountry() != null && !location.getCountry().isBlank()) {
-                parts.add(CountryFlag.format(location.getCountry()));
-            }
-
-            if (location.getRegion() != null && !location.getRegion().isBlank()) {
-                parts.add(location.getRegion().trim());
-            }
-
-            if (location.getCity() != null && !location.getCity().isBlank()) {
-                parts.add(location.getCity().trim());
-            }
-        }
-
-        if (parts.isEmpty()) {
+        String location = CountryFlag.formatLocation(profile.location);
+        if (location.isEmpty()) {
             tvRegion.setText(R.string.profile_region_empty);
         } else {
-            tvRegion.setText(TextUtils.join(", ", parts));
+            tvRegion.setText(location);
         }
 
         // Biografija

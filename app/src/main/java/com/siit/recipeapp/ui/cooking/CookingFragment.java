@@ -36,7 +36,6 @@ import com.siit.recipeapp.data.model.recipe.Recipe;
 import com.siit.recipeapp.data.model.recipe.RecipeStep;
 import com.siit.recipeapp.data.model.report.ReportTarget;
 import com.siit.recipeapp.ui.recipe.RecipeDetailViewModel;
-import com.siit.recipeapp.domain.cooking.CookingTimerService;
 import com.siit.recipeapp.domain.service.ReportService;
 import com.siit.recipeapp.ui.report.ReportUi;
 
@@ -44,9 +43,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.util.UUID;
 
+// S1 Prikazuje korake pripreme i upravlja navigacijom tokom kuvanja.
 public class CookingFragment extends Fragment implements SensorEventListener {
+
+    // Konstante i argumenti
 
     private static final String ARG_RECIPE_ID = "recipe_id";
     private static final String ARG_SAVED = "saved_recipe";
@@ -56,8 +57,9 @@ public class CookingFragment extends Fragment implements SensorEventListener {
     private static final long MIN_LIGHT_GESTURE_NS = 120_000_000L;
     private static final long LONG_PROXIMITY_NS = 3_000_000_000L;
 
-    // Koraci pocinju od jedan
-    private int page = 1;
+
+    // Svojstva
+
     private Recipe recipe;
     private final List<RecipeStep> steps = new ArrayList<>();
 
@@ -73,17 +75,18 @@ public class CookingFragment extends Fragment implements SensorEventListener {
     private AlertDialog exitDialog;
     private boolean finishConfirmation;
     private boolean closing;
-    private CookingSessionStore sessionStore;
-    private RecipeDetailViewModel model;
     private final List<String> photoUrls = new ArrayList<>();
     private int photoIndex;
     private Runnable stopPhotoModeration;
     private Set<String> removedPhotos = Set.of();
     private boolean photoReportingAvailable;
 
-    // Tajmeri koraka; negativan rok oznacava rucno otkazan tajmer.
-    private CookingTimerService timerService;
-    private Bundle timers = new Bundle();
+    // Veze
+
+    private RecipeDetailViewModel model;
+    private CookingViewModel cookingModel;
+
+    // Osvezavanje prikaza tajmera na glavnoj niti.
     private final Handler timerHandler = new Handler(Looper.getMainLooper());
     private final Runnable timerTick = new Runnable() {
         @Override
@@ -98,6 +101,9 @@ public class CookingFragment extends Fragment implements SensorEventListener {
                                 ? R.string.cooking_timer_retry_start : R.string.cooking_timer_notification_required,
                         Toast.LENGTH_SHORT).show();
             });
+
+
+    // Constructor
 
     public CookingFragment() {
         super(R.layout.fragment_cooking);
@@ -121,77 +127,20 @@ public class CookingFragment extends Fragment implements SensorEventListener {
         Bundle arguments = requireArguments();
         String recipeId = arguments.getString(ARG_RECIPE_ID);
         boolean saved = arguments.getBoolean(ARG_SAVED);
-        sessionStore = new CookingSessionStore(requireContext(), recipeId);
-        Bundle session = sessionStore.load();
-        page = session.getInt("page", 1);
-        timers = session.getBundle("timers");
-        timerService = new CookingTimerService(requireContext());
-        root.findViewById(R.id.btn_cooking_timer_start).setOnClickListener(v -> startCurrentTimer());
-        root.findViewById(R.id.btn_cooking_timer_cancel).setOnClickListener(v -> cancelCurrentTimer());
+        // Obnavljanje prethodno sacuvane sesije
+        cookingModel = new ViewModelProvider(this).get(CookingViewModel.class);
+        cookingModel.openSession(recipeId);
 
-        CookingSwipeScrollView scroll = root.findViewById(R.id.scroll_cooking_content);
-        scroll.setSwipeActions(this::nextPage, this::previousPage);
+        configureControls(root);
 
-        root.findViewById(R.id.btn_cooking_minimize).setOnClickListener(v -> minimizeCooking());
-        root.findViewById(R.id.btn_cooking_stop).setOnClickListener(v -> confirmExit());
-        root.findViewById(R.id.btn_cooking_finish).setOnClickListener(v -> confirmFinish());
-        root.findViewById(R.id.btn_cooking_photo_previous).setOnClickListener(v -> changePhoto(-1));
-        root.findViewById(R.id.btn_cooking_photo_next).setOnClickListener(v -> changePhoto(1));
-        requireActivity().getOnBackPressedDispatcher().addCallback(getViewLifecycleOwner(),
-                new OnBackPressedCallback(true) {
-                    @Override
-                    public void handleOnBackPressed() {
-                        minimizeCooking();
-                    }
-                });
-
-        root.findViewById(R.id.btn_cooking_previous).setOnClickListener(v -> previousPage());
-        root.findViewById(R.id.btn_cooking_next).setOnClickListener(v -> nextPage());
-
+        // Ucitavanje recepta
         model = new ViewModelProvider(this).get(RecipeDetailViewModel.class);
-        model.state().observe(getViewLifecycleOwner(), detail -> {
-            if (closing) return;
-            if (detail.notice != 0 || detail.recipe == null) {
-                recipe = null;
-                steps.clear();
-                showNotice(root, detail.notice == 0 ? R.string.cooking_loading : detail.notice);
-                return;
-            }
-            recipe = detail.recipe;
-            steps.clear();
-            if (recipe.getSteps() != null) {
-                for (RecipeStep step : recipe.getSteps()) {
-                    if (step != null) steps.add(step);
-                }
-            }
-            steps.sort((first, second) -> Integer.compare(first.getPosition(), second.getPosition()));
-            if (steps.isEmpty()) {
-                recipe = null;
-                showNotice(root, R.string.cooking_no_steps);
-                return;
-            }
-            page = Math.max(1, Math.min(page, steps.size()));
-            saveSession();
-            renderPage();
-        });
+        model.state().observe(getViewLifecycleOwner(), detail -> bindRecipe(root, detail));
         model.load(saved ? recipeId : null, saved ? null : recipeId, null);
 
-        ReportService reports = ReportUi.serviceIfConfigured(requireContext());
-        if (reports != null) {
-            stopPhotoModeration = reports.observeRemovedRecipePhotos(recipeId, (removed, available) -> {
-                if (getView() != root || closing
-                        || (photoReportingAvailable == available && removedPhotos.equals(removed))) {
-                    return;
-                }
-                removedPhotos = removed;
-                photoReportingAvailable = available;
-                if (recipe != null && !steps.isEmpty()) {
-                    String selectedPhoto = photoUrls.isEmpty() ? null : photoUrls.get(photoIndex);
-                    bindPhotos(root, steps.get(page - 1), selectedPhoto);
-                }
-            });
-        }
+        observePhotoModeration(root, recipeId); // S2
     }
+
 
     @Override
     public void onResume() {
@@ -200,29 +149,7 @@ public class CookingFragment extends Fragment implements SensorEventListener {
         renderTimers();
         timerHandler.postDelayed(timerTick, 1000L);
 
-        proximityFarSeen = false;
-        proximityStart = -1;
-        lightBaseline = -1f;
-        lightCovered = false;
-        navigationSensor = null;
-        sensorManager = (SensorManager) requireContext().getSystemService(Context.SENSOR_SERVICE);
-        if (sensorManager == null) return;
-
-        proximitySensor = sensorManager.getDefaultSensor(Sensor.TYPE_PROXIMITY);
-        Sensor lightSensor = sensorManager.getDefaultSensor(Sensor.TYPE_LIGHT);
-        boolean virtualProximity = proximitySensor == null
-                || proximitySensor.getName().toLowerCase(Locale.ROOT).contains("protos");
-
-        if (virtualProximity && registerNavigationSensor(lightSensor)) return;
-        if (registerNavigationSensor(proximitySensor)) return;
-        registerNavigationSensor(lightSensor);
-    }
-
-    private boolean registerNavigationSensor(Sensor sensor) {
-        if (sensor == null) return false;
-        boolean registered = sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME);
-        if (registered) navigationSensor = sensor;
-        return registered;
+        startNavigationSensor();
     }
 
     @Override
@@ -243,6 +170,7 @@ public class CookingFragment extends Fragment implements SensorEventListener {
         }
         finishConfirmation = false;
         proximityStart = -1;
+        // S2 Prekid pracenja moderacije fotografija
         if (stopPhotoModeration != null) {
             stopPhotoModeration.run();
             stopPhotoModeration = null;
@@ -251,6 +179,66 @@ public class CookingFragment extends Fragment implements SensorEventListener {
         photoReportingAvailable = false;
         clearPhotos(requireView());
         super.onDestroyView();
+    }
+
+
+    // ===== Inicijalizacija i ucitavanje =====
+
+    private void configureControls(View root) {
+        root.findViewById(R.id.btn_cooking_timer_start).setOnClickListener(v -> startCurrentTimer());
+        root.findViewById(R.id.btn_cooking_timer_cancel).setOnClickListener(v -> cancelCurrentTimer());
+
+        CookingSwipeScrollView scroll = root.findViewById(R.id.scroll_cooking_content);
+        scroll.setSwipeActions(() -> nextPage(), () -> previousPage());
+
+        root.findViewById(R.id.btn_cooking_minimize).setOnClickListener(v -> minimizeCooking());
+        root.findViewById(R.id.btn_cooking_stop).setOnClickListener(v -> confirmExit());
+        root.findViewById(R.id.btn_cooking_finish).setOnClickListener(v -> confirmFinish());
+        root.findViewById(R.id.btn_cooking_photo_previous).setOnClickListener(v -> changePhoto(-1));
+        root.findViewById(R.id.btn_cooking_photo_next).setOnClickListener(v -> changePhoto(1));
+        requireActivity().getOnBackPressedDispatcher().addCallback(getViewLifecycleOwner(),
+                new OnBackPressedCallback(true) {
+                    @Override
+                    public void handleOnBackPressed() {
+                        minimizeCooking();
+                    }
+                });
+
+        root.findViewById(R.id.btn_cooking_previous).setOnClickListener(v -> previousPage());
+        root.findViewById(R.id.btn_cooking_next).setOnClickListener(v -> nextPage());
+    }
+
+    private void bindRecipe(View root, RecipeDetailViewModel.State detail) {
+        if (closing) return;
+
+        // Ucitavanje ili nedostupan recept
+        if (detail.notice != 0 || detail.recipe == null) {
+            recipe = null;
+            steps.clear();
+            showNotice(root, detail.notice == 0 ? R.string.cooking_loading : detail.notice);
+            return;
+        }
+
+        // Priprema uredjenih koraka
+        recipe = detail.recipe;
+        steps.clear();
+        if (recipe.getSteps() != null) {
+            for (RecipeStep step : recipe.getSteps()) {
+                if (step != null) steps.add(step);
+            }
+        }
+        steps.sort((first, second) -> Integer.compare(first.getPosition(), second.getPosition()));
+        if (steps.isEmpty()) {
+            recipe = null;
+            showNotice(root, R.string.cooking_no_steps);
+            return;
+        }
+
+        // Obnova napretka i prikaz
+        int page = Math.max(1, Math.min(cookingModel.getPage(), steps.size()));
+        cookingModel.savePage(page);
+        model.recordCookingStart(recipe); // S3 Evidentiranje ulaska u rezim kuvanja
+        renderPage();
     }
 
 
@@ -266,29 +254,27 @@ public class CookingFragment extends Fragment implements SensorEventListener {
 
         RecipeStep step = currentTimedStep();
 
-        if (step != null && timers.getBundle(timerKey(step)) == null) {
+        if (step != null && cookingModel.getTimers().getBundle(timerKey(step)) == null) {
             startCurrentTimer();
             return;
         }
 
-        if (page == steps.size()) confirmFinish();
+        if (cookingModel.getPage() == steps.size()) confirmFinish();
         else nextPage();
     }
 
     private void previousPage() {
-        if (!canNavigate() || page <= 1) return;
+        if (!canNavigate() || cookingModel.getPage() <= 1) return;
         proximityStart = -1;
-        page--;
-        saveSession();
+        cookingModel.savePage(cookingModel.getPage() - 1);
         renderPage();
         scrollToTop();
     }
 
     private void nextPage() {
-        if (!canNavigate() || page >= steps.size()) return;
+        if (!canNavigate() || cookingModel.getPage() >= steps.size()) return;
         proximityStart = -1;
-        page++;
-        saveSession();
+        cookingModel.savePage(cookingModel.getPage() + 1);
         renderPage();
         scrollToTop();
     }
@@ -335,10 +321,6 @@ public class CookingFragment extends Fragment implements SensorEventListener {
         exitDialog.show();
     }
 
-    private void saveSession() {
-        sessionStore.save(page, timers);
-    }
-
     // Privremeni izlaz; AlarmManager i dalje izvrsava zakazane tajmere.
     private void minimizeCooking() {
         if (closing || getParentFragmentManager().isStateSaved()) return;
@@ -347,13 +329,10 @@ public class CookingFragment extends Fragment implements SensorEventListener {
         getParentFragmentManager().popBackStack();
     }
 
-    // Upis u postojecu istoriju tek kada korisnik potvrdi zavrsetak.
-    // Upis u istoriju nakon zavrsetka kuvanja
+    // Potvrda zavrsetka kuvanja
     private void finishCooking() {
 
         if (closing || recipe == null || getParentFragmentManager().isStateSaved()) return;
-
-        model.recordCookingStart(recipe);
 
         closeCooking(R.string.cooking_finished);
     }
@@ -365,8 +344,8 @@ public class CookingFragment extends Fragment implements SensorEventListener {
         closing = true;
         proximityStart = -1;
 
-        cancelAllTimers();
-        sessionStore.remove();
+        timerHandler.removeCallbacks(timerTick);
+        cookingModel.finishSession();
 
         Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
 
@@ -374,7 +353,34 @@ public class CookingFragment extends Fragment implements SensorEventListener {
     }
 
 
-    // ===== Proximity senzor =====
+    // ===== Senzorska navigacija =====
+
+    private void startNavigationSensor() {
+        // Reset stanja i izbor dostupnog senzora
+        proximityFarSeen = false;
+        proximityStart = -1;
+        lightBaseline = -1f;
+        lightCovered = false;
+        navigationSensor = null;
+        sensorManager = (SensorManager) requireContext().getSystemService(Context.SENSOR_SERVICE);
+        if (sensorManager == null) return;
+
+        proximitySensor = sensorManager.getDefaultSensor(Sensor.TYPE_PROXIMITY);
+        Sensor lightSensor = sensorManager.getDefaultSensor(Sensor.TYPE_LIGHT);
+        boolean virtualProximity = proximitySensor == null
+                || proximitySensor.getName().toLowerCase(Locale.ROOT).contains("protos");
+
+        if (virtualProximity && registerNavigationSensor(lightSensor)) return;
+        if (registerNavigationSensor(proximitySensor)) return;
+        registerNavigationSensor(lightSensor);
+    }
+
+    private boolean registerNavigationSensor(Sensor sensor) {
+        if (sensor == null) return false;
+        boolean registered = sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME);
+        if (registered) navigationSensor = sensor;
+        return registered;
+    }
 
     @Override
     public void onSensorChanged(SensorEvent event) {
@@ -395,11 +401,13 @@ public class CookingFragment extends Fragment implements SensorEventListener {
     }
 
     private Boolean detectLightCover(float lux) {
+        // Pocetna referentna osvetljenost
         if (lightBaseline < 0) {
             if (lux < MIN_LIGHT_BASELINE) return null;
             lightBaseline = lux;
             return false;
         }
+        // Razliciti pragovi pokrivanja i otkrivanja sprecavaju visestruke pokrete.
         if (lightCovered) {
             if (lux >= lightBaseline * LIGHT_FAR_RATIO) {
                 lightCovered = false;
@@ -422,18 +430,20 @@ public class CookingFragment extends Fragment implements SensorEventListener {
     }
 
     private void handleSensorGesture(boolean near, long timestamp, boolean light) {
+        // Pocetak pokreta
         if (near) {
             if (proximityFarSeen && proximityStart < 0 && canHandleSensorGesture()) {
                 proximityStart = timestamp;
-                proximityPage = page;
+                proximityPage = cookingModel.getPage();
             }
             proximityFarSeen = false;
             return;
         }
+        // Kraj pokreta i provera trajanja
         long start = proximityStart;
         proximityStart = -1;
         proximityFarSeen = true;
-        if (start < 0 || !canHandleSensorGesture() || proximityPage != page) return;
+        if (start < 0 || !canHandleSensorGesture() || proximityPage != cookingModel.getPage()) return;
         long duration = timestamp - start;
         if (duration < 0 || (light && duration < MIN_LIGHT_GESTURE_NS)) return;
         boolean longGesture = duration > LONG_PROXIMITY_NS;
@@ -455,6 +465,7 @@ public class CookingFragment extends Fragment implements SensorEventListener {
     // ===== Tajmeri =====
 
     private RecipeStep currentTimedStep() {
+        int page = cookingModel.getPage();
         if (recipe == null || page <= 0 || page > steps.size()) return null;
         RecipeStep step = steps.get(page - 1);
         Integer minutes = step.getDurationMinutes();
@@ -469,22 +480,22 @@ public class CookingFragment extends Fragment implements SensorEventListener {
         RecipeStep step = currentTimedStep();
         if (!canNavigate() || step == null) return false;
         String key = timerKey(step);
-        Bundle previous = timers.getBundle(key);
-        if (previous != null && timerService.remainingMillis(previous.getLong("deadline")) > 0) return true;
+        Bundle previous = cookingModel.getTimers().getBundle(key);
+        if (previous != null && cookingModel.remainingMillis(previous.getLong("deadline")) > 0) return true;
 
         if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS);
             return false;
         }
-        if (!timerService.canSchedule()) {
+        if (!cookingModel.canSchedule()) {
             proximityStart = -1;
             exitDialog = new MaterialAlertDialogBuilder(requireContext())
                     .setMessage(R.string.cooking_timer_exact_permission)
                     .setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton(R.string.cooking_timer_settings, (dialog, which) -> {
                         try {
-                            startActivity(timerService.permissionIntent());
+                            startActivity(cookingModel.permissionIntent());
                         } catch (RuntimeException exception) {
                             Toast.makeText(requireContext(), R.string.cooking_timer_start_failed,
                                     Toast.LENGTH_SHORT).show();
@@ -495,20 +506,12 @@ public class CookingFragment extends Fragment implements SensorEventListener {
             return false;
         }
 
-        String id = UUID.randomUUID().toString();
+        // Zakazivanje i cuvanje tajmera
         try {
-            long deadline = timerService.start(id, recipe.getId(), recipe.getTitle(),
-                    step.getTitle(), step.getDurationMinutes());
-            Bundle timer = new Bundle();
-            timer.putString("id", id);
-            timer.putString("title", step.getTitle());
-            timer.putInt("page", page);
-            timer.putLong("deadline", deadline);
-            timers.putBundle(key, timer);
-            saveSession();
+            cookingModel.startTimer(recipe, step);
             renderTimers();
-            Toast.makeText(requireContext(), getString(R.string.cooking_timer_started, page),
-                    Toast.LENGTH_SHORT).show();
+            String message = getString(R.string.cooking_timer_started, cookingModel.getPage());
+            Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
             return true;
         } catch (RuntimeException exception) {
             Toast.makeText(requireContext(), R.string.cooking_timer_start_failed, Toast.LENGTH_SHORT).show();
@@ -516,58 +519,59 @@ public class CookingFragment extends Fragment implements SensorEventListener {
         }
     }
 
-    private void cancelAllTimers() {
-        timerHandler.removeCallbacks(timerTick);
-        for (String key : timers.keySet()) {
-            Bundle timer = timers.getBundle(key);
-            if (timer == null) continue;
-            String id = timer.getString("id");
-            if (id != null) timerService.cancel(id);
-        }
-        timers.clear();
-    }
-
     private void cancelCurrentTimer() {
         RecipeStep step = currentTimedStep();
         if (!canNavigate() || step == null) return;
-        Bundle timer = timers.getBundle(timerKey(step));
-        if (timer == null || timerService.remainingMillis(timer.getLong("deadline")) == 0) return;
-        timerService.cancel(timer.getString("id"));
-        timer.putLong("deadline", -1L);
-        saveSession();
+        Bundle timer = cookingModel.getTimers().getBundle(timerKey(step));
+        if (timer == null || cookingModel.remainingMillis(timer.getLong("deadline")) == 0) return;
+        cookingModel.cancelTimer(timer);
         renderTimers();
     }
 
     private void renderTimers() {
         View root = getView();
-        if (root == null || timerService == null) return;
+        if (root == null || cookingModel == null) return;
 
         RecipeStep step = currentTimedStep();
         View panel = root.findViewById(R.id.ll_cooking_timer);
         panel.setVisibility(step == null ? View.GONE : View.VISIBLE);
-        if (step != null) {
-            Bundle timer = timers.getBundle(timerKey(step));
-            long deadline = timer == null ? -1L : timer.getLong("deadline");
-            long remaining = timerService.remainingMillis(deadline);
-            boolean running = remaining > 0;
-            boolean finished = timer != null && deadline > 0 && !running;
-            long display = running ? remaining : finished ? 0 : step.getDurationMinutes() * 60_000L;
-            text(root, R.id.tv_cooking_timer_remaining).setText(formatTimer(display));
-            text(root, R.id.tv_cooking_timer_status).setText(running ? R.string.cooking_timer_running
-                    : finished ? R.string.cooking_timer_done : R.string.cooking_timer_ready);
-            Button start = root.findViewById(R.id.btn_cooking_timer_start);
-            start.setVisibility(running ? View.GONE : View.VISIBLE);
-            start.setText(finished ? R.string.cooking_timer_restart : R.string.cooking_timer_start);
-            root.findViewById(R.id.btn_cooking_timer_cancel).setVisibility(running ? View.VISIBLE : View.GONE);
-        }
+        if (step != null) renderCurrentTimer(root, step);
 
+        renderActiveTimers(root);
+    }
+
+    private void renderCurrentTimer(View root, RecipeStep step) {
+        Bundle timer = cookingModel.getTimers().getBundle(timerKey(step));
+        long deadline = timer == null ? -1L : timer.getLong("deadline");
+        long remaining = cookingModel.remainingMillis(deadline);
+        boolean running = remaining > 0;
+        boolean finished = timer != null && deadline > 0 && !running;
+        long display = step.getDurationMinutes() * 60_000L;
+        int status = R.string.cooking_timer_ready;
+        if (finished) {
+            display = 0;
+            status = R.string.cooking_timer_done;
+        }
+        if (running) {
+            display = remaining;
+            status = R.string.cooking_timer_running;
+        }
+        text(root, R.id.tv_cooking_timer_remaining).setText(formatTimer(display));
+        text(root, R.id.tv_cooking_timer_status).setText(status);
+        Button start = root.findViewById(R.id.btn_cooking_timer_start);
+        start.setVisibility(running ? View.GONE : View.VISIBLE);
+        start.setText(finished ? R.string.cooking_timer_restart : R.string.cooking_timer_start);
+        root.findViewById(R.id.btn_cooking_timer_cancel).setVisibility(running ? View.VISIBLE : View.GONE);
+    }
+
+    private void renderActiveTimers(View root) {
         StringBuilder active = new StringBuilder();
-        List<String> keys = new ArrayList<>(timers.keySet());
+        List<String> keys = new ArrayList<>(cookingModel.getTimers().keySet());
         keys.sort((first, second) -> Integer.compare(Integer.parseInt(first), Integer.parseInt(second)));
         for (String key : keys) {
-            Bundle timer = timers.getBundle(key);
+            Bundle timer = cookingModel.getTimers().getBundle(key);
             if (timer == null) continue;
-            long remaining = timerService.remainingMillis(timer.getLong("deadline"));
+            long remaining = cookingModel.remainingMillis(timer.getLong("deadline"));
             if (remaining == 0) continue;
             if (active.length() > 0) active.append('\n');
             active.append(getString(R.string.cooking_timer_active_item, timer.getInt("page"),
@@ -597,6 +601,7 @@ public class CookingFragment extends Fragment implements SensorEventListener {
     }
 
     private void renderPage() {
+        int page = cookingModel.getPage();
         View root = requireView();
         root.findViewById(R.id.tv_cooking_notice).setVisibility(View.GONE);
         root.findViewById(R.id.ll_cooking_content).setVisibility(View.VISIBLE);
@@ -613,7 +618,7 @@ public class CookingFragment extends Fragment implements SensorEventListener {
 
     private void bindStep(View root, RecipeStep step) {
         text(root, R.id.tv_cooking_step_counter).setText(getString(
-                R.string.cooking_step_counter, page, steps.size()));
+                R.string.cooking_step_counter, cookingModel.getPage(), steps.size()));
         text(root, R.id.tv_cooking_step_title).setText(step.getTitle());
         text(root, R.id.tv_cooking_step_description).setText(step.getDescription());
 
@@ -644,6 +649,7 @@ public class CookingFragment extends Fragment implements SensorEventListener {
         if (step.getPhotos() != null) {
             for (MediaAsset photo : step.getPhotos()) {
                 if (photo == null || photo.getUri() == null || photo.getUri().isBlank()) continue;
+                // S2 Izostavljanje moderisanih fotografija
                 String targetId = ReportTarget.recipeStepPhotoTargetId(recipe.getId(), photo.getUri());
                 if (targetId == null || !removedPhotos.contains(targetId)) {
                     photoUrls.add(photo.getUri());
@@ -672,6 +678,7 @@ public class CookingFragment extends Fragment implements SensorEventListener {
         ImageView image = root.findViewById(R.id.iv_cooking_step_photo);
         String url = photoUrls.get(photoIndex);
         Glide.with(this).load(url).into(image);
+        // S2 Prijavljivanje fotografije
         ReportUi.bindPhotoReport((MainActivity) requireActivity(), image,
                 photoReportingAvailable ? ReportTarget.recipeStepPhotoTargetId(recipe.getId(), url) : null);
     }
@@ -688,4 +695,23 @@ public class CookingFragment extends Fragment implements SensorEventListener {
         return root.findViewById(id);
     }
 
+    // ===== S2 Report =====
+
+    private void observePhotoModeration(View root, String recipeId) {
+        ReportService reports = ReportUi.serviceIfConfigured(requireContext());
+        if (reports != null) {
+            stopPhotoModeration = reports.observeRemovedRecipePhotos(recipeId, (removed, available) -> {
+                if (getView() != root || closing
+                        || (photoReportingAvailable == available && removedPhotos.equals(removed))) {
+                    return;
+                }
+                removedPhotos = removed;
+                photoReportingAvailable = available;
+                if (recipe != null && !steps.isEmpty()) {
+                    String selectedPhoto = photoUrls.isEmpty() ? null : photoUrls.get(photoIndex);
+                    bindPhotos(root, steps.get(cookingModel.getPage() - 1), selectedPhoto);
+                }
+            });
+        }
+    }
 }

@@ -12,6 +12,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
@@ -19,19 +20,14 @@ import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.account.PublicProfile;
 import com.siit.recipeapp.data.model.location.Location;
 import com.siit.recipeapp.data.model.recipe.Recipe;
-import com.siit.recipeapp.data.repository.AppRepositories;
-import com.siit.recipeapp.data.remote.UserDataSession;
-import com.siit.recipeapp.domain.profile.ProfileService;
-import com.siit.recipeapp.domain.service.ReportService;
 import com.siit.recipeapp.ui.profile.CountryFlag;
 import com.siit.recipeapp.ui.profile.ProfileFragment;
 import com.siit.recipeapp.ui.profile.PublicProfileFragment;
-import com.siit.recipeapp.ui.report.ReportUi;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 
+// S1 Prikazuje profil autora i njegove objavljene recepte.
 public class UserRecipesFragment extends Fragment {
 
     // Argumenti
@@ -40,27 +36,15 @@ public class UserRecipesFragment extends Fragment {
     public static final String ARG_USERNAME = "username";
 
 
-    // Svojstva
-
-    private List<Recipe> recipes;
-    private Set<String> removedRecipeIds;
-    private boolean fromCache;
-    private boolean listFailed;
-
-
     // Veze
 
-    private ProfileService profileService;
+    private UserRecipesViewModel model;
     private RecipeListPresentation presentation;
-    private ReportService reportService;
-    private Runnable stopRecipes;
-    private Runnable stopModeration;
 
 
     // Constructor
 
     public UserRecipesFragment() {
-        // Required empty public constructor
     }
 
     public static UserRecipesFragment newInstance(String userId, String username) {
@@ -73,11 +57,10 @@ public class UserRecipesFragment extends Fragment {
     }
 
 
-    // ===== Lifecycle =====
+    // ===== Zivotni ciklus =====
 
     @Override
-    public View onCreateView(LayoutInflater inflater, ViewGroup container,
-                             Bundle savedInstanceState) {
+    public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         return inflater.inflate(R.layout.fragment_user_recipes, container, false);
     }
 
@@ -85,41 +68,35 @@ public class UserRecipesFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        profileService = AppRepositories.createProfileService(requireContext());
-        reportService = ReportUi.serviceIfConfigured(requireContext());
-        recipes = null;
-        removedRecipeIds = null;
-        listFailed = false;
-        fromCache = false;
-
+        model = new ViewModelProvider(this).get(UserRecipesViewModel.class);
         RecyclerView rvRecipes = view.findViewById(R.id.rv_user_recipes);
         ImageButton btnViewMode = view.findViewById(R.id.btn_recipe_list_view_mode);
 
-        presentation = new RecipeListPresentation(
-                rvRecipes, btnViewMode, Glide.with(this), reportService,
-                AppRepositories.createRecipeService(requireContext()), this::openRecipe);
+        presentation = new RecipeListPresentation(rvRecipes, btnViewMode, Glide.with(this),
+                model.getReportService(), model.getRecipeService(), recipe -> openRecipe(recipe));
         showListMessage(view, R.string.user_recipes_loading);
+
+        model.profile().observe(getViewLifecycleOwner(), profile -> {
+            if (profile != null) bindProfile(profile, view);
+        });
+        model.profileUnavailable().observe(getViewLifecycleOwner(), unavailable -> {
+            if (Boolean.TRUE.equals(unavailable)) showUnavailable(view);
+        });
+        model.recipes().observe(getViewLifecycleOwner(), state -> {
+            if (state != null) renderRecipes(view, state);
+        });
 
         Bundle args = getArguments();
         if (args == null) {
             showUnavailable(view);
             return;
         }
-
-        profileService.loadPublicProfile(args.getString(ARG_USER_ID), args.getString(ARG_USERNAME),
-                profile -> {
-                    if (!isCurrentView(view)) return;
-                    bindProfile(profile, view);
-                    observeRecipes(profile.userId, view);
-                }, error -> showUnavailable(view));
+        model.load(args.getString(ARG_USER_ID), args.getString(ARG_USERNAME));
     }
 
     @Override
     public void onDestroyView() {
-        if (stopRecipes != null) stopRecipes.run();
-        if (stopModeration != null) stopModeration.run();
-        stopRecipes = null;
-        stopModeration = null;
+        model.stop();
         if (presentation != null) {
             presentation.dispose();
         }
@@ -179,52 +156,13 @@ public class UserRecipesFragment extends Fragment {
 
     // ===== Recepti =====
 
-    private void observeRecipes(String authorId, View view) {
-        if (reportService == null) {
-            showListMessage(view, R.string.user_recipes_load_failed);
-            return;
-        }
-
-        stopRecipes = profileService.observePublishedRecipes(authorId, (values, cached) -> {
-            if (!isCurrentView(view)) return;
-            recipes = values;
-            fromCache = cached;
-            renderRecipes(view);
-        }, error -> onListError(view));
-
-        stopModeration = reportService.observeRemovedRecipeIds(ids -> {
-            if (!isCurrentView(view)) return;
-            removedRecipeIds = ids;
-            renderRecipes(view);
-        }, error -> onListError(view));
-    }
-
-    private void renderRecipes(View view) {
-        if (listFailed || recipes == null || removedRecipeIds == null) return;
-        List<Recipe> visible = new ArrayList<>();
-        for (Recipe recipe : recipes) {
-            if (!removedRecipeIds.contains(recipe.getId())) {
-                visible.add(recipe);
-            }
-        }
-
-        if (fromCache && visible.isEmpty()) {
-            showListMessage(view, R.string.user_recipes_not_cached);
-            return;
-        }
-
+    private void renderRecipes(View view, RecipeListViewModel.ListState state) {
         RecyclerView rvRecipes = view.findViewById(R.id.rv_user_recipes);
         TextView tvEmpty = view.findViewById(R.id.tv_user_recipes_empty);
-        presentation.setRecipes(visible);
-        tvEmpty.setText(R.string.user_recipes_empty);
-        tvEmpty.setVisibility(visible.isEmpty() ? View.VISIBLE : View.GONE);
-        rvRecipes.setVisibility(visible.isEmpty() ? View.GONE : View.VISIBLE);
-    }
-
-    private void onListError(View view) {
-        if (!isCurrentView(view)) return;
-        listFailed = true;
-        showListMessage(view, R.string.user_recipes_load_failed);
+        presentation.setRecipes(state.recipes);
+        tvEmpty.setText(state.message);
+        tvEmpty.setVisibility(state.recipes.isEmpty() ? View.VISIBLE : View.GONE);
+        rvRecipes.setVisibility(state.recipes.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
     private void showListMessage(View view, int message) {
@@ -238,7 +176,7 @@ public class UserRecipesFragment extends Fragment {
     // Otvaranje profila autora
     private void openProfile(PublicProfile profile) {
 
-        String ownerId = UserDataSession.currentOwnerId(requireContext());
+        String ownerId = model.getOwnerId();
         Fragment fragment;
 
         if (ownerId != null && ownerId.equals(profile.userId)) {

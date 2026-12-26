@@ -5,30 +5,25 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.TextView;
 import android.widget.ImageButton;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.button.MaterialButton;
 import com.bumptech.glide.Glide;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
-
 import com.siit.recipeapp.R;
-import com.siit.recipeapp.RecipeApplication;
 import com.siit.recipeapp.data.model.recipe.Recipe;
-import com.siit.recipeapp.data.repository.AppRepositories;
-import com.siit.recipeapp.domain.recipe.RecipeService;
-import com.siit.recipeapp.domain.service.ReportService;
-import com.siit.recipeapp.ui.report.ReportUi;
 
 import java.util.ArrayList;
-import java.util.List;
-import java.util.Set;
 
+
+// S1 Prikazuje sopstvene i omiljene recepte.
 public class RecipeListFragment extends Fragment {
 
     // Argumenti
@@ -40,49 +35,34 @@ public class RecipeListFragment extends Fragment {
 
     private boolean favorites = false;
     private boolean modeInitialized;
-    private boolean ownRecipesLoaded;
-    private List<Recipe> myRecipes = new ArrayList<>();
-    private List<Recipe> favoriteRecipes;
-    private Set<String> removedRecipeIds;
-    private boolean favoritesIncomplete;
-    private boolean favoritesFailed;
-    private Object favoritesBinding;
-
-
     // Veze
 
-    private RecipeService recipeService;
+    private RecipeListViewModel model;
     private RecipeListPresentation presentation;
-    private ReportService reportService;
-    private Runnable stopFavorites;
-    private Runnable stopModeration;
 
 
     // Constructor
 
     public RecipeListFragment() {
-        // Required empty public constructor
     }
 
 
-    // ===== Lifecycle =====
+    // ===== Zivotni ciklus =====
 
     @Override
-    public View onCreateView(LayoutInflater inflater, ViewGroup container,
-                             Bundle savedInstanceState) {
+    public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
 
         return inflater.inflate(
                 R.layout.fragment_recipe_list, container, false);
     }
 
     @Override
-    public void onViewCreated(@NonNull View view,
-                              @Nullable Bundle savedInstanceState) {
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
 
         super.onViewCreated(view, savedInstanceState);
 
 
-        // ===== Povezivanje =====
+        // Povezivanje
 
         MaterialButton btnMyRecipes =
                 view.findViewById(R.id.btn_recipe_list_my_recipes);
@@ -99,10 +79,9 @@ public class RecipeListFragment extends Fragment {
         RecyclerView rvRecipes =
                 view.findViewById(R.id.rv_recipe_list);
 
-        recipeService = AppRepositories.createRecipeService(requireContext());
-        reportService = ReportUi.serviceIfConfigured(requireContext());
+        model = new ViewModelProvider(this).get(RecipeListViewModel.class);
         presentation = new RecipeListPresentation(rvRecipes, btnViewMode, Glide.with(this),
-                reportService, recipeService, this::onRecipeClicked);
+                model.getReportService(), model.getRecipeService(), recipe -> onRecipeClicked(recipe));
 
         if (savedInstanceState != null) {
 
@@ -116,13 +95,13 @@ public class RecipeListFragment extends Fragment {
         modeInitialized = true;
 
 
-        // ===== Navigacija =====
+        // Navigacija
 
         btnMyRecipes.setOnClickListener(v -> {
 
             if (!favorites) return;
             favorites = false;
-            stopFavoriteRecipes();
+            model.stopFavoriteRecipes();
             updateMode(view);
         });
 
@@ -131,7 +110,7 @@ public class RecipeListFragment extends Fragment {
             if (favorites) return;
             favorites = true;
             updateMode(view);
-            observeFavoriteRecipes(view);
+            model.observeFavoriteRecipes();
         });
 
         btnCreate.setOnClickListener(v -> {
@@ -145,30 +124,26 @@ public class RecipeListFragment extends Fragment {
         });
 
 
-        // ===== Funkcionalnosti =====
+        // Funkcionalnosti
 
-        // Pracenje promena recepata u lokalnoj bazi
-        recipeService.observeOwnRecipes()
-                .observe(getViewLifecycleOwner(), recipes -> {
-
-                    myRecipes = recipes;
-                    ownRecipesLoaded = true;
-                    if (!favorites) updateMode(view);
-                });
+        // Pracenje stanja obe liste
+        model.ownState().observe(getViewLifecycleOwner(), state -> {
+            if (!favorites) updateMode(view);
+        });
+        model.favoriteState().observe(getViewLifecycleOwner(), state -> {
+            if (favorites && presentation != null) updateMode(view);
+        });
 
         updateMode(view);
-        if (favorites) observeFavoriteRecipes(view);
+        if (favorites) model.observeFavoriteRecipes();
 
         // Osvezavanje udaljenih podataka
-        RecipeApplication application =
-                (RecipeApplication) requireActivity().getApplication();
-
-        application.syncSignedInUser();
+        model.refresh();
     }
 
     @Override
     public void onDestroyView() {
-        stopFavoriteRecipes();
+        model.stopFavoriteRecipes();
         if (presentation != null) presentation.dispose();
         presentation = null;
         super.onDestroyView();
@@ -223,26 +198,17 @@ public class RecipeListFragment extends Fragment {
         updateTab(btnMyRecipes, !favorites);
         updateTab(btnFavorites, favorites);
 
-        if (favorites) {
-
-            renderFavoriteRecipes(view);
-            btnCreate.setVisibility(View.GONE);
-
-        } else {
-
-            presentation.setRecipes(myRecipes);
-
-            tvEmpty.setText(ownRecipesLoaded
-                    ? R.string.recipe_list_empty : R.string.search_loading);
-
-            tvEmpty.setVisibility(
-                    myRecipes.isEmpty() ? View.VISIBLE : View.GONE);
-
-            rvRecipes.setVisibility(
-                    myRecipes.isEmpty() ? View.GONE : View.VISIBLE);
-
-            btnCreate.setVisibility(View.VISIBLE);
+        RecipeListViewModel.ListState state = favorites ? model.favoriteState().getValue()
+                : model.ownState().getValue();
+        if (state == null) {
+            state = new RecipeListViewModel.ListState(new ArrayList<>(), R.string.search_loading);
         }
+
+        presentation.setRecipes(state.recipes);
+        tvEmpty.setText(state.message);
+        tvEmpty.setVisibility(state.recipes.isEmpty() ? View.VISIBLE : View.GONE);
+        rvRecipes.setVisibility(state.recipes.isEmpty() ? View.GONE : View.VISIBLE);
+        btnCreate.setVisibility(favorites ? View.GONE : View.VISIBLE);
     }
 
     // Azuriranje izgleda jednog taba
@@ -256,74 +222,5 @@ public class RecipeListFragment extends Fragment {
         button.setTextColor(text);
         button.setStrokeWidth(0);
         button.setSelected(selected);
-    }
-
-    // ===== Omiljeni recepti =====
-
-    private void observeFavoriteRecipes(View view) {
-        Object binding = new Object();
-        favoritesBinding = binding;
-        if (reportService == null) {
-            onFavoritesError(view, binding);
-            return;
-        }
-
-        stopFavorites = recipeService.observeFavoriteRecipes((recipes, incomplete) -> {
-            if (!isFavoritesView(view, binding)) return;
-            favoriteRecipes = recipes;
-            favoritesIncomplete = incomplete;
-            renderFavoriteRecipes(view);
-        }, error -> onFavoritesError(view, binding));
-
-        stopModeration = reportService.observeRemovedRecipeIds(ids -> {
-            if (!isFavoritesView(view, binding)) return;
-            removedRecipeIds = ids;
-            renderFavoriteRecipes(view);
-        }, error -> onFavoritesError(view, binding));
-    }
-
-    private void renderFavoriteRecipes(View view) {
-        List<Recipe> visible = new ArrayList<>();
-        int message = R.string.recipe_favorites_loading;
-
-        if (favoritesFailed) {
-            message = R.string.recipe_favorites_load_failed;
-        } else if (favoriteRecipes != null && removedRecipeIds != null) {
-            for (Recipe recipe : favoriteRecipes) {
-                if (!removedRecipeIds.contains(recipe.getId())) visible.add(recipe);
-            }
-            message = favoritesIncomplete ? R.string.recipe_favorites_not_available
-                    : R.string.recipe_list_empty_favorites;
-        }
-
-        presentation.setRecipes(visible);
-        TextView tvEmpty = view.findViewById(R.id.tv_recipe_list_empty);
-        RecyclerView rvRecipes = view.findViewById(R.id.rv_recipe_list);
-        tvEmpty.setText(message);
-        tvEmpty.setVisibility(visible.isEmpty() ? View.VISIBLE : View.GONE);
-        rvRecipes.setVisibility(visible.isEmpty() ? View.GONE : View.VISIBLE);
-    }
-
-    private void onFavoritesError(View view, Object binding) {
-        if (!isFavoritesView(view, binding)) return;
-        favoritesFailed = true;
-        renderFavoriteRecipes(view);
-    }
-
-    private boolean isFavoritesView(View view, Object binding) {
-        return isAdded() && getView() == view && presentation != null
-                && favorites && favoritesBinding == binding;
-    }
-
-    private void stopFavoriteRecipes() {
-        favoritesBinding = null;
-        if (stopFavorites != null) stopFavorites.run();
-        if (stopModeration != null) stopModeration.run();
-        stopFavorites = null;
-        stopModeration = null;
-        favoriteRecipes = null;
-        removedRecipeIds = null;
-        favoritesFailed = false;
-        favoritesIncomplete = false;
     }
 }

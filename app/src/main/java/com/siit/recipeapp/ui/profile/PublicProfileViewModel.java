@@ -48,7 +48,7 @@ public class PublicProfileViewModel extends AndroidViewModel {
     }
 
 
-    // ===== Getters =====
+    // Getters
 
     public LiveData<PublicProfile> getProfile() {
         return profile;
@@ -60,6 +60,15 @@ public class PublicProfileViewModel extends AndroidViewModel {
 
     public LiveData<Integer> getRecipeCount() {
         return recipeCount;
+    }
+
+
+    // ===== Zivotni ciklus =====
+
+    @Override
+    protected void onCleared() {
+        stopObserving();
+        super.onCleared();
     }
 
 
@@ -90,17 +99,13 @@ public class PublicProfileViewModel extends AndroidViewModel {
     }
 
     public void stopObserving() {
+        // Ponisti zahteve i ukloni aktivne posmatrace.
         requestId++;
-        if (stopRecipes != null) stopRecipes.run();
-        if (stopModeration != null) stopModeration.run(); // S2
-        stopRecipes = null;
-        stopModeration = null;
-    }
 
-    @Override
-    protected void onCleared() {
-        stopObserving();
-        super.onCleared();
+        if (stopRecipes != null) stopRecipes.run();
+        stopRecipes = null;
+
+        stopObservingModeration(); // S2
     }
 
 
@@ -143,6 +148,12 @@ public class PublicProfileViewModel extends AndroidViewModel {
 
 
     // ===== S2 Report =====
+
+    private void stopObservingModeration() {
+
+        if (stopModeration != null) stopModeration.run();
+        stopModeration = null;
+    }
 
     private void observeModeration(int currentRequest) {
         stopModeration = reportService.observeRemovedRecipeIds(ids -> {

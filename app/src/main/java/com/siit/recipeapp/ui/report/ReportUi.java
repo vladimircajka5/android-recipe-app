@@ -18,7 +18,7 @@ import com.siit.recipeapp.data.remote.UserDataSession;
 import com.siit.recipeapp.data.repository.firebase.FirebaseReportRepository;
 import com.siit.recipeapp.data.repository.supabase.SupabaseCommentPhotos;
 import com.siit.recipeapp.domain.service.ReportService;
-import com.siit.recipeapp.ui.recipe.CommentPhotoLoader;
+import com.siit.recipeapp.ui.comments.CommentPhotoLoader;
 
 import java.text.DateFormat;
 import java.util.Date;

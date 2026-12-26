@@ -20,12 +20,17 @@ import com.siit.recipeapp.R;
 public class ForgotPasswordFragment extends Fragment {
 
     // Veze
+
     private AuthViewModel model;
 
+
     // Constructor
+
     public ForgotPasswordFragment() {
-        // Required empty public constructor
     }
+
+
+    // ===== Zivotni ciklus =====
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
@@ -37,7 +42,7 @@ public class ForgotPasswordFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         model = new ViewModelProvider(this).get(AuthViewModel.class);
 
-        // ===== Povezivanje =====
+        // Povezivanje UI elemenata
 
         TextInputEditText etEmail = view.findViewById(R.id.et_forgot_password_email);
         TextView tvError = view.findViewById(R.id.tv_forgot_password_error);
@@ -45,14 +50,12 @@ public class ForgotPasswordFragment extends Fragment {
         Button btnSubmit = view.findViewById(R.id.btn_forgot_password_submit);
         Button btnCancel = view.findViewById(R.id.btn_forgot_password_cancel);
 
-        // ===== Navigacija =====
+        // Navigacija
 
         // Povratak na Login
-        btnCancel.setOnClickListener(v -> {
-            getParentFragmentManager().popBackStack();
-        });
+        btnCancel.setOnClickListener(v -> getParentFragmentManager().popBackStack());
 
-        // ===== Stanje ekrana =====
+        // Posmatranje stanja ekrana
 
         model.getBusy().observe(getViewLifecycleOwner(), busy -> {
             boolean enabled = !Boolean.TRUE.equals(busy);
@@ -61,16 +64,18 @@ public class ForgotPasswordFragment extends Fragment {
         });
         model.getPasswordSuccess().observe(getViewLifecycleOwner(), success -> {
             if (!Boolean.TRUE.equals(success)) return;
+
             model.clearResult();
             handleResetPasswordSuccess(view);
         });
         model.getError().observe(getViewLifecycleOwner(), message -> {
             if (message == null) return;
+
             model.clearResult();
             handleResetPasswordError(view, btnSubmit, btnCancel, tvError, message);
         });
 
-        // ===== Funkcionalnosti =====
+        // Korisnicke akcije
 
         // Slanje emaila za resetovanje lozinke
         btnSubmit.setOnClickListener(v -> {
@@ -85,18 +90,15 @@ public class ForgotPasswordFragment extends Fragment {
         });
     }
 
-    // ===== Privatne metode =====
+
+    // ===== Rezultati operacije =====
 
     // Uspesno slanje emaila
     private void handleResetPasswordSuccess(View view) {
 
-        if (!isAdded() || getView() != view) {
-            return;
-        }
+        if (!isAdded() || getView() != view) return;
 
-        Toast.makeText(requireContext(),
-                R.string.forgot_password_sent,
-                Toast.LENGTH_LONG).show();
+        Toast.makeText(requireContext(), R.string.forgot_password_sent, Toast.LENGTH_LONG).show();
 
         getParentFragmentManager().popBackStack();
     }
@@ -109,9 +111,7 @@ public class ForgotPasswordFragment extends Fragment {
             TextView tvError,
             String message) {
 
-        if (!isAdded() || getView() != view) {
-            return;
-        }
+        if (!isAdded() || getView() != view) return;
 
         btnSubmit.setEnabled(true);
         btnCancel.setEnabled(true);

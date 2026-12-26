@@ -13,6 +13,7 @@ import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.account.Profile;
 import com.siit.recipeapp.data.repository.AppRepositories;
 import com.siit.recipeapp.domain.profile.ProfileService;
+import com.siit.recipeapp.domain.profile.ProfileValidator;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -20,10 +21,13 @@ import java.util.concurrent.Executors;
 // S1 Ucitava profil i cuva izmene nezavisno od zivotnog ciklusa prikaza.
 public class EditProfileViewModel extends AndroidViewModel {
 
-    // Svojstva
+    // Konstante
 
     public static final int SAVING = -1;
     public static final int SUCCESS = 0;
+
+    // Svojstva
+
     private final MutableLiveData<Integer> result = new MutableLiveData<>();
     private final MutableLiveData<String> imageUrl = new MutableLiveData<>();
     private final LiveData<Profile> profile;
@@ -43,7 +47,7 @@ public class EditProfileViewModel extends AndroidViewModel {
     }
 
 
-    // ===== Getters =====
+    // Getters
 
     public String getOwnerId() {
         return service.getOwnerId();
@@ -73,7 +77,9 @@ public class EditProfileViewModel extends AndroidViewModel {
         String ownerId = service.getOwnerId();
         if (ownerId == null) return;
 
-        service.loadPublicProfile(ownerId, null, value -> imageUrl.setValue(value.imageUrl), error -> { });
+        service.loadPublicProfile(ownerId, null, value -> imageUrl.setValue(value.imageUrl), error -> {
+            // Zadrzi prethodnu sliku ako udaljeni profil nije dostupan.
+        });
     }
 
 
@@ -87,6 +93,13 @@ public class EditProfileViewModel extends AndroidViewModel {
 
         if (Integer.valueOf(SAVING).equals(result.getValue())) return;
 
+        // Validacija pre postavljanja fotografije ili drugih izmena.
+        if (!ProfileValidator.isValid(profile)) {
+            result.setValue(R.string.edit_profile_invalid_data);
+            return;
+        }
+
+        // Cuvanje podataka izvan UI niti
         result.setValue(SAVING);
         executor.execute(() -> saveChanges(profile, photoEdited, photo));
     }
@@ -110,10 +123,14 @@ public class EditProfileViewModel extends AndroidViewModel {
             result.postValue(SUCCESS);
         } catch (RuntimeException error) {
             Log.w("EditProfile", "Profile data save failed", error);
-            result.postValue(photoEdited ? R.string.edit_profile_data_failed_after_photo
-                    : R.string.edit_profile_save_failed);
+            int message = photoEdited ? R.string.edit_profile_data_failed_after_photo
+                    : R.string.edit_profile_save_failed;
+            result.postValue(message);
         }
     }
+
+
+    // ===== Zivotni ciklus =====
 
     @Override
     protected void onCleared() {

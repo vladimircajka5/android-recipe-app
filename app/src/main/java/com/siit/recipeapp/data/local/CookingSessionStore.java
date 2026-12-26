@@ -1,4 +1,4 @@
-package com.siit.recipeapp.ui.cooking;
+package com.siit.recipeapp.data.local;
 
 import android.content.Context;
 import android.content.SharedPreferences;

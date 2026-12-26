@@ -29,6 +29,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 
+// Prikazuje kartice recepata i stanje omiljenih recepata.
 public class RecipeCardAdapter
         extends RecyclerView.Adapter<RecipeCardAdapter.RecipeViewHolder> {
 
@@ -54,13 +55,15 @@ public class RecipeCardAdapter
 
     // Constructor
 
-    public RecipeCardAdapter(Consumer<Recipe> onClick, ReportService reportService,
-                             RecipeService recipeService) {
+    public RecipeCardAdapter(Consumer<Recipe> onClick, ReportService reportService, RecipeService recipeService) {
         this(onClick, reportService, recipeService, ViewGroup.LayoutParams.MATCH_PARENT);
     }
 
-    public RecipeCardAdapter(Consumer<Recipe> onClick, ReportService reportService,
-                             RecipeService recipeService, int cardWidth) {
+    public RecipeCardAdapter(
+            Consumer<Recipe> onClick,
+            ReportService reportService,
+            RecipeService recipeService,
+            int cardWidth) {
         this.onClick = onClick;
         this.reportService = reportService;
         this.recipeService = recipeService;
@@ -73,8 +76,7 @@ public class RecipeCardAdapter
     // Kreiranje kartice
     @NonNull
     @Override
-    public RecipeViewHolder onCreateViewHolder(
-            @NonNull ViewGroup parent, int viewType) {
+    public RecipeViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
 
         View view = LayoutInflater.from(parent.getContext())
                 .inflate(R.layout.item_recipe, parent, false);
@@ -89,8 +91,7 @@ public class RecipeCardAdapter
 
     // Popunjavanje kartice podacima recepta
     @Override
-    public void onBindViewHolder(
-            @NonNull RecipeViewHolder holder, int position) {
+    public void onBindViewHolder(@NonNull RecipeViewHolder holder, int position) {
 
         Recipe recipe = recipes.get(position);
 
@@ -105,29 +106,12 @@ public class RecipeCardAdapter
         bindFavorite(holder, recipe);
         holder.btnFavorite.setOnClickListener(v -> toggleFavorite(recipe, v));
 
-        stopObserving(holder);
-        String imageUrl = getPhotoUrl(recipe);
-        Glide.with(holder.itemView).clear(holder.ivImage);
-        if (reportService == null || imageUrl == null) {
-            showPhoto(holder, imageUrl);
-            return;
-        }
-
-        String targetId = ReportTarget.recipePhotoTargetId(recipe.getId(), true, imageUrl);
-        Object binding = new Object();
-        holder.photoBinding = binding;
-        observing.add(holder);
-        holder.stopPhotoListener = reportService.observeRemovedRecipePhotos(recipe.getId(), (removed, available) -> {
-            if (holder.photoBinding == binding) {
-                showPhoto(holder, removed.contains(targetId) ? null : imageUrl);
-            }
-        });
+        bindPhoto(holder, recipe); // S2
     }
 
     // Promena favorita ne zahteva ponovno ucitavanje fotografije kartice
     @Override
-    public void onBindViewHolder(@NonNull RecipeViewHolder holder, int position,
-                                 @NonNull List<Object> payloads) {
+    public void onBindViewHolder(@NonNull RecipeViewHolder holder, int position, @NonNull List<Object> payloads) {
         if (!payloads.isEmpty()) {
             boolean favoriteOnly = true;
             for (Object payload : payloads) {
@@ -142,10 +126,6 @@ public class RecipeCardAdapter
             }
         }
         onBindViewHolder(holder, position);
-    }
-
-    private void showPhoto(RecipeViewHolder holder, String url) {
-        Glide.with(holder.itemView).load(url).centerCrop().into(holder.ivImage);
     }
 
     @Override
@@ -169,15 +149,6 @@ public class RecipeCardAdapter
             stopObserving(holder);
         }
         super.onDetachedFromRecyclerView(recyclerView);
-    }
-
-    private void stopObserving(RecipeViewHolder holder) {
-        holder.photoBinding = null;
-        if (holder.stopPhotoListener != null) {
-            holder.stopPhotoListener.run();
-            holder.stopPhotoListener = null;
-        }
-        observing.remove(holder);
     }
 
     // Broj kartica
@@ -300,6 +271,7 @@ public class RecipeCardAdapter
 
     // ===== ViewHolder =====
 
+    // S1 Cuva reference na elemente jedne kartice.
     public static class RecipeViewHolder
             extends RecyclerView.ViewHolder {
 
@@ -328,4 +300,40 @@ public class RecipeCardAdapter
         }
     }
 
+
+    // ===== S2 Report fotografija =====
+
+    private void bindPhoto(RecipeViewHolder holder, Recipe recipe) {
+        stopObserving(holder);
+        String imageUrl = getPhotoUrl(recipe);
+        Glide.with(holder.itemView).clear(holder.ivImage);
+        if (reportService == null || imageUrl == null) {
+            showPhoto(holder, imageUrl);
+            return;
+        }
+
+        String targetId = ReportTarget.recipePhotoTargetId(recipe.getId(), true, imageUrl);
+        Object binding = new Object();
+        holder.photoBinding = binding;
+        observing.add(holder);
+        holder.stopPhotoListener = reportService.observeRemovedRecipePhotos(recipe.getId(), (removed, available) -> {
+            if (holder.photoBinding == binding) {
+                showPhoto(holder, removed.contains(targetId) ? null : imageUrl);
+            }
+        });
+    }
+
+
+    private void showPhoto(RecipeViewHolder holder, String url) {
+        Glide.with(holder.itemView).load(url).centerCrop().into(holder.ivImage);
+    }
+
+    private void stopObserving(RecipeViewHolder holder) {
+        holder.photoBinding = null;
+        if (holder.stopPhotoListener != null) {
+            holder.stopPhotoListener.run();
+            holder.stopPhotoListener = null;
+        }
+        observing.remove(holder);
+    }
 }
