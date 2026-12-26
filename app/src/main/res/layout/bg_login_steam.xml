@@ -13,6 +13,7 @@
     app:layout_constraintStart_toStartOf="parent"
     app:layout_constraintEnd_toEndOf="parent">
 
+    <!-- Animirana pozadina i dekorativni krugovi -->
     <com.siit.recipeapp.ui.common.AnimatedPhotoBackground
         android:layout_width="0dp"
         android:layout_height="0dp"

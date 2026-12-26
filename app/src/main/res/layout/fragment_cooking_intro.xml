@@ -9,6 +9,7 @@
 
     <include layout="@layout/bg_food_icons" />
 
+    <!-- Pregled recepta i potrebnih sastojaka -->
     <ScrollView
         android:layout_width="0dp"
         android:layout_height="0dp"
@@ -37,20 +38,16 @@
 
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/card_cooking_intro"
+                style="@style/AppTranslucentCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:visibility="gone"
-                app:cardBackgroundColor="@color/app_translucent_background"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/app_outline"
-                app:strokeWidth="1dp">
+                android:visibility="gone">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="16dp">
+                    android:padding="@dimen/form_field_gap">
 
                     <TextView
                         style="@style/AppTitle"
@@ -59,11 +56,12 @@
                         android:gravity="center"
                         android:text="@string/cooking_title" />
 
+                    <!-- Galerija fotografija recepta -->
                     <FrameLayout
                         android:id="@+id/cooking_intro_gallery"
                         android:layout_width="match_parent"
                         android:layout_height="180dp"
-                        android:layout_marginTop="16dp"
+                        android:layout_marginTop="@dimen/form_field_gap"
                         android:visibility="gone">
 
                         <com.google.android.material.imageview.ShapeableImageView
@@ -75,34 +73,26 @@
 
                         <androidx.appcompat.widget.AppCompatImageButton
                             android:id="@+id/btn_cooking_intro_photo_previous"
-                            android:layout_width="48dp"
-                            android:layout_height="48dp"
+                            style="@style/CookingPhotoArrow"
                             android:layout_gravity="center_vertical|start"
-                            android:layout_marginStart="8dp"
-                            android:background="@drawable/ic_recipe_favorite_background"
+                            android:layout_marginStart="@dimen/spacing_small"
                             android:backgroundTint="@color/app_surface"
-                            android:padding="12dp"
                             android:scaleType="fitCenter"
                             android:contentDescription="@string/cooking_previous"
                             android:visibility="gone"
-                            app:srcCompat="@drawable/ic_report_back"
-                            app:tint="@color/app_primary" />
+                            app:srcCompat="@drawable/ic_report_back" />
 
                         <androidx.appcompat.widget.AppCompatImageButton
                             android:id="@+id/btn_cooking_intro_photo_next"
-                            android:layout_width="48dp"
-                            android:layout_height="48dp"
+                            style="@style/CookingPhotoArrow"
                             android:layout_gravity="center_vertical|end"
-                            android:layout_marginEnd="8dp"
-                            android:background="@drawable/ic_recipe_favorite_background"
+                            android:layout_marginEnd="@dimen/spacing_small"
                             android:backgroundTint="@color/app_surface"
-                            android:padding="12dp"
                             android:scaleType="fitCenter"
                             android:rotation="180"
                             android:contentDescription="@string/cooking_next"
                             android:visibility="gone"
-                            app:srcCompat="@drawable/ic_report_back"
-                            app:tint="@color/app_primary" />
+                            app:srcCompat="@drawable/ic_report_back" />
 
                     </FrameLayout>
 
@@ -111,7 +101,7 @@
                         style="@style/AppSubtitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
+                        android:layout_marginTop="@dimen/form_field_gap"
                         android:gravity="center"
                         android:textSize="24sp"
                         tools:text="Homemade Pasta" />
@@ -120,18 +110,19 @@
                         style="@style/AppSubtitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="24dp"
+                        android:layout_marginTop="@dimen/spacing_large"
                         android:gravity="center_vertical"
                         android:drawablePadding="8dp"
                         android:text="@string/recipe_detail_ingredients_title"
                         app:drawableStartCompat="@drawable/ic_cooking_ingredients"
                         app:drawableTint="@color/app_primary" />
 
+                    <!-- Lista sastojaka -->
                     <LinearLayout
                         android:id="@+id/ll_cooking_ingredient_rows"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="@dimen/spacing_small"
                         android:orientation="vertical" />
 
                     <TextView
@@ -139,21 +130,21 @@
                         style="@style/AppTextSecondary"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="@dimen/spacing_small"
                         android:text="@string/cooking_no_ingredients"
                         android:visibility="gone" />
 
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:layout_marginTop="16dp"
+                        android:layout_marginTop="@dimen/form_field_gap"
                         android:background="@color/app_outline"
                         android:alpha="0.6" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
+                        android:layout_marginTop="@dimen/spacing_medium"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
@@ -186,33 +177,27 @@
 
     </ScrollView>
 
+    <!-- Povratak i pocetak kuvanja -->
     <LinearLayout
         android:id="@+id/ll_cooking_intro_navigation"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:paddingHorizontal="24dp"
-        android:paddingVertical="16dp"
-        app:layout_constraintWidth_max="520dp"
+        android:paddingHorizontal="@dimen/spacing_large"
+        android:paddingVertical="@dimen/form_field_gap"
+        app:layout_constraintWidth_max="@dimen/screen_content_max_width"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_cooking_intro_back"
-            style="@style/SecondaryButton"
+            style="@style/CookingSecondaryIconButton"
             android:layout_width="56dp"
             android:layout_height="56dp"
-            android:insetLeft="0dp"
-            android:insetRight="0dp"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            android:padding="0dp"
             android:contentDescription="@string/report_back"
             app:cornerRadius="14dp"
             app:icon="@drawable/ic_report_back"
-            app:iconGravity="textStart"
-            app:iconPadding="0dp"
             app:iconSize="26dp"
             app:iconTint="@color/app_primary" />
 

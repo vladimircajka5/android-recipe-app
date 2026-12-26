@@ -9,7 +9,7 @@
 
     <include layout="@layout/bg_food_icons" />
 
-    <!-- ==================== HEADER ==================== -->
+    <!-- Zaglavlje i akcije kuvanja -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/cooking_toolbar"
         android:layout_width="0dp"
@@ -32,41 +32,27 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_cooking_minimize"
-                style="@style/SecondaryButton"
+                style="@style/CookingSecondaryIconButton"
                 android:layout_width="44dp"
                 android:layout_height="44dp"
                 android:layout_marginEnd="4dp"
                 android:minWidth="0dp"
-                android:insetLeft="0dp"
-                android:insetRight="0dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:padding="0dp"
                 android:scaleX="-1"
                 android:contentDescription="@string/cooking_minimize"
                 app:cornerRadius="10dp"
                 app:icon="@drawable/ic_action_logout"
-                app:iconGravity="textStart"
-                app:iconPadding="0dp"
                 app:iconSize="22dp"
                 app:iconTint="@color/app_primary" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_cooking_stop"
-                style="@style/SecondaryButton"
+                style="@style/CookingSecondaryIconButton"
                 android:layout_width="44dp"
                 android:layout_height="44dp"
                 android:minWidth="0dp"
-                android:insetLeft="0dp"
-                android:insetRight="0dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:padding="0dp"
                 android:contentDescription="@string/cooking_stop"
                 app:cornerRadius="10dp"
                 app:icon="@drawable/ic_action_delete"
-                app:iconGravity="textStart"
-                app:iconPadding="0dp"
                 app:iconSize="22dp"
                 app:iconTint="?attr/colorError"
                 app:strokeColor="?attr/colorError" />
@@ -106,7 +92,7 @@
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
-    <!-- ==================== CONTENT ==================== -->
+    <!-- Sadrzaj aktivnog koraka -->
     <com.siit.recipeapp.ui.cooking.CookingSwipeScrollView
         android:id="@+id/scroll_cooking_content"
         android:layout_width="0dp"
@@ -124,7 +110,7 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:gravity="center_vertical"
-            android:paddingHorizontal="12dp"
+            android:paddingHorizontal="@dimen/spacing_medium"
             android:paddingVertical="6dp">
 
             <TextView
@@ -142,20 +128,16 @@
                 android:orientation="vertical"
                 android:visibility="gone">
 
-                <!-- Recipe and progress -->
+                <!-- Naziv recepta i napredak -->
                 <com.google.android.material.card.MaterialCardView
+                    style="@style/AppTranslucentCard"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    app:cardBackgroundColor="@color/app_translucent_background"
-                    app:cardCornerRadius="20dp"
-                    app:cardElevation="0dp"
-                    app:strokeColor="@color/app_outline"
-                    app:strokeWidth="1dp">
+                    android:layout_height="wrap_content">
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
-                        android:padding="8dp">
+                        android:padding="@dimen/spacing_small">
                         <TextView
                             android:id="@+id/tv_cooking_step_counter"
                             style="@style/AppTextSecondary"
@@ -177,17 +159,13 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- Step: wraps content up to the available height -->
+                <!-- Opis i fotografije koraka -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/card_cooking_step"
+                    style="@style/AppTranslucentCard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    app:cardBackgroundColor="@color/app_translucent_background"
-                    app:cardCornerRadius="20dp"
-                    app:cardElevation="0dp"
-                    app:strokeColor="@color/app_outline"
-                    app:strokeWidth="1dp">
+                    android:layout_marginTop="@dimen/spacing_small">
                     <androidx.core.widget.NestedScrollView
                         android:id="@+id/scroll_cooking_step"
                         android:layout_width="match_parent"
@@ -196,7 +174,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:orientation="vertical"
-                            android:padding="12dp">
+                            android:padding="@dimen/spacing_medium">
                             <TextView
                                 android:id="@+id/tv_cooking_step_title"
                                 style="@style/AppSubtitle"
@@ -209,7 +187,7 @@
                                 android:id="@+id/scroll_cooking_photos"
                                 android:layout_width="match_parent"
                                 android:layout_height="136dp"
-                                android:layout_marginTop="8dp"
+                                android:layout_marginTop="@dimen/spacing_small"
                                 android:visibility="gone"
                                 tools:visibility="visible">
                                 <ImageView
@@ -220,55 +198,43 @@
                                     android:contentDescription="@string/cooking_photo_description" />
                                 <ImageButton
                                     android:id="@+id/btn_cooking_photo_previous"
-                                    android:layout_width="48dp"
-                                    android:layout_height="48dp"
+                                    style="@style/CookingPhotoArrow"
                                     android:layout_gravity="center_vertical|start"
-                                    android:background="@drawable/ic_recipe_favorite_background"
-                                    android:padding="12dp"
                                     android:src="@drawable/ic_report_back"
-                                    android:contentDescription="@string/cooking_previous_photo"
-                                    app:tint="@color/app_primary" />
+                                    android:contentDescription="@string/cooking_previous_photo" />
                                 <ImageButton
                                     android:id="@+id/btn_cooking_photo_next"
-                                    android:layout_width="48dp"
-                                    android:layout_height="48dp"
+                                    style="@style/CookingPhotoArrow"
                                     android:layout_gravity="center_vertical|end"
-                                    android:background="@drawable/ic_recipe_favorite_background"
-                                    android:padding="12dp"
                                     android:rotation="180"
                                     android:src="@drawable/ic_report_back"
-                                    android:contentDescription="@string/cooking_next_photo"
-                                    app:tint="@color/app_primary" />
+                                    android:contentDescription="@string/cooking_next_photo" />
                             </FrameLayout>
                             <View
                                 android:id="@+id/cooking_step_divider"
                                 android:layout_width="match_parent"
                                 android:layout_height="1dp"
-                                android:layout_marginTop="8dp"
+                                android:layout_marginTop="@dimen/spacing_small"
                                 android:background="@color/app_outline" />
                             <TextView
                                 android:id="@+id/tv_cooking_step_description"
                                 style="@style/AppText"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="8dp"
+                                android:layout_marginTop="@dimen/spacing_small"
                                 android:lineSpacingExtra="3dp"
                                 tools:text="Bring water to a boil, add the pasta and cook until tender." />
                         </LinearLayout>
                     </androidx.core.widget.NestedScrollView>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- Preparation type and duration -->
+                <!-- Tip i trajanje pripreme -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/card_cooking_metadata"
+                    style="@style/AppTranslucentCard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    app:cardBackgroundColor="@color/app_translucent_background"
-                    app:cardCornerRadius="20dp"
-                    app:cardElevation="0dp"
-                    app:strokeColor="@color/app_outline"
-                    app:strokeWidth="1dp">
+                    android:layout_marginTop="@dimen/spacing_small">
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -277,57 +243,33 @@
                         android:padding="6dp">
                         <TextView
                             android:id="@+id/tv_cooking_step_type"
-                            style="@style/AppSubtitle"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="center"
-                            android:drawablePadding="4dp"
-                            android:padding="8dp"
-                            android:background="@drawable/bg_cooking_value"
-                            android:textColor="@color/app_primary"
-                            android:textSize="14sp"
+                            style="@style/CookingValueBadge"
                             app:drawableStartCompat="@drawable/ic_cooking_ingredients"
-                            app:drawableTint="@color/app_primary"
                             tools:text="Boiling" />
                         <TextView
                             android:id="@+id/tv_cooking_step_duration"
-                            style="@style/AppSubtitle"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
+                            style="@style/CookingValueBadge"
                             android:layout_marginStart="6dp"
-                            android:gravity="center"
-                            android:drawablePadding="4dp"
-                            android:padding="8dp"
-                            android:background="@drawable/bg_cooking_value"
-                            android:textColor="@color/app_primary"
-                            android:textSize="14sp"
                             app:drawableStartCompat="@drawable/ic_timer"
-                            app:drawableTint="@color/app_primary"
                             tools:text="10 min" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- Timer -->
+                <!-- Tajmer trenutnog koraka -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/ll_cooking_timer"
+                    style="@style/AppTranslucentCard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="@dimen/spacing_small"
                     android:visibility="gone"
-                    tools:visibility="visible"
-                    app:cardBackgroundColor="@color/app_translucent_background"
-                    app:cardCornerRadius="20dp"
-                    app:cardElevation="0dp"
-                    app:strokeColor="@color/app_outline"
-                    app:strokeWidth="1dp">
+                    tools:visibility="visible">
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
-                        android:padding="8dp">
+                        android:padding="@dimen/spacing_small">
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
@@ -368,23 +310,19 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- Other active timers remain accessible -->
+                <!-- Ostali aktivni tajmeri -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/ll_cooking_active_timers"
+                    style="@style/AppTranslucentCard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:visibility="gone"
-                    app:cardBackgroundColor="@color/app_translucent_background"
-                    app:cardCornerRadius="20dp"
-                    app:cardElevation="0dp"
-                    app:strokeColor="@color/app_outline"
-                    app:strokeWidth="1dp">
+                    android:layout_marginTop="@dimen/spacing_small"
+                    android:visibility="gone">
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
-                        android:padding="8dp">
+                        android:padding="@dimen/spacing_small">
                         <TextView
                             style="@style/AppTextSecondary"
                             android:layout_width="match_parent"
@@ -407,13 +345,13 @@
         </LinearLayout>
     </com.siit.recipeapp.ui.cooking.CookingSwipeScrollView>
 
-    <!-- ==================== NAVIGATION ==================== -->
+    <!-- Navigacija izmedju koraka -->
     <LinearLayout
         android:id="@+id/ll_cooking_navigation"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:paddingHorizontal="12dp"
+        android:paddingHorizontal="@dimen/spacing_medium"
         android:paddingVertical="6dp"
         android:visibility="gone"
         app:layout_constraintWidth_max="@dimen/screen_content_max_width"
@@ -422,22 +360,16 @@
         app:layout_constraintEnd_toEndOf="parent">
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_cooking_previous"
-            style="@style/SecondaryButton"
+            style="@style/CookingSecondaryIconButton"
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:minWidth="0dp"
-            android:insetLeft="0dp"
-            android:insetRight="0dp"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            android:padding="0dp"
             android:contentDescription="@string/cooking_previous"
             app:cornerRadius="12dp"
             app:icon="@drawable/ic_cooking_play"
-            app:iconGravity="textStart"
-            app:iconPadding="0dp"
             app:iconSize="24dp"
-            app:iconTint="@color/app_primary" android:rotation="180" />
+            app:iconTint="@color/app_primary"
+            android:rotation="180" />
         <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_cooking_next"

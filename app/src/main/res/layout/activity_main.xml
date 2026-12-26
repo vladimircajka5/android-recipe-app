@@ -16,8 +16,10 @@
         android:layout_height="match_parent"
         tools:context=".MainActivity">
 
+        <!-- Zaglavlje aplikacije -->
         <include layout="@layout/app_header" />
 
+        <!-- Prostor za prikaz aktivnog fragmenta -->
         <FrameLayout
             android:id="@+id/fragment_container"
             android:layout_width="0dp"
@@ -25,10 +27,9 @@
             app:layout_constraintTop_toBottomOf="@id/toolbar_home"
             app:layout_constraintBottom_toTopOf="@id/bottom_navigation"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent">
+            app:layout_constraintEnd_toEndOf="parent" />
 
-        </FrameLayout>
-
+        <!-- Donja navigacija -->
         <com.google.android.material.bottomnavigation.BottomNavigationView
             style="@style/AppBottomBar"
             android:id="@+id/bottom_navigation"

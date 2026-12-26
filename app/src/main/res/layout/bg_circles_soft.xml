@@ -2,6 +2,7 @@
 <merge xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
+    <!-- Dekorativni krugovi namerno prelaze ivice ekrana -->
     <View
         android:id="@+id/view_register_circle_1"
         android:layout_width="222dp"

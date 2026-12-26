@@ -542,4 +542,38 @@
         <item name="android:scaleType">fitCenter</item>
     </style>
 
+
+    <!-- Cooking controls -->
+
+    <style name="CookingSecondaryIconButton" parent="SecondaryButton">
+        <item name="android:insetLeft">0dp</item>
+        <item name="android:insetRight">0dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:padding">0dp</item>
+        <item name="iconGravity">textStart</item>
+        <item name="iconPadding">0dp</item>
+    </style>
+
+    <style name="CookingPhotoArrow">
+        <item name="android:layout_width">@dimen/min_touch_target</item>
+        <item name="android:layout_height">@dimen/min_touch_target</item>
+        <item name="android:background">@drawable/ic_recipe_favorite_background</item>
+        <item name="android:padding">@dimen/spacing_medium</item>
+        <item name="tint">@color/app_primary</item>
+    </style>
+
+    <style name="CookingValueBadge" parent="AppSubtitle">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">center</item>
+        <item name="android:drawablePadding">4dp</item>
+        <item name="android:padding">@dimen/spacing_small</item>
+        <item name="android:background">@drawable/bg_cooking_value</item>
+        <item name="android:textColor">@color/app_primary</item>
+        <item name="android:textSize">14sp</item>
+        <item name="drawableTint">@color/app_primary</item>
+    </style>
+
 </resources>
