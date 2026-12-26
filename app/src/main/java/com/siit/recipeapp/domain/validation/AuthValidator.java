@@ -39,19 +39,4 @@ public final class AuthValidator {
         return password != null && password.equals(confirmPassword);
     }
 
-    public static boolean isValidLoginIdentifier(String identifier) {
-        return isValidUsername(identifier) || isValidEmail(identifier);
-    }
-
-    public static boolean isValidRegistration(
-            String username,
-            String email,
-            String password,
-            String confirmPassword) {
-
-        return isValidUsername(username)
-                && isValidEmail(email)
-                && isValidPassword(password)
-                && passwordsMatch(password, confirmPassword);
-    }
 }

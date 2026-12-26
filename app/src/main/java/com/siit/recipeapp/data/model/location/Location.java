@@ -68,11 +68,4 @@ public class Location {
         this.longitude = longitude;
     }
 
-
-    // ===== Helpers =====
-
-    // Provera da li je region unet
-    public boolean hasValidRegion() {
-        return region != null && !region.trim().isEmpty();
-    }
 }

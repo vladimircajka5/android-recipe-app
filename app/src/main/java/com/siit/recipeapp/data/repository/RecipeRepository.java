@@ -10,11 +10,7 @@ public interface RecipeRepository {
 
     // ===== Citanje =====
 
-    List<Recipe> getOwnRecipes();
-
     Recipe findRecipe(String id);
-
-    int countOwnRecipes();
 
 
     // ===== Posmatranje =====

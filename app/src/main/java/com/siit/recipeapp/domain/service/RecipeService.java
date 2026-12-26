@@ -128,19 +128,9 @@ public class RecipeService {
 
     // ===== Citanje =====
 
-    // Ucitavanje sopstvenih recepata
-    public List<Recipe> getOwnRecipes() {
-        return repository.getOwnRecipes();
-    }
-
     // Pronalazenje recepta
     public Recipe findRecipe(String id) {
         return repository.findRecipe(id);
-    }
-
-    // Broj sopstvenih recepata
-    public int countOwnRecipes() {
-        return repository.countOwnRecipes();
     }
 
 

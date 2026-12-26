@@ -65,7 +65,6 @@
     <string name="edit_profile_username_label">Username (cannot be changed)</string>
     <string name="edit_profile_avatar_description">User profile picture</string>
 
-    <string name="edit_profile_image_url">Profile image URL (optional)</string>
     <string name="edit_profile_username_value">Username: %1$s (cannot be changed)</string>
     <string name="edit_profile_invalid_country">Select a country from the list.</string>
     <string name="edit_profile_invalid_data">Invalid profile data.</string>
