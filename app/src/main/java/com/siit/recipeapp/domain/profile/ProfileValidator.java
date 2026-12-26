@@ -17,17 +17,12 @@ public final class ProfileValidator {
 
     public static boolean isValid(Profile profile) {
 
-        if (profile == null || profile.getLocation() == null) {
-            return false;
-        }
+        if (profile == null || profile.getLocation() == null) return false;
 
         Location location = profile.getLocation();
 
         // Sva tekstualna polja lokacije su opciona
         // Koordinate, ako postoje, moraju biti ispravne
-        return LocationValidator.areCoordinatesValid(
-                location.getLatitude(),
-                location.getLongitude()
-        );
+        return LocationValidator.areCoordinatesValid(location.getLatitude(), location.getLongitude());
     }
 }

@@ -72,16 +72,14 @@ public class ProfileService {
 
     public void updateProfile(Profile profile) {
 
-        // Validacija podataka i vlasnistva
+        // Validacija podataka
         if (!ProfileValidator.isValid(profile)) {
             throw new IllegalArgumentException("Invalid profile data.");
         }
 
+        // Provera vlasnistva i nepromenljivog korisnickog imena
         Profile currentProfile = repository.getCurrentProfile();
-        if (currentProfile == null || !currentProfile.getUserId().equals(profile.getUserId())
-                || !currentProfile.getUsername().equals(profile.getUsername())) {
-            throw new IllegalStateException("Own profile must be downloaded before editing.");
-        }
+        validateProfileOwner(profile, currentProfile);
 
         // S3 Zadrzavanje ili odredjivanje koordinata lokacije
         Location resolvedLocation = resolveProfileLocation(currentProfile.getLocation(), profile.getLocation());
@@ -91,12 +89,21 @@ public class ProfileService {
                 profile.getBiography(),
                 resolvedLocation);
 
+        // Provera lokacije nakon geokodiranja
         if (!ProfileValidator.isValid(updatedProfile)) {
             throw new IllegalArgumentException("Invalid profile data.");
         }
 
         // Cuvanje profila
         repository.updateProfile(updatedProfile);
+    }
+
+    private void validateProfileOwner(Profile profile, Profile currentProfile) {
+        if (currentProfile == null
+                || !currentProfile.getUserId().equals(profile.getUserId())
+                || !currentProfile.getUsername().equals(profile.getUsername())) {
+            throw new IllegalStateException("Own profile must be downloaded before editing.");
+        }
     }
 
 
@@ -107,15 +114,21 @@ public class ProfileService {
             String username,
             Consumer<PublicProfile> onLoaded,
             Consumer<Exception> onError) {
+
+        // Ako je identifikator poznat, direktno ucitavamo profil.
         if (userId != null && !userId.isBlank() && !userId.contains("/")) {
             publicProfiles.loadProfile(userId, onLoaded, onError);
-        } else if (AuthValidator.isValidUsername(username)) {
-            String key = username.trim().toLowerCase(Locale.ROOT);
-            publicProfiles.findUserId(key,
-                    id -> publicProfiles.loadProfile(id, onLoaded, onError), onError);
-        } else {
-            onError.accept(new IllegalArgumentException("Invalid user."));
+            return;
         }
+
+        // U suprotnom pronalazimo identifikator prema korisnickom imenu.
+        if (!AuthValidator.isValidUsername(username)) {
+            onError.accept(new IllegalArgumentException("Invalid user."));
+            return;
+        }
+
+        String key = username.trim().toLowerCase(Locale.ROOT);
+        publicProfiles.findUserId(key, id -> publicProfiles.loadProfile(id, onLoaded, onError), onError);
     }
 
     public Runnable observePublishedRecipes(
@@ -130,20 +143,24 @@ public class ProfileService {
 
     // Poziva se van UI niti. Null oznacava uklanjanje profilne fotografije.
     public void saveProfilePhoto(String ownerId, Uri source) throws Exception {
+
+        // Provera vlasnistva
         Profile current = repository.getCurrentProfile();
         if (current == null || !current.getUserId().equals(ownerId)) {
             throw new IllegalStateException("Own profile must be downloaded before editing.");
         }
 
+        // Postavljanje ili uklanjanje fotografije
         String url = source == null ? "" : photos.upload(source, ownerId);
+
+        // Zamena reference i uklanjanje stare fotografije
         String previous = imageRepository.replaceImageUrl(ownerId, url);
         deletePreviousPhoto(previous, url, ownerId);
     }
 
     private void deletePreviousPhoto(String previous, String current, String ownerId) {
-        if (current.equals(previous) || !SupabaseProfilePhotos.isOwnedPhoto(previous, ownerId)) {
-            return;
-        }
+
+        if (current.equals(previous) || !SupabaseProfilePhotos.isOwnedPhoto(previous, ownerId)) return;
 
         // Neuspesno brisanje ne ponistava uspesno sacuvanu profilnu sliku.
         try {
@@ -163,25 +180,16 @@ public class ProfileService {
                 updated.getRegion(),
                 updated.getCity(),
                 null,
-                null
-        );
+                null);
 
-        String newQuery = LocationGeocodingService.buildQuery(
-                location,
-                LocationGeocodingService.Level.REGION
-        );
+        String newQuery = LocationGeocodingService.buildQuery(location, LocationGeocodingService.Level.REGION);
 
-        if (newQuery.isEmpty()) {
-            return location;
-        }
+        if (newQuery.isEmpty()) return location;
 
-        String previousQuery = LocationGeocodingService.buildQuery(
-                previous,
-                LocationGeocodingService.Level.REGION
-        );
+        String previousQuery = LocationGeocodingService.buildQuery(previous, LocationGeocodingService.Level.REGION);
 
-        if (newQuery.equals(previousQuery)
-                && LocationGeocodingService.hasCoordinates(previous)) {
+        // Zadrzavanje koordinata nepromenjenog regiona
+        if (newQuery.equals(previousQuery) && LocationGeocodingService.hasCoordinates(previous)) {
 
             location.setLatitude(previous.getLatitude());
             location.setLongitude(previous.getLongitude());
@@ -191,9 +199,9 @@ public class ProfileService {
 
         try {
             LocationGeocodingService service = geocodingFactory.get();
-            if (!service.isAvailable()) {
-                return location;
-            }
+
+            if (!service.isAvailable()) return location;
+
             return service.resolve(location, LocationGeocodingService.Level.REGION).get();
 
         } catch (InterruptedException error) {
@@ -202,11 +210,7 @@ public class ProfileService {
             throw new IllegalStateException("Profile update interrupted.", error);
 
         } catch (ExecutionException | RuntimeException error) {
-            Log.w(
-                    "ProfileService",
-                    "Could not resolve profile location",
-                    error
-            );
+            Log.w("ProfileService", "Could not resolve profile location", error);
 
             return location;
         }

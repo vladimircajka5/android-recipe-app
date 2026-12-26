@@ -39,6 +39,7 @@ public class AuthService {
             return;
         }
 
+        // Registracija i rezultat slanja aktivacionog mejla
         repository.register(username.trim(), email.trim(), password, new AuthRepository.RegisterCallback() {
             @Override
             public void onSuccess(boolean verificationEmailSent) {
@@ -63,6 +64,7 @@ public class AuthService {
             return;
         }
 
+        // Korisnicko ime ili mejl
         String value = identifier.trim();
         if (!value.contains("@") && !AuthValidator.isValidUsername(value)) {
             onError.accept("LOGIN_FAILED");
@@ -70,8 +72,8 @@ public class AuthService {
         }
 
         // Ako uloga nije dostupna, prijava ostaje uspesna bez administratorskih prava.
-        repository.login(value, password, operationCallback(
-                () -> getCurrentRole(onSuccess, error -> onSuccess.accept(UserRole.USER)), onError));
+        Runnable onLogin = () -> getCurrentRole(onSuccess, error -> onSuccess.accept(UserRole.USER));
+        repository.login(value, password, operationCallback(onLogin, onError));
     }
 
 
@@ -94,6 +96,7 @@ public class AuthService {
 
     public void sendPasswordResetEmail(String email, Runnable onSuccess, Consumer<String> onError) {
 
+        // Validacija mejla
         if (!AuthValidator.isValidEmail(email)) {
             onError.accept("INVALID_EMAIL");
             return;
@@ -109,20 +112,25 @@ public class AuthService {
             Runnable onSuccess,
             Consumer<String> onError) {
 
-        // Provera trenutne i nove lozinke
+        // Provera trenutne lozinke
         if (currentPassword == null || currentPassword.isEmpty()) {
             onError.accept("CURRENT_REQUIRED");
             return;
         }
+
+        // Provera nove lozinke
         if (!AuthValidator.isValidPassword(newPassword)) {
             onError.accept("INVALID_PASSWORD");
             return;
         }
+
+        // Provera potvrde lozinke
         if (!AuthValidator.passwordsMatch(newPassword, confirmPassword)) {
             onError.accept("PASSWORD_MISMATCH");
             return;
         }
 
+        // Promena lozinke
         repository.changePassword(currentPassword, newPassword, operationCallback(onSuccess, onError));
     }
 
@@ -159,6 +167,7 @@ public class AuthService {
 
     public void grantAdmin(String username, Runnable onSuccess, Consumer<String> onError) {
 
+        // Validacija korisnickog imena
         if (!AuthValidator.isValidUsername(username)) {
             onError.accept("INVALID_USERNAME");
             return;
