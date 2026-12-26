@@ -33,7 +33,7 @@ import java.util.regex.Pattern;
 public final class FirebaseReportRepository implements ReportRepository {
     private final FirebaseFirestore db = FirebaseFirestore.getInstance();
     private final CollectionReference reports = db.collection("contentReports");
-    private final CollectionReference targets = db.collection("reportTargets");
+    private final CollectionReference recipeModeration = db.collection("reportTargets");
     private final String ownerId;
 
     public FirebaseReportRepository(String ownerId) {
@@ -76,19 +76,21 @@ public final class FirebaseReportRepository implements ReportRepository {
     }
 
     @Override
-    public Runnable observeTargets(Observer<List<ReportTarget>> observer) {
-        ListenerRegistration registration = targets.addSnapshotListener((snapshot, error) -> {
-            if (error != null) {
-                observer.onError(error);
-                return;
-            }
-            List<ReportTarget> result = new ArrayList<>();
-            for (DocumentSnapshot document : snapshot.getDocuments()) {
-                result.add(readTarget(document));
-            }
-            result.sort(Comparator.comparing(target -> target.title, String.CASE_INSENSITIVE_ORDER));
-            observer.onData(result);
-        });
+    public Runnable observeRemovedRecipeIds(Observer<Set<String>> observer) {
+        ListenerRegistration registration = recipeModeration.whereNotEqualTo("removedByReportId", "")
+                .addSnapshotListener((snapshot, error) -> {
+                    if (error != null) {
+                        observer.onError(error);
+                        return;
+                    }
+                    Set<String> removed = new HashSet<>();
+                    for (DocumentSnapshot document : snapshot.getDocuments()) {
+                        if (isRecipeRemoved(document)) {
+                            removed.add(document.getId());
+                        }
+                    }
+                    observer.onData(removed);
+                });
         return registration::remove;
     }
 
@@ -99,15 +101,55 @@ public final class FirebaseReportRepository implements ReportRepository {
             return observeRecipePhoto(targetId, photo, observer);
         }
         FeedbackSource feedback = FeedbackSource.parse(targetId);
-        ListenerRegistration registration = targetDocument(targetId, feedback)
+        if (feedback == null) {
+            return observeWholeRecipe(targetId, observer);
+        }
+        ListenerRegistration registration = feedbackDocument(feedback)
                 .addSnapshotListener((snapshot, error) -> {
                     if (error != null) {
                         observer.onError(error);
                         return;
                     }
-                    observer.onData(availableTarget(targetId, feedback, snapshot));
+                    observer.onData(availableFeedbackTarget(targetId, feedback, snapshot));
                 });
         return registration::remove;
+    }
+
+    private Runnable observeWholeRecipe(String recipeId, Observer<ReportTarget> observer) {
+        class TargetState {
+            DocumentSnapshot recipe;
+            DocumentSnapshot moderation;
+
+            void update() {
+                if (recipe != null && moderation != null) {
+                    observer.onData(wholeRecipeTarget(recipeId, recipe, moderation));
+                }
+            }
+        }
+
+        TargetState state = new TargetState();
+        ListenerRegistration recipe = recipeDocument(recipeId).addSnapshotListener((snapshot, error) -> {
+            if (error != null) {
+                state.recipe = null;
+                observer.onError(error);
+                return;
+            }
+            state.recipe = snapshot;
+            state.update();
+        });
+        ListenerRegistration removal = recipeModeration.document(recipeId).addSnapshotListener((snapshot, error) -> {
+            if (error != null) {
+                state.moderation = null;
+                observer.onError(error);
+                return;
+            }
+            state.moderation = snapshot;
+            state.update();
+        });
+        return () -> {
+            recipe.remove();
+            removal.remove();
+        };
     }
 
     @Override
@@ -171,7 +213,6 @@ public final class FirebaseReportRepository implements ReportRepository {
         DocumentReference report = reports.document();
         RecipePhotoSource photo = RecipePhotoSource.parse(targetId);
         FeedbackSource feedback = FeedbackSource.parse(targetId);
-        DocumentReference target = photo == null ? targetDocument(targetId, feedback) : recipeDocument(photo.recipeId);
         DocumentReference lock = pending(ownerId, targetId);
         return db.runTransaction(transaction -> {
             DocumentSnapshot pendingReport = transaction.get(lock);
@@ -179,17 +220,21 @@ public final class FirebaseReportRepository implements ReportRepository {
                 return pendingReport.getString("reportId");
             }
 
-            DocumentSnapshot source = transaction.get(target);
             ReportTarget content;
             Integer photoIndex = null;
-            if (photo == null) {
-                content = availableTarget(targetId, feedback, source);
-            } else {
+            if (photo != null) {
+                DocumentSnapshot source = transaction.get(recipeDocument(photo.recipeId));
                 if (transaction.get(recipePhotosRemoved(photo.recipeId).document(targetId)).exists()) {
                     throw unavailable();
                 }
                 photoIndex = photo.findIndex(targetId, source);
                 content = makeRecipePhotoTarget(targetId, source, photoIndex);
+            } else if (feedback != null) {
+                content = availableFeedbackTarget(targetId, feedback, transaction.get(feedbackDocument(feedback)));
+            } else {
+                DocumentSnapshot recipe = transaction.get(recipeDocument(targetId));
+                DocumentSnapshot moderation = transaction.get(recipeModeration.document(targetId));
+                content = wholeRecipeTarget(targetId, recipe, moderation);
             }
             if (content == null) {
                 throw unavailable();
@@ -268,13 +313,23 @@ public final class FirebaseReportRepository implements ReportRepository {
                 return null;
             }
             FeedbackSource feedback = FeedbackSource.parse(targetId);
-            DocumentReference target = targetDocument(targetId, feedback);
-            if (availableTarget(targetId, feedback, transaction.get(target)) == null) {
+            if (feedback == null) {
+                DocumentReference removal = recipeModeration.document(targetId);
+                DocumentSnapshot recipe = transaction.get(recipeDocument(targetId));
+                DocumentSnapshot moderation = transaction.get(removal);
+                if (!"RECIPE".equals(report.getString("targetType"))
+                        || wholeRecipeTarget(targetId, recipe, moderation) == null) {
+                    throw unavailable();
+                }
+                transaction.set(removal, Map.of("type", "RECIPE", "removedByReportId", id));
+                return null;
+            }
+
+            DocumentReference target = feedbackDocument(feedback);
+            if (availableFeedbackTarget(targetId, feedback, transaction.get(target)) == null) {
                 throw unavailable();
             }
-            if (feedback == null) {
-                transaction.update(target, Map.of("removedByReportId", id, "title", "", "content", "", "imageKey", ""));
-            } else if (feedback.photoId == null) {
+            if (feedback.photoId == null) {
                 transaction.update(target, Map.of("moderationReportId", id, "deleted", true, "body", "",
                         "photoIds", FieldValue.delete(), "updatedAt", FieldValue.serverTimestamp()));
             } else {
@@ -306,31 +361,35 @@ public final class FirebaseReportRepository implements ReportRepository {
         String title = recipe.getString("title");
         String description = recipe.getString("description");
         return new ReportTarget(id, ReportTarget.Type.PHOTO, title, description == null ? "" : description,
-                RecipePhotoSource.imageUrl(recipe, index), false);
+                RecipePhotoSource.imageUrl(recipe, index));
     }
 
-    private DocumentReference targetDocument(String id, FeedbackSource feedback) {
-        if (feedback == null) {
-            return targets.document(id);
-        }
+    private DocumentReference feedbackDocument(FeedbackSource feedback) {
         return db.collection("recipeFeedback").document(feedback.recipeId)
                 .collection("comments").document(feedback.commentId);
     }
 
-    private static ReportTarget availableTarget(String id, FeedbackSource feedback, DocumentSnapshot source) {
-        if (source == null || !source.exists()) {
+    @Nullable
+    private static ReportTarget wholeRecipeTarget(
+            String id, DocumentSnapshot recipe, DocumentSnapshot moderation) {
+        if (!Boolean.FALSE.equals(recipe.getBoolean("deleted")) || isRecipeRemoved(moderation)) {
             return null;
         }
-        if (feedback == null) {
-            return "".equals(source.getString("removedByReportId")) ? readTarget(source) : null;
-        }
-        if (!Boolean.FALSE.equals(source.getBoolean("deleted"))) {
+        String title = recipe.getString("title");
+        String description = recipe.getString("description");
+        return new ReportTarget(id, ReportTarget.Type.RECIPE, title,
+                description == null ? "" : description, "");
+    }
+
+    @Nullable
+    private static ReportTarget availableFeedbackTarget(String id, FeedbackSource feedback, DocumentSnapshot source) {
+        if (source == null || !source.exists() || !Boolean.FALSE.equals(source.getBoolean("deleted"))) {
             return null;
         }
         String author = source.getString("authorName");
         String body = source.getString("body");
         if (feedback.photoId == null) {
-            return new ReportTarget(id, ReportTarget.Type.COMMENT, author, body, "", false);
+            return new ReportTarget(id, ReportTarget.Type.COMMENT, author, body, "");
         }
         Object photos = source.get("photoIds");
         if (!(photos instanceof List<?>) || !((List<?>) photos).contains(feedback.photoId)) {
@@ -338,13 +397,12 @@ public final class FirebaseReportRepository implements ReportRepository {
         }
         String imageKey = String.join("/", source.getString("authorId"), feedback.recipeId,
                 feedback.commentId, feedback.photoId);
-        return new ReportTarget(id, ReportTarget.Type.PHOTO, author, body, imageKey, false);
+        return new ReportTarget(id, ReportTarget.Type.PHOTO, author, body, imageKey);
     }
 
-    private static ReportTarget readTarget(DocumentSnapshot source) {
-        return new ReportTarget(source.getId(), ReportTarget.Type.valueOf(source.getString("type")),
-                source.getString("title"), source.getString("content"), source.getString("imageKey"),
-                !"".equals(source.getString("removedByReportId")));
+    private static boolean isRecipeRemoved(DocumentSnapshot moderation) {
+        String reportId = moderation.getString("removedByReportId");
+        return "RECIPE".equals(moderation.getString("type")) && reportId != null && !reportId.isEmpty();
     }
 
     @Override
@@ -375,9 +433,9 @@ public final class FirebaseReportRepository implements ReportRepository {
         ReportTarget target = new ReportTarget(document.getString("targetId"),
                 ReportTarget.Type.valueOf(document.getString("targetType")),
                 document.getString("targetTitle"), document.getString("targetContent"),
-                document.getString("targetImageKey"), false);
+                document.getString("targetImageKey"));
         Date submittedAt = document.getDate("submittedAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
-        return new ContentReport(document.getId(), document.getString("reporterId"),
+        return new ContentReport(document.getId(),
                 document.getString("reporterName"), target, document.getString("reason"),
                 ContentReport.Status.valueOf(document.getString("status")), submittedAt,
                 document.getDate("resolvedAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE),

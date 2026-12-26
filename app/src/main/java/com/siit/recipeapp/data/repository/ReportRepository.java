@@ -15,7 +15,7 @@ public interface ReportRepository {
 
     Runnable observeReports(boolean adminQueue, Observer<List<ContentReport>> observer);
     Runnable observeReport(String id, Observer<ContentReport> observer);
-    Runnable observeTargets(Observer<List<ReportTarget>> observer);
+    Runnable observeRemovedRecipeIds(Observer<Set<String>> observer);
     Runnable observeTarget(String targetId, Observer<ReportTarget> observer);
     Runnable observeRemovedRecipePhotos(String recipeId, Observer<Set<String>> observer);
     Task<String> submit(String targetId, String reason);

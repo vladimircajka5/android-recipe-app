@@ -163,7 +163,6 @@ public class RecipeDetailFragment extends Fragment {
 
     private void showPreviewRecipe(
             View root, RecipeSearchPreviewData.Recipe recipe) {
-        setupRecipeMenu(root, recipe.id);
         setupFeedback(root, recipe.id);
         photoGallery.showPreview(recipe.photo);
         text(root, R.id.tv_recipe_detail_name).setText(recipe.title);
@@ -198,7 +197,6 @@ public class RecipeDetailFragment extends Fragment {
             if (discussion == null) {
                 showPreviewRecipe(root, detail.preview);
             }
-            root.findViewById(R.id.btn_recipe_detail_report).setVisibility(detail.notice == 0 ? View.VISIBLE : View.GONE);
         } else if (detail.recipe != null) {
             bindRecipe(root, detail.recipe);
             if (discussion == null) {
@@ -211,7 +209,9 @@ public class RecipeDetailFragment extends Fragment {
 
         boolean showContent = detail.notice == 0 && (detail.recipe != null || detail.preview != null);
         root.findViewById(R.id.recipe_detail_scroll).setVisibility(showContent ? View.VISIBLE : View.GONE);
-        bindFavorite(root, showContent && detail.recipe != null ? detail.recipe.getId() : null);
+        String recipeId = showContent && detail.recipe != null ? detail.recipe.getId() : null;
+        bindRecipeReport(root, recipeId);
+        bindFavorite(root, recipeId);
         bindCooking(root, showContent ? detail.recipe : null);
         bindModify(root, showContent ? detail.recipe : null);
         bindManagement(root, showContent ? detail.recipe : null);
@@ -785,13 +785,14 @@ public class RecipeDetailFragment extends Fragment {
         discussion.start();
     }
 
-    private void setupRecipeMenu(View root, String recipeId) {
+    private void bindRecipeReport(View root, @Nullable String recipeId) {
         View button = root.findViewById(R.id.btn_recipe_detail_report);
-        button.setVisibility(View.VISIBLE);
-        button.setOnClickListener(v -> {
+        boolean available = recipeId != null && !recipeId.isBlank();
+        button.setVisibility(available ? View.VISIBLE : View.GONE);
+        button.setOnClickListener(available ? view -> {
             MainActivity activity = (MainActivity) requireActivity();
             activity.openProtectedFragment(ReportFormFragment.newForTarget(recipeId));
-        });
+        } : null);
     }
 
     // Upravljanje sopstvenim receptom

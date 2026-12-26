@@ -13,7 +13,6 @@ public final class ReportTarget {
     public final String title;
     public final String content;
     public final String imageKey;
-    public final boolean removed;
 
     public static String commentTargetId(String recipeId, String commentId) {
         return "comment~" + recipeId + "~" + commentId;
@@ -39,12 +38,11 @@ public final class ReportTarget {
     }
 
     public ReportTarget(String id, Type type, String title, String content,
-                        String imageKey, boolean removed) {
+                        String imageKey) {
         this.id = id;
         this.type = type;
         this.title = title;
         this.content = content;
         this.imageKey = imageKey;
-        this.removed = removed;
     }
 }

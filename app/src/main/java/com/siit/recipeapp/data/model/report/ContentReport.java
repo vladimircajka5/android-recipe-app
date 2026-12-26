@@ -6,7 +6,6 @@ public final class ContentReport {
     public enum Status { NEW, ACCEPTED, REJECTED }
 
     public final String id;
-    public final String reporterId;
     public final String reporterName;
     public final ReportTarget target;
     public final String reason;
@@ -16,11 +15,10 @@ public final class ContentReport {
     public final String decisionReason;
     public final Date notificationReadAt;
 
-    public ContentReport(String id, String reporterId, String reporterName, ReportTarget target,
+    public ContentReport(String id, String reporterName, ReportTarget target,
                          String reason, Status status, Date submittedAt, Date resolvedAt,
                          String decisionReason, Date notificationReadAt) {
         this.id = id;
-        this.reporterId = reporterId;
         this.reporterName = reporterName;
         this.target = target;
         this.reason = reason;
