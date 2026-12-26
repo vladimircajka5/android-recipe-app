@@ -5,20 +5,17 @@ import android.net.Uri;
 
 import java.util.UUID;
 
-// S1 Skladistenje profilnih fotografija u Supabase Storage-u.
+// Skladistenje profilnih fotografija u Supabase Storage-u.
 public final class SupabaseProfilePhotos {
 
     // Konstante
-
     private static final String BUCKET = "profile-photos";
 
     // Veze
-
     private final SupabaseStorage storage;
 
 
     // Constructor
-
     public SupabaseProfilePhotos(Context context) {
         storage = new SupabaseStorage(context);
     }
@@ -28,11 +25,13 @@ public final class SupabaseProfilePhotos {
 
     public String upload(Uri source, String ownerId) throws Exception {
 
+        // Profilna fotografija dolazi iz Android biraca sadrzaja.
         if (source == null || !"content".equals(source.getScheme())) {
             throw new IllegalArgumentException("Select a photo from the device.");
         }
         SupabaseStorage.checkConfiguration();
         String token = SupabaseStorage.requestToken(ownerId);
+        // Nova fotografija dobija poseban UUID kako bi stara mogla ostati do potvrde upisa profila.
         String path = photoFolder(ownerId) + UUID.randomUUID();
         return storage.upload(source, BUCKET, path, token);
     }
@@ -76,6 +75,7 @@ public final class SupabaseProfilePhotos {
     }
 
     private static String ownedPhotoPath(String url, String ownerId) {
+        // URL mora pripadati tacno folderu vlasnika i imati ispravan UUID naziv.
         String folder = photoFolder(ownerId);
         String prefix = publicUrl(folder);
         if (url != null && url.startsWith(prefix)) {

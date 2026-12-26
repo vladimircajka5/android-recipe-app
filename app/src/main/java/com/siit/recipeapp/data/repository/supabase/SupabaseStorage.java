@@ -22,21 +22,18 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.concurrent.TimeUnit;
 
-// S1 Izvrsava zajednicke HTTP operacije nad Supabase fotografijama.
+// Izvrsava zajednicke HTTP operacije nad Supabase fotografijama.
 final class SupabaseStorage {
 
     // Konstante
-
     private static final String OBJECTS = "/storage/v1/object/";
     static final long MAX_BYTES = 15_000_000L;
 
     // Veze
-
     private final Context context;
 
 
     // Constructor
-
     SupabaseStorage(Context context) {
         this.context = context.getApplicationContext();
     }
@@ -46,11 +43,13 @@ final class SupabaseStorage {
 
     String upload(Uri source, String bucket, String path, String token) throws Exception {
 
+        // Privremena lokalna kopija omogucava proveru velicine i tipa pre HTTP zahteva.
         File file = File.createTempFile("storage-photo-", ".img", context.getCacheDir());
 
         try {
             new UploadFileStager(context).copyToFile(source, file, MAX_BYTES);
 
+            // Citamo samo dimenzije i MIME tip, bez dekodiranja cele slike u memoriju.
             BitmapFactory.Options image = new BitmapFactory.Options();
             image.inJustDecodeBounds = true;
             BitmapFactory.decodeFile(file.getPath(), image);
@@ -59,6 +58,7 @@ final class SupabaseStorage {
                 throw new IOException("The selected file is not a supported image.");
             }
 
+            // POST salje binarni sadrzaj; URL vracamo tek nakon uspesnog HTTP odgovora.
             HttpURLConnection connection = connect(objectUrl(bucket, path), "POST", token);
             try {
                 connection.setRequestProperty("Content-Type", image.outMimeType);
@@ -72,6 +72,7 @@ final class SupabaseStorage {
             }
             return publicUrl(bucket, path);
         } finally {
+            // Privremeni fajl se uklanja i kada upload ne uspe.
             file.delete();
         }
     }
@@ -81,6 +82,7 @@ final class SupabaseStorage {
 
     void delete(String bucket, String path, String token) throws Exception {
 
+        // Storage DELETE ocekuje JSON niz putanja u polju prefixes.
         byte[] body = new JSONObject()
                 .put("prefixes", new JSONArray().put(path))
                 .toString()
@@ -118,6 +120,7 @@ final class SupabaseStorage {
         if (user == null || !user.isEmailVerified() || !user.getUid().equals(ownerId)) {
             throw new IOException("A verified Firebase session is required.");
         }
+        // Cekanje na Firebase ID token je blokirajuce; poziva se van glavne niti.
         String token = Tasks.await(user.getIdToken(false), 15, TimeUnit.SECONDS).getToken();
         if (token == null || token.isEmpty()) {
             throw new IOException("Missing Firebase ID token.");
@@ -136,10 +139,12 @@ final class SupabaseStorage {
 
     private static HttpURLConnection connect(String url, String method, String token) throws IOException {
         HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
+        // Zabranjujemo preusmerenja i ogranicavamo vreme cekanja na mrezni odgovor.
         connection.setInstanceFollowRedirects(false);
         connection.setConnectTimeout(15_000);
         connection.setReadTimeout(30_000);
         connection.setRequestMethod(method);
+        // Javni kljuc identifikuje projekat, a Firebase token identitet korisnika.
         connection.setRequestProperty("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY);
         connection.setRequestProperty("Authorization", "Bearer " + token);
         connection.setDoOutput(true);
@@ -147,6 +152,7 @@ final class SupabaseStorage {
     }
 
     static void checkResponse(HttpURLConnection connection) throws IOException {
+        // Samo HTTP statusi iz opsega 2xx predstavljaju uspeh.
         int status = connection.getResponseCode();
         if (status < 200 || status >= 300) {
             throw new IOException("Supabase Storage returned HTTP " + status);
