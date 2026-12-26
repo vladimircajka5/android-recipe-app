@@ -29,16 +29,21 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.bumptech.glide.Glide;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.siit.recipeapp.MainActivity;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.media.MediaAsset;
 import com.siit.recipeapp.data.model.recipe.Recipe;
 import com.siit.recipeapp.data.model.recipe.RecipeStep;
+import com.siit.recipeapp.data.model.report.ReportTarget;
 import com.siit.recipeapp.ui.recipe.RecipeDetailViewModel;
 import com.siit.recipeapp.domain.service.CookingTimerService;
+import com.siit.recipeapp.domain.service.ReportService;
+import com.siit.recipeapp.ui.report.ReportUi;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 
 public class CookingFragment extends Fragment implements SensorEventListener {
@@ -72,6 +77,9 @@ public class CookingFragment extends Fragment implements SensorEventListener {
     private RecipeDetailViewModel model;
     private final List<String> photoUrls = new ArrayList<>();
     private int photoIndex;
+    private Runnable stopPhotoModeration;
+    private Set<String> removedPhotos = Set.of();
+    private boolean photoReportingAvailable;
 
     // Tajmeri koraka; negativan rok oznacava rucno otkazan tajmer.
     private CookingTimerService timerService;
@@ -167,6 +175,22 @@ public class CookingFragment extends Fragment implements SensorEventListener {
             renderPage();
         });
         model.load(saved ? recipeId : null, saved ? null : recipeId, null);
+
+        ReportService reports = ReportUi.serviceIfConfigured(requireContext());
+        if (reports != null) {
+            stopPhotoModeration = reports.observeRemovedRecipePhotos(recipeId, (removed, available) -> {
+                if (getView() != root || closing
+                        || (photoReportingAvailable == available && removedPhotos.equals(removed))) {
+                    return;
+                }
+                removedPhotos = removed;
+                photoReportingAvailable = available;
+                if (recipe != null && !steps.isEmpty()) {
+                    String selectedPhoto = photoUrls.isEmpty() ? null : photoUrls.get(photoIndex);
+                    bindPhotos(root, steps.get(page - 1), selectedPhoto);
+                }
+            });
+        }
     }
 
     @Override
@@ -219,6 +243,12 @@ public class CookingFragment extends Fragment implements SensorEventListener {
         }
         finishConfirmation = false;
         proximityStart = -1;
+        if (stopPhotoModeration != null) {
+            stopPhotoModeration.run();
+            stopPhotoModeration = null;
+        }
+        removedPhotos = Set.of();
+        photoReportingAvailable = false;
         clearPhotos(requireView());
         super.onDestroyView();
     }
@@ -606,15 +636,18 @@ public class CookingFragment extends Fragment implements SensorEventListener {
         }
         root.findViewById(R.id.card_cooking_metadata).setVisibility(
                 step.getPreparationType() == null && step.getDurationMinutes() == null ? View.GONE : View.VISIBLE);
-        bindPhotos(root, step);
+        bindPhotos(root, step, null);
     }
 
-    private void bindPhotos(View root, RecipeStep step) {
+    private void bindPhotos(View root, RecipeStep step, @Nullable String selectedPhoto) {
         clearPhotos(root);
         if (step.getPhotos() != null) {
             for (MediaAsset photo : step.getPhotos()) {
                 if (photo == null || photo.getUri() == null || photo.getUri().isBlank()) continue;
-                photoUrls.add(photo.getUri());
+                String targetId = ReportTarget.recipeStepPhotoTargetId(recipe.getId(), photo.getUri());
+                if (targetId == null || !removedPhotos.contains(targetId)) {
+                    photoUrls.add(photo.getUri());
+                }
             }
         }
         boolean hasPhotos = !photoUrls.isEmpty();
@@ -623,7 +656,10 @@ public class CookingFragment extends Fragment implements SensorEventListener {
         int arrows = photoUrls.size() > 1 ? View.VISIBLE : View.GONE;
         root.findViewById(R.id.btn_cooking_photo_previous).setVisibility(arrows);
         root.findViewById(R.id.btn_cooking_photo_next).setVisibility(arrows);
-        if (hasPhotos) showPhoto(root);
+        if (hasPhotos) {
+            photoIndex = Math.max(0, photoUrls.indexOf(selectedPhoto));
+            showPhoto(root);
+        }
     }
 
     private void changePhoto(int direction) {
@@ -634,12 +670,16 @@ public class CookingFragment extends Fragment implements SensorEventListener {
 
     private void showPhoto(View root) {
         ImageView image = root.findViewById(R.id.iv_cooking_step_photo);
-        Glide.with(this).load(photoUrls.get(photoIndex)).into(image);
+        String url = photoUrls.get(photoIndex);
+        Glide.with(this).load(url).into(image);
+        ReportUi.bindPhotoReport((MainActivity) requireActivity(), image,
+                photoReportingAvailable ? ReportTarget.recipeStepPhotoTargetId(recipe.getId(), url) : null);
     }
 
     private void clearPhotos(View root) {
         ImageView image = root.findViewById(R.id.iv_cooking_step_photo);
         Glide.with(this).clear(image);
+        ReportUi.bindPhotoReport((MainActivity) requireActivity(), image, null);
         photoUrls.clear();
         photoIndex = 0;
     }

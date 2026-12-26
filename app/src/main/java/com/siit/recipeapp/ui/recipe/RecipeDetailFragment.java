@@ -32,6 +32,7 @@ import com.siit.recipeapp.data.model.location.Location;
 import com.siit.recipeapp.data.model.recipe.Recipe;
 import com.siit.recipeapp.data.model.recipe.RecipeIngredient;
 import com.siit.recipeapp.data.model.recipe.RecipeStep;
+import com.siit.recipeapp.data.model.report.ReportTarget;
 import com.siit.recipeapp.data.remote.UserDataSession;
 import com.siit.recipeapp.data.repository.AppRepositories;
 import com.siit.recipeapp.ui.animation.FavoriteMotion;
@@ -60,6 +61,9 @@ public class RecipeDetailFragment extends Fragment {
     private static final String ARG_PUBLIC_ID = "public_recipe_id";
     private static final String STATE_SERVINGS = "selected_servings";
     private RecipePhotoGallery photoGallery;
+    private Recipe stepPhotoRecipe;
+    private Set<String> removedStepPhotos = Set.of();
+    private boolean stepPhotoReportingAvailable;
     private RecipeRatings ratings;
     private RecipeDiscussion discussion;
 
@@ -116,7 +120,15 @@ public class RecipeDetailFragment extends Fragment {
         if (state != null) {
             selectedServings = state.getInt(STATE_SERVINGS, 0);
         }
-        photoGallery = new RecipePhotoGallery(this, root);
+        photoGallery = new RecipePhotoGallery(this, root, (removed, available) -> {
+            if (stepPhotoReportingAvailable != available || !removedStepPhotos.equals(removed)) {
+                removedStepPhotos = removed;
+                stepPhotoReportingAvailable = available;
+                if (stepPhotoRecipe != null) {
+                    bindPreparationSteps(root, stepPhotoRecipe);
+                }
+            }
+        });
         root.findViewById(R.id.recipe_rating_stars).setEnabled(false);
         root.findViewById(R.id.recipe_add_comment).setEnabled(false);
 
@@ -187,6 +199,7 @@ public class RecipeDetailFragment extends Fragment {
         stripeInfoRows(root);
         setupAddToShoppingList(root, recipe, ingredientRows);
         text(root, R.id.tv_recipe_detail_allergens).setText(formatAllergens(recipe));
+        resetStepPhotoModeration();
         clearPreparationSteps(root);
         text(root, R.id.tv_recipe_detail_steps_preview).setVisibility(View.VISIBLE);
         text(root, R.id.tv_recipe_detail_steps_preview).setText(recipe.directions);
@@ -205,6 +218,7 @@ public class RecipeDetailFragment extends Fragment {
         } else if (discussion != null) {
             stopFeedback();
             photoGallery.stop();
+            resetStepPhotoModeration();
         }
 
         boolean showContent = detail.notice == 0 && (detail.recipe != null || detail.preview != null);
@@ -226,6 +240,10 @@ public class RecipeDetailFragment extends Fragment {
     }
 
     private void bindRecipe(View root, Recipe recipe) {
+        if (stepPhotoRecipe == null || !Objects.equals(stepPhotoRecipe.getId(), recipe.getId())) {
+            resetStepPhotoModeration();
+        }
+        stepPhotoRecipe = recipe;
         photoGallery.bind(recipe);
         bindSummary(root, recipe);
         bindRecipeInformation(root, recipe);
@@ -749,6 +767,8 @@ public class RecipeDetailFragment extends Fragment {
             LinearLayout photos = row.findViewById(R.id.ll_recipe_detail_step_photos);
             for (MediaAsset photo : step.getPhotos()) {
                 if (photo == null || photo.getUri() == null || photo.getUri().isBlank()) continue;
+                String targetId = ReportTarget.recipeStepPhotoTargetId(recipe.getId(), photo.getUri());
+                if (targetId != null && removedStepPhotos.contains(targetId)) continue;
 
                 ImageView image = new ImageView(requireContext());
                 int size = Math.round(160 * getResources().getDisplayMetrics().density);
@@ -759,11 +779,19 @@ public class RecipeDetailFragment extends Fragment {
                 image.setContentDescription(getString(R.string.recipe_detail_photo_description));
                 photos.addView(image);
                 Glide.with(this).load(photo.getUri()).into(image);
+                ReportUi.bindPhotoReport((MainActivity) requireActivity(), image,
+                        stepPhotoReportingAvailable ? targetId : null);
             }
             row.findViewById(R.id.scroll_recipe_detail_step_photos).setVisibility(
                     photos.getChildCount() == 0 ? View.GONE : View.VISIBLE);
             steps.addView(row);
         }
+    }
+
+    private void resetStepPhotoModeration() {
+        stepPhotoRecipe = null;
+        removedStepPhotos = Set.of();
+        stepPhotoReportingAvailable = false;
     }
 
     private void clearPreparationSteps(View root) {
@@ -936,6 +964,7 @@ public class RecipeDetailFragment extends Fragment {
         if (getView() != null) clearPreparationSteps(getView());
         photoGallery.stop();
         photoGallery = null;
+        resetStepPhotoModeration();
         super.onDestroyView();
     }
 }

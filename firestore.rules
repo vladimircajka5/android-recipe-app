@@ -426,18 +426,29 @@ service cloud.firestore {
     }
 
     function isRecipePhotoTarget(id) {
-      return id.matches('recipe-photo~[A-Za-z0-9_-]{1,128}~(main|extra)~[a-f0-9]{64}');
+      return id.matches('recipe-photo~[A-Za-z0-9_-]{1,128}~(main|extra|step)~[a-f0-9]{64}');
     }
 
     function recipePhotoRemovalPath(recipeId, targetId) {
       return /databases/$(database)/documents/recipes/$(recipeId)/removedPhotos/$(targetId);
     }
 
-    function matchesRecipePhoto(recipe, slot, index, uri) {
+    // Indeksi sluze za proveru izvora fotografije. Nisu deo ID-ja prijavljenog sadrzaja.
+    function matchesStepPhoto(steps, stepIndex, photoIndex, uri) {
+      return steps is list && stepIndex is int && stepIndex >= 0 && stepIndex < steps.size()
+        && steps[stepIndex].photos is list && photoIndex is int && photoIndex >= 0
+        && photoIndex < steps[stepIndex].photos.size() && steps[stepIndex].photos[photoIndex].uri == uri;
+    }
+
+    function matchesRecipePhoto(recipe, slot, data) {
       let details = recipe.details;
-      return (slot == 'main' && index == -1 && details.mainPhoto.uri == uri)
-        || (slot == 'extra' && index is int && index >= 0
-          && index < details.additionalPhotos.size() && details.additionalPhotos[index].uri == uri);
+      let index = data.targetPhotoIndex;
+      let uri = data.targetImageKey;
+      return (slot == 'step' && matchesStepPhoto(details.steps, data.targetStepIndex, index, uri))
+        || (!('targetStepIndex' in data)
+          && ((slot == 'main' && index == -1 && details.mainPhoto.uri == uri)
+            || (slot == 'extra' && index is int && index >= 0
+              && index < details.additionalPhotos.size() && details.additionalPhotos[index].uri == uri)));
     }
 
     function matchesRecipePhotoReport(data) {
@@ -448,7 +459,7 @@ service cloud.firestore {
         && data.targetContent == (recipe.description == null ? '' : recipe.description)
         && data.targetImageKey is string && data.targetImageKey.matches('https://[^/ ]+.*')
         && hashing.sha256(data.targetImageKey).toHexString().lower() == parts[3]
-        && matchesRecipePhoto(recipe, parts[2], data.targetPhotoIndex, data.targetImageKey)
+        && matchesRecipePhoto(recipe, parts[2], data)
         && !exists(recipePhotoRemovalPath(parts[1], data.targetId));
     }
 
@@ -461,8 +472,8 @@ service cloud.firestore {
     function validReportTarget(data) {
       return data.targetId is string
         && ((isRecipePhotoTarget(data.targetId) && matchesRecipePhotoReport(data))
-          || (!('targetPhotoIndex' in data) && data.targetId.matches('[a-zA-Z0-9_-]+') && matchesPublishedRecipeReport(data))
-          || (!('targetPhotoIndex' in data)
+          || (!('targetPhotoIndex' in data) && !('targetStepIndex' in data) && data.targetId.matches('[a-zA-Z0-9_-]+') && matchesPublishedRecipeReport(data))
+          || (!('targetPhotoIndex' in data) && !('targetStepIndex' in data)
             && (data.targetId.matches('comment~[A-Za-z0-9_-]{1,128}~[A-Za-z0-9_-]{1,128}')
             || data.targetId.matches('photo~[A-Za-z0-9_-]{1,128}~[A-Za-z0-9_-]{1,128}~[a-f0-9-]{36}'))
             && matchesFeedbackReport(data)));
@@ -478,7 +489,8 @@ service cloud.firestore {
     function validReportSubmission(data, reportId) {
       return verifiedReporter()
         && data.keys().hasOnly(['reporterId', 'reporterName', 'targetId', 'targetType',
-              'targetTitle', 'targetContent', 'targetImageKey', 'targetPhotoIndex', 'reason', 'status', 'submittedAt'])
+              'targetTitle', 'targetContent', 'targetImageKey', 'targetPhotoIndex', 'targetStepIndex',
+              'reason', 'status', 'submittedAt'])
         && data.reporterId == request.auth.uid
         && data.reporterName == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.username
         && validReportTarget(data)

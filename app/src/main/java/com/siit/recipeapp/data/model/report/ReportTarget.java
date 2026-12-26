@@ -1,5 +1,7 @@
 package com.siit.recipeapp.data.model.report;
 
+import androidx.annotation.Nullable;
+
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -23,6 +25,15 @@ public final class ReportTarget {
     }
 
     public static String recipePhotoTargetId(String recipeId, boolean main, String url) {
+        return recipePhotoTargetId(recipeId, main ? "main" : "extra", url);
+    }
+
+    @Nullable
+    public static String recipeStepPhotoTargetId(String recipeId, String url) {
+        return url.startsWith("https://") ? recipePhotoTargetId(recipeId, "step", url) : null;
+    }
+
+    private static String recipePhotoTargetId(String recipeId, String slot, String url) {
         byte[] digest;
         try {
             digest = MessageDigest.getInstance("SHA-256").digest(url.getBytes(StandardCharsets.UTF_8));
@@ -34,7 +45,7 @@ public final class ReportTarget {
             key.append(Character.forDigit((value & 0xFF) >>> 4, 16));
             key.append(Character.forDigit(value & 0x0F, 16));
         }
-        return "recipe-photo~" + recipeId + "~" + (main ? "main" : "extra") + "~" + key;
+        return "recipe-photo~" + recipeId + "~" + slot + "~" + key;
     }
 
     public ReportTarget(String id, Type type, String title, String content,
