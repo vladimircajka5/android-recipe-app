@@ -1,18 +1,10 @@
 package com.siit.recipeapp.ui.auth;
 
-import android.animation.Animator;
-import android.animation.AnimatorSet;
-import android.animation.ObjectAnimator;
-import android.animation.ValueAnimator;
-import android.graphics.RenderEffect;
-import android.graphics.Shader;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.animation.LinearInterpolator;
 import android.widget.Button;
-import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -20,24 +12,20 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
+import androidx.lifecycle.ViewModelProvider;
 
-import com.bumptech.glide.Glide;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.transition.MaterialSharedAxis;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.account.UserRole;
-import com.siit.recipeapp.data.repository.AuthRepository;
-import com.siit.recipeapp.data.repository.firebase.FirebaseAuthRepository;
 import com.siit.recipeapp.ui.animation.EntranceMotion;
 import com.siit.recipeapp.ui.home.HomeFragment;
 
-import java.util.ArrayList;
-import java.util.List;
-
+// S1 Prikazuje prijavu korisnika i ulazak bez naloga.
 public class LoginFragment extends Fragment {
 
     // Veze
-    private final AuthRepository authRepository = new FirebaseAuthRepository();
+    private AuthViewModel model;
 
     // Constructor
     public LoginFragment() {
@@ -45,14 +33,14 @@ public class LoginFragment extends Fragment {
     }
 
     @Override
-    public View onCreateView(LayoutInflater inflater, ViewGroup container,
-                             Bundle savedInstanceState) {
+    public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         return inflater.inflate(R.layout.fragment_login, container, false);
     }
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        model = new ViewModelProvider(this).get(AuthViewModel.class);
 
         // ===== Povezivanje =====
 
@@ -113,6 +101,20 @@ public class LoginFragment extends Fragment {
         // Animirani ulazak Login ekrana
         EntranceMotion.playLogin(view);
 
+        // ===== Stanje ekrana =====
+
+        model.getBusy().observe(getViewLifecycleOwner(), busy -> btnLogin.setEnabled(!Boolean.TRUE.equals(busy)));
+        model.getLoginRole().observe(getViewLifecycleOwner(), role -> {
+            if (role == null) return;
+            model.clearResult();
+            showLoginSuccess(view, role);
+        });
+        model.getError().observe(getViewLifecycleOwner(), message -> {
+            if (message == null) return;
+            model.clearResult();
+            handleLoginError(view, btnLogin, tvError, message);
+        });
+
         // ===== Funkcionalnosti =====
 
         // Prijava preko emaila ili korisnickog imena
@@ -124,58 +126,12 @@ public class LoginFragment extends Fragment {
             String identifier = etIdentifier.getText().toString().trim();
             String password = etPassword.getText().toString();
 
-            // Provera unetih podataka
-            if (identifier.isEmpty() || password.isEmpty()) {
-                tvError.setText(R.string.login_invalid_data);
-                tvError.setVisibility(View.VISIBLE);
-                return;
-            }
-
-            // Blokiraj dugme dok Firebase obradjuje zahtev
-            btnLogin.setEnabled(false);
-
-            authRepository.login(identifier, password,
-                    new AuthRepository.LoginCallback() {
-
-                        @Override
-                        public void onSuccess() {
-                            handleLoginSuccess(view);
-                        }
-
-                        @Override
-                        public void onError(String message) {
-                            handleLoginError(view, btnLogin, tvError, message);
-                        }
-                    });
+            // Prijava i validacija kroz ViewModel i servis.
+            model.login(identifier, password);
         });
     }
 
     // ===== Privatne metode =====
-
-    // Uspesna Firebase prijava
-    private void handleLoginSuccess(View view) {
-
-        if (!isAdded() || getView() != view) {
-            return;
-        }
-
-        // Provera administratorske uloge
-        authRepository.getCurrentRole(new AuthRepository.RoleCallback() {
-
-            @Override
-            public void onSuccess(UserRole role) {
-                showLoginSuccess(view, role);
-            }
-
-            @Override
-            public void onError(String message) {
-
-                // Prijava je uspela, ali uloga nije procitana
-                // Ne dodeljujemo administratorska prava
-                showLoginSuccess(view, UserRole.USER);
-            }
-        });
-    }
 
     // Prikaz poruke nakon uspesne prijave
     private void showLoginSuccess(View view, UserRole role) {
@@ -200,10 +156,7 @@ public class LoginFragment extends Fragment {
     }
 
     // Neuspesna prijava
-    private void handleLoginError(View view,
-                                  Button btnLogin,
-                                  TextView tvError,
-                                  String message) {
+    private void handleLoginError(View view, Button btnLogin, TextView tvError, String message) {
 
         if (!isAdded() || getView() != view) {
             return;
@@ -211,7 +164,9 @@ public class LoginFragment extends Fragment {
 
         btnLogin.setEnabled(true);
 
-        if ("EMAIL_NOT_VERIFIED".equals(message)) {
+        if ("INVALID_DATA".equals(message)) {
+            tvError.setText(R.string.login_invalid_data);
+        } else if ("EMAIL_NOT_VERIFIED".equals(message)) {
             tvError.setText(R.string.login_email_not_verified);
         } else {
             tvError.setText(R.string.login_failed);

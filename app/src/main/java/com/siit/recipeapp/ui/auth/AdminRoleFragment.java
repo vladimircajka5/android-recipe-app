@@ -12,26 +12,23 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.account.AdminAccount;
-import com.siit.recipeapp.data.remote.UserDataSession;
-import com.siit.recipeapp.data.repository.AuthRepository;
-import com.siit.recipeapp.data.repository.firebase.FirebaseAuthRepository;
-import com.siit.recipeapp.domain.validation.AuthValidator;
 
 import java.util.List;
 
-// Upravljanje administratorskim ulogama
+// S1 Prikazuje administratore i omogucava upravljanje njihovim ulogama.
 public class AdminRoleFragment extends Fragment {
 
     // Svojstva
     private boolean busy;
 
     // Veze
-    private final AuthRepository authRepository = new FirebaseAuthRepository();
+    private AdminRoleViewModel model;
 
     // Constructor
     public AdminRoleFragment() {
@@ -42,8 +39,7 @@ public class AdminRoleFragment extends Fragment {
     // ===== Lifecycle =====
 
     @Override
-    public View onCreateView(LayoutInflater inflater, ViewGroup container,
-                             Bundle savedInstanceState) {
+    public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         return inflater.inflate(R.layout.fragment_admin_role, container, false);
     }
 
@@ -51,7 +47,8 @@ public class AdminRoleFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        busy = false;
+        model = new ViewModelProvider(this).get(AdminRoleViewModel.class);
+        busy = Boolean.TRUE.equals(model.getBusy().getValue());
 
         Button btnGrant = view.findViewById(R.id.btn_admin_grant);
         Button btnBack = view.findViewById(R.id.btn_admin_back);
@@ -59,7 +56,31 @@ public class AdminRoleFragment extends Fragment {
         btnGrant.setOnClickListener(v -> grantAdmin(view));
         btnBack.setOnClickListener(v -> getParentFragmentManager().popBackStack());
 
-        loadAdmins(view);
+        // Posmatranje stanja i rezultata operacija.
+        model.getBusy().observe(getViewLifecycleOwner(), value -> setBusy(view, Boolean.TRUE.equals(value)));
+        model.getAdmins().observe(getViewLifecycleOwner(), admins -> {
+            if (admins == null) {
+                showLoading(view);
+            } else {
+                renderAdmins(view, admins);
+            }
+        });
+        model.getListError().observe(getViewLifecycleOwner(), message -> {
+            if (message == null) return;
+            TextView status = view.findViewById(R.id.tv_current_admins_status);
+            status.setText(R.string.admin_list_failed);
+            status.setVisibility(View.VISIBLE);
+            status.setOnClickListener(v -> loadAdmins(view));
+        });
+        model.getActionResult().observe(getViewLifecycleOwner(), result -> {
+            if (result == null) return;
+            model.clearActionResult();
+            showActionResult(view, result);
+        });
+
+        if (model.getAdmins().getValue() == null && model.getListError().getValue() == null) {
+            loadAdmins(view);
+        }
     }
 
 
@@ -68,35 +89,16 @@ public class AdminRoleFragment extends Fragment {
     // Citanje trenutne liste administratora
     private void loadAdmins(View view) {
 
-        setBusy(view, true);
+        model.loadAdmins();
+    }
 
+    private void showLoading(View view) {
         LinearLayout rows = view.findViewById(R.id.ll_current_admins);
         TextView status = view.findViewById(R.id.tv_current_admins_status);
-
         rows.removeAllViews();
         status.setText(R.string.admin_list_loading);
         status.setVisibility(View.VISIBLE);
         status.setOnClickListener(null);
-
-        authRepository.getAdmins(new AuthRepository.AdminListCallback() {
-
-            @Override
-            public void onSuccess(List<AdminAccount> admins) {
-                if (!isCurrentView(view)) return;
-
-                renderAdmins(view, admins);
-                setBusy(view, false);
-            }
-
-            @Override
-            public void onError(String message) {
-                if (!isCurrentView(view)) return;
-
-                status.setText(R.string.admin_list_failed);
-                status.setOnClickListener(v -> loadAdmins(view));
-                setBusy(view, false);
-            }
-        });
     }
 
     // Prikaz korisnickih imena, email adresa i akcija
@@ -104,9 +106,10 @@ public class AdminRoleFragment extends Fragment {
 
         LinearLayout rows = view.findViewById(R.id.ll_current_admins);
         TextView status = view.findViewById(R.id.tv_current_admins_status);
-        String ownerId = UserDataSession.currentOwnerId(requireContext());
+        String ownerId = model.getOwnerId();
 
         rows.removeAllViews();
+        status.setOnClickListener(null);
 
         if (admins.isEmpty()) {
             status.setText(R.string.admin_list_empty);
@@ -133,7 +136,7 @@ public class AdminRoleFragment extends Fragment {
                     rows.getChildCount() == 0 ? View.GONE : View.VISIBLE);
 
             btnRevoke.setVisibility(ownAccount ? View.INVISIBLE : View.VISIBLE);
-            btnRevoke.setEnabled(!ownAccount);
+            btnRevoke.setEnabled(!ownAccount && !busy);
             btnRevoke.setOnClickListener(ownAccount ? null : v -> confirmRevoke(view, admin));
 
             rows.addView(row);
@@ -154,35 +157,8 @@ public class AdminRoleFragment extends Fragment {
         String username = etUsername.getText() == null
                 ? "" : etUsername.getText().toString().trim();
 
-        if (!AuthValidator.isValidUsername(username)) {
-            tvError.setText(R.string.admin_grant_invalid);
-            tvError.setVisibility(View.VISIBLE);
-            return;
-        }
-
-        setBusy(view, true);
-
-        authRepository.grantAdmin(username, new AuthRepository.AdminCallback() {
-
-            @Override
-            public void onSuccess() {
-                if (!isCurrentView(view)) return;
-
-                etUsername.setText("");
-                Toast.makeText(requireContext(), R.string.admin_grant_success,
-                        Toast.LENGTH_SHORT).show();
-
-                loadAdmins(view);
-            }
-
-            @Override
-            public void onError(String message) {
-                if (!isCurrentView(view)) return;
-
-                setBusy(view, false);
-                showGrantError(tvError, message);
-            }
-        });
+        // Validacija i dodela uloge kroz ViewModel i servis.
+        model.grantAdmin(username);
     }
 
     // Prikaz greske pri dodeli uloge
@@ -210,7 +186,7 @@ public class AdminRoleFragment extends Fragment {
 
         if (busy || !isCurrentView(view)) return;
 
-        if (admin.userId.equals(UserDataSession.currentOwnerId(requireContext()))) return;
+        if (admin.userId.equals(model.getOwnerId())) return;
 
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.admin_revoke_title)
@@ -225,29 +201,27 @@ public class AdminRoleFragment extends Fragment {
 
         if (busy || !isCurrentView(view)) return;
 
-        setBusy(view, true);
+        model.revokeAdmin(admin.userId);
+    }
 
-        authRepository.revokeAdmin(admin.userId, new AuthRepository.AdminCallback() {
 
-            @Override
-            public void onSuccess() {
-                if (!isCurrentView(view)) return;
+    // ===== Rezultati izmene =====
 
-                Toast.makeText(requireContext(), R.string.admin_revoke_success,
-                        Toast.LENGTH_SHORT).show();
+    private void showActionResult(View view, AdminRoleViewModel.ActionResult result) {
 
-                loadAdmins(view);
+        if (result.grant) {
+            if (result.error == null) {
+                TextInputEditText username = view.findViewById(R.id.et_admin_username);
+                username.setText("");
+                Toast.makeText(requireContext(), R.string.admin_grant_success, Toast.LENGTH_SHORT).show();
+            } else {
+                TextView error = view.findViewById(R.id.tv_admin_error);
+                showGrantError(error, result.error);
             }
-
-            @Override
-            public void onError(String message) {
-                if (!isCurrentView(view)) return;
-
-                setBusy(view, false);
-                Toast.makeText(requireContext(), R.string.admin_revoke_failed,
-                        Toast.LENGTH_SHORT).show();
-            }
-        });
+        } else {
+            int message = result.error == null ? R.string.admin_revoke_success : R.string.admin_revoke_failed;
+            Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
+        }
     }
 
 

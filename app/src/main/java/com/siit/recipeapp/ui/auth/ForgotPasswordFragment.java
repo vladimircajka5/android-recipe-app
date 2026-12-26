@@ -11,17 +11,16 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 
 import com.google.android.material.textfield.TextInputEditText;
 import com.siit.recipeapp.R;
-import com.siit.recipeapp.data.repository.AuthRepository;
-import com.siit.recipeapp.data.repository.firebase.FirebaseAuthRepository;
-import com.siit.recipeapp.domain.validation.AuthValidator;
 
+// S1 Omogucava slanje emaila za resetovanje lozinke.
 public class ForgotPasswordFragment extends Fragment {
 
     // Veze
-    private final AuthRepository authRepository = new FirebaseAuthRepository();
+    private AuthViewModel model;
 
     // Constructor
     public ForgotPasswordFragment() {
@@ -29,14 +28,14 @@ public class ForgotPasswordFragment extends Fragment {
     }
 
     @Override
-    public View onCreateView(LayoutInflater inflater, ViewGroup container,
-                             Bundle savedInstanceState) {
+    public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         return inflater.inflate(R.layout.fragment_forgot_password, container, false);
     }
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        model = new ViewModelProvider(this).get(AuthViewModel.class);
 
         // ===== Povezivanje =====
 
@@ -53,6 +52,24 @@ public class ForgotPasswordFragment extends Fragment {
             getParentFragmentManager().popBackStack();
         });
 
+        // ===== Stanje ekrana =====
+
+        model.getBusy().observe(getViewLifecycleOwner(), busy -> {
+            boolean enabled = !Boolean.TRUE.equals(busy);
+            btnSubmit.setEnabled(enabled);
+            btnCancel.setEnabled(enabled);
+        });
+        model.getPasswordSuccess().observe(getViewLifecycleOwner(), success -> {
+            if (!Boolean.TRUE.equals(success)) return;
+            model.clearResult();
+            handleResetPasswordSuccess(view);
+        });
+        model.getError().observe(getViewLifecycleOwner(), message -> {
+            if (message == null) return;
+            model.clearResult();
+            handleResetPasswordError(view, btnSubmit, btnCancel, tvError, message);
+        });
+
         // ===== Funkcionalnosti =====
 
         // Slanje emaila za resetovanje lozinke
@@ -63,32 +80,8 @@ public class ForgotPasswordFragment extends Fragment {
 
             String email = etEmail.getText().toString().trim();
 
-            // Provera email adrese
-            if (!AuthValidator.isValidEmail(email)) {
-                tvError.setText(R.string.forgot_password_invalid_email);
-                tvError.setVisibility(View.VISIBLE);
-                return;
-            }
-
-            // Blokiraj dugmad dok Firebase obradjuje zahtev
-            btnSubmit.setEnabled(false);
-            btnCancel.setEnabled(false);
-
-            authRepository.sendPasswordResetEmail(email,
-                    new AuthRepository.PasswordCallback() {
-
-                        @Override
-                        public void onSuccess() {
-                            handleResetPasswordSuccess(view);
-                        }
-
-                        @Override
-                        public void onError(String message) {
-                            handleResetPasswordError(
-                                    view, btnSubmit, btnCancel, tvError
-                            );
-                        }
-                    });
+            // Resetovanje lozinke i validacija kroz ViewModel i servis.
+            model.sendPasswordResetEmail(email);
         });
     }
 
@@ -109,10 +102,12 @@ public class ForgotPasswordFragment extends Fragment {
     }
 
     // Neuspesno slanje emaila
-    private void handleResetPasswordError(View view,
-                                          Button btnSubmit,
-                                          Button btnCancel,
-                                          TextView tvError) {
+    private void handleResetPasswordError(
+            View view,
+            Button btnSubmit,
+            Button btnCancel,
+            TextView tvError,
+            String message) {
 
         if (!isAdded() || getView() != view) {
             return;
@@ -121,7 +116,8 @@ public class ForgotPasswordFragment extends Fragment {
         btnSubmit.setEnabled(true);
         btnCancel.setEnabled(true);
 
-        tvError.setText(R.string.forgot_password_failed);
+        tvError.setText("INVALID_EMAIL".equals(message)
+                ? R.string.forgot_password_invalid_email : R.string.forgot_password_failed);
         tvError.setVisibility(View.VISIBLE);
     }
 }

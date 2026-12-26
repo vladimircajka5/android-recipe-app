@@ -2,6 +2,7 @@ package com.siit.recipeapp.domain.validation;
 
 import android.util.Patterns;
 
+// S1 Proverava ispravnost podataka za autentifikaciju.
 public final class AuthValidator {
 
     // Svojstva
@@ -12,9 +13,7 @@ public final class AuthValidator {
 
     public static boolean isValidUsername(String username) {
 
-        if (username == null) {
-            return false;
-        }
+        if (username == null) return false;
 
         String value = username.trim();
 

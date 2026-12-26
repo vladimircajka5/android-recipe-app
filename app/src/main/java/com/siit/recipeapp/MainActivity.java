@@ -18,16 +18,16 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
+import androidx.lifecycle.ViewModelProvider;
 
 import com.bumptech.glide.Glide;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.siit.recipeapp.data.model.account.UserRole;
-import com.siit.recipeapp.data.repository.AuthRepository;
-import com.siit.recipeapp.data.repository.firebase.FirebaseAuthRepository;
 import com.siit.recipeapp.ui.admin.AdminCatalogFragment;
 import com.siit.recipeapp.ui.auth.LoginFragment;
+import com.siit.recipeapp.ui.auth.AuthViewModel;
 import com.siit.recipeapp.ui.auth.RegisterFragment;
 import com.siit.recipeapp.ui.auth.ForgotPasswordFragment;
 import com.siit.recipeapp.ui.cooking.CookingFragment;
@@ -50,7 +50,6 @@ import com.siit.recipeapp.ui.search.RecipeSearchIngredientsFragment;
 import com.siit.recipeapp.ui.pantry.PantryEditorFragment;
 import com.siit.recipeapp.ui.pantry.BarcodeScannerFragment;
 import com.siit.recipeapp.ui.pantry.PantryProductReviewFragment;
-import com.siit.recipeapp.data.remote.UserDataSession;
 import com.siit.recipeapp.ui.splash.SplashFragment;
 
 public class MainActivity extends AppCompatActivity {
@@ -59,10 +58,9 @@ public class MainActivity extends AppCompatActivity {
     private MaterialToolbar header;
     private DrawerLayout drawer;
     private OnBackPressedCallback drawerBack;
-    private int roleRequestVersion;
 
     // Veze
-    private final AuthRepository authRepository = new FirebaseAuthRepository();
+    private AuthViewModel authModel;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -73,6 +71,7 @@ public class MainActivity extends AppCompatActivity {
         AppCompatDelegate.setDefaultNightMode(themeMode);
 
         super.onCreate(savedInstanceState);
+        authModel = new ViewModelProvider(this).get(AuthViewModel.class);
         WindowCompat.enableEdgeToEdge(getWindow());
         getWindow().setNavigationBarContrastEnforced(false);
 
@@ -83,6 +82,7 @@ public class MainActivity extends AppCompatActivity {
         header = findViewById(R.id.toolbar_home);
         drawer = findViewById(R.id.app_drawer);
         setupHeader();
+        observeRole();
 
         // Prilagodjavanje sistemskim trakama
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
@@ -108,7 +108,7 @@ public class MainActivity extends AppCompatActivity {
 
             // Gost moze da pristupi samo Home kartici
             if (item.getItemId() != R.id.nav_home
-                    && !authRepository.hasVerifiedSession()) {
+                    && !authModel.hasVerifiedSession()) {
 
                 showLoginRequiredDialog();
                 return false;
@@ -286,7 +286,7 @@ public class MainActivity extends AppCompatActivity {
         drawer.setDrawerLockMode(visible ? DrawerLayout.LOCK_MODE_UNLOCKED
                 : DrawerLayout.LOCK_MODE_LOCKED_CLOSED, GravityCompat.END);
 
-        roleRequestVersion++;
+        authModel.invalidateRoleRequest();
         findViewById(R.id.layout_home_admin).setVisibility(View.GONE);
         findViewById(R.id.tv_home_role_state).setVisibility(View.GONE);
     }
@@ -306,53 +306,47 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void refreshMenuAccess() {
-        int request = ++roleRequestVersion;
+        authModel.invalidateRoleRequest();
         View adminSection = findViewById(R.id.layout_home_admin);
         TextView roleState = findViewById(R.id.tv_home_role_state);
         TextView access = findViewById(R.id.tv_home_access);
-        boolean verified = authRepository.hasVerifiedSession();
+        boolean verified = authModel.hasVerifiedSession();
         access.setText(verified ? R.string.home_dashboard_member : R.string.home_dashboard_guest);
         adminSection.setVisibility(View.GONE);
 
-        String ownerId = UserDataSession.currentOwnerId(this);
-        if (!verified || ownerId == null) {
+        if (!verified || authModel.getOwnerId() == null) {
             roleState.setVisibility(View.GONE);
             return;
         }
 
         roleState.setText(R.string.home_dashboard_checking_role);
         roleState.setVisibility(View.VISIBLE);
-        authRepository.getCurrentRole(new AuthRepository.RoleCallback() {
-            @Override
-            public void onSuccess(UserRole role) {
-                if (!sameRoleRequest(ownerId, request)) return;
-                roleState.setVisibility(View.GONE);
-                adminSection.setVisibility(role == UserRole.ADMIN ? View.VISIBLE : View.GONE);
-            }
+        authModel.loadCurrentRole();
+    }
 
-            @Override
-            public void onError(String message) {
-                if (!sameRoleRequest(ownerId, request)) return;
-                adminSection.setVisibility(View.GONE);
-                roleState.setText(R.string.home_dashboard_role_error);
-                roleState.setVisibility(View.VISIBLE);
-            }
+    private void observeRole() {
+        authModel.invalidateRoleRequest();
+        View adminSection = findViewById(R.id.layout_home_admin);
+        TextView roleState = findViewById(R.id.tv_home_role_state);
+
+        authModel.getCurrentRole().observe(this, role -> {
+            if (role == null || !canShowRole()) return;
+            roleState.setVisibility(View.GONE);
+            adminSection.setVisibility(role == UserRole.ADMIN ? View.VISIBLE : View.GONE);
+        });
+        authModel.getRoleError().observe(this, error -> {
+            if (error == null || !canShowRole()) return;
+            adminSection.setVisibility(View.GONE);
+            roleState.setText(R.string.home_dashboard_role_error);
+            roleState.setVisibility(View.VISIBLE);
         });
     }
 
-    private boolean sameRoleRequest(String ownerId, int request) {
+    private boolean canShowRole() {
         return !isFinishing() && !isDestroyed()
-                && request == roleRequestVersion
-                && header.getVisibility() == View.VISIBLE
-                && authRepository.hasVerifiedSession()
-                && ownerId.equals(UserDataSession.currentOwnerId(this));
+                && header.getVisibility() == View.VISIBLE && authModel.isCurrentRoleSession();
     }
 
-
-    // ===== Privatne metode =====
-
-    // Odredjivanje pocetnog ekrana
-    // Prikaz splash ekrana pri pokretanju aplikacije
     private void showInitialScreen(Bundle savedInstanceState) {
 
         // Android je vec obnovio postojeci fragment
@@ -394,7 +388,7 @@ public class MainActivity extends AppCompatActivity {
 
     // Otvaranje ekrana koji zahteva prijavu
     public boolean requireVerifiedSession() {
-        if (authRepository.hasVerifiedSession()) return true;
+        if (authModel.hasVerifiedSession()) return true;
         showLoginRequiredDialog();
         return false;
     }
@@ -429,7 +423,7 @@ public class MainActivity extends AppCompatActivity {
         Fragment initialFragment;
 
         // Provera sacuvane Firebase sesije
-        if (authRepository.hasVerifiedSession()) {
+        if (authModel.hasVerifiedSession()) {
             initialFragment = new HomeFragment();
         } else {
             initialFragment = new LoginFragment();

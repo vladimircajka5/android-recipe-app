@@ -11,19 +11,18 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.transition.MaterialSharedAxis;
 import com.siit.recipeapp.R;
-import com.siit.recipeapp.data.repository.AuthRepository;
-import com.siit.recipeapp.data.repository.firebase.FirebaseAuthRepository;
-import com.siit.recipeapp.domain.validation.AuthValidator;
 import com.siit.recipeapp.ui.animation.EntranceMotion;
 
+// S1 Prikazuje registraciju korisnika.
 public class RegisterFragment extends Fragment {
 
     // Veze
-    private final AuthRepository authRepository = new FirebaseAuthRepository();
+    private AuthViewModel model;
 
     // Constructor
     public RegisterFragment() {
@@ -31,14 +30,14 @@ public class RegisterFragment extends Fragment {
     }
 
     @Override
-    public View onCreateView(LayoutInflater inflater, ViewGroup container,
-                             Bundle savedInstanceState) {
+    public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         return inflater.inflate(R.layout.fragment_register, container, false);
     }
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        model = new ViewModelProvider(this).get(AuthViewModel.class);
 
         // ===== Povezivanje =====
 
@@ -58,6 +57,24 @@ public class RegisterFragment extends Fragment {
             getParentFragmentManager().popBackStack();
         });
 
+        // ===== Stanje ekrana =====
+
+        model.getBusy().observe(getViewLifecycleOwner(), busy -> {
+            boolean enabled = !Boolean.TRUE.equals(busy);
+            btnRegister.setEnabled(enabled);
+            btnBack.setEnabled(enabled);
+        });
+        model.getRegistration().observe(getViewLifecycleOwner(), sent -> {
+            if (sent == null) return;
+            model.clearResult();
+            handleRegisterSuccess(view, sent);
+        });
+        model.getError().observe(getViewLifecycleOwner(), message -> {
+            if (message == null) return;
+            model.clearResult();
+            handleRegisterError(view, btnRegister, btnBack, tvError, message);
+        });
+
         // ===== Funkcionalnosti =====
 
         // Registracija korisnika
@@ -70,35 +87,8 @@ public class RegisterFragment extends Fragment {
             String email = etEmail.getText().toString().trim();
             String password = etPassword.getText().toString();
 
-            // Minimalna validacija
-            if (!AuthValidator.isValidUsername(username)
-                    || !AuthValidator.isValidEmail(email)
-                    || !AuthValidator.isValidPassword(password)) {
-
-                tvError.setText(R.string.register_invalid_data);
-                tvError.setVisibility(View.VISIBLE);
-                return;
-            }
-
-            // Blokiraj dugmad dok Firebase obradjuje zahtev
-            btnRegister.setEnabled(false);
-            btnBack.setEnabled(false);
-
-            authRepository.register(username, email, password,
-                    new AuthRepository.RegisterCallback() {
-
-                        @Override
-                        public void onSuccess(boolean verificationEmailSent) {
-                            handleRegisterSuccess(view, verificationEmailSent);
-                        }
-
-                        @Override
-                        public void onError(String message) {
-                            handleRegisterError(
-                                    view, btnRegister, btnBack, tvError, message
-                            );
-                        }
-                    });
+            // Registracija i validacija kroz ViewModel i servis.
+            model.register(username, email, password);
         });
 
         // ===== Animacije =====
@@ -130,11 +120,7 @@ public class RegisterFragment extends Fragment {
     }
 
     // Neuspesna registracija
-    private void handleRegisterError(View view,
-                                     Button btnRegister,
-                                     Button btnBack,
-                                     TextView tvError,
-                                     String message) {
+    private void handleRegisterError(View view, Button btnRegister, Button btnBack, TextView tvError, String message) {
 
         if (!isAdded() || getView() != view) {
             return;
@@ -143,8 +129,9 @@ public class RegisterFragment extends Fragment {
         btnRegister.setEnabled(true);
         btnBack.setEnabled(true);
 
-        if (message != null
-                && message.contains("Username is already taken")) {
+        if ("INVALID_DATA".equals(message)) {
+            tvError.setText(R.string.register_invalid_data);
+        } else if (message != null && message.contains("Username is already taken")) {
             tvError.setText(R.string.register_username_taken);
         } else {
             tvError.setText(R.string.register_failed_generic);
