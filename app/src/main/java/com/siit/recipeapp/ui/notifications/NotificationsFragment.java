@@ -527,22 +527,11 @@ public class NotificationsFragment extends Fragment {
     public void onStart() {
         super.onStart();
         if (model != null && activeUser()) {
-            model.startReportListener();
             RecipeApplication application = (RecipeApplication) requireActivity().getApplication();
 
-            application.refreshProposalNotifications();
+            application.refreshDecisionNotifications();
         }
         render();
-    }
-
-    @Override
-    public void onStop() {
-
-        if (model != null) {
-            model.stopReportListener();
-        }
-
-        super.onStop();
     }
 
     @Override

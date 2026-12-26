@@ -16,6 +16,7 @@ import com.siit.recipeapp.data.local.RecipeDatabase;
 import com.siit.recipeapp.data.remote.FirestoreSyncManager;
 import com.siit.recipeapp.data.remote.UserDataSession;
 import com.siit.recipeapp.data.remote.ProposalNotificationSync;
+import com.siit.recipeapp.data.remote.ReportNotificationSync;
 import com.siit.recipeapp.notifications.ShoppingReminders;
 import com.siit.recipeapp.notifications.SystemNotificationHelper;
 
@@ -26,6 +27,7 @@ public final class RecipeApplication extends Application {
 
     private FirestoreSyncManager syncManager;
     private ProposalNotificationSync proposalNotificationSync;
+    private ReportNotificationSync reportNotificationSync;
     private ShoppingReminders shoppingReminders;
 
     // Ova polja koristi samo glavna nit
@@ -38,6 +40,7 @@ public final class RecipeApplication extends Application {
         SystemNotificationHelper.createChannels(this);
 
         proposalNotificationSync = new ProposalNotificationSync(this);
+        reportNotificationSync = new ReportNotificationSync(this);
 
         ConnectivityManager connectivityManager =
                 (ConnectivityManager) getSystemService(
@@ -46,9 +49,25 @@ public final class RecipeApplication extends Application {
         if (connectivityManager != null) {
             connectivityManager.registerDefaultNetworkCallback(
                     new ConnectivityManager.NetworkCallback() {
+                        private Network defaultNetwork;
+
                         @Override
                         public void onAvailable(@NonNull Network network) {
+                            defaultNetwork = network;
                             syncSignedInUser();
+                            syncHandler.post(() -> {
+                                if (!FirebaseApp.getApps(RecipeApplication.this).isEmpty()) {
+                                    reportNotificationSync.refreshSession();
+                                }
+                            });
+                        }
+
+                        @Override
+                        public void onLost(@NonNull Network network) {
+                            if (network.equals(defaultNetwork)) {
+                                defaultNetwork = null;
+                                syncHandler.post(reportNotificationSync::disconnect);
+                            }
                         }
                     });
         }
@@ -57,7 +76,7 @@ public final class RecipeApplication extends Application {
             shoppingReminders = new ShoppingReminders(this, RecipeDatabase.getInstance(this));
             FirebaseAuth.getInstance().addAuthStateListener(auth -> {
                 syncSignedInUser();
-                proposalNotificationSync.refreshSession();
+                refreshDecisionNotifications();
                 shoppingReminders.refreshSession();
             });
         }
@@ -67,9 +86,10 @@ public final class RecipeApplication extends Application {
         return shoppingReminders;
     }
 
-    public void refreshProposalNotifications() {
-        if (proposalNotificationSync != null && !FirebaseApp.getApps(this).isEmpty()) {
+    public void refreshDecisionNotifications() {
+        if (!FirebaseApp.getApps(this).isEmpty()) {
             proposalNotificationSync.refreshSession();
+            reportNotificationSync.refreshSession();
         }
     }
 
