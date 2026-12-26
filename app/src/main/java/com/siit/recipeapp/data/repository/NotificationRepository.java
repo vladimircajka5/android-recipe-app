@@ -16,5 +16,5 @@ public interface NotificationRepository {
 
     boolean updateReadStatus(String notificationId, @Nullable Long readAt);
 
-    void replaceReportNotifications(List<AppNotification> notifications);
+    List<AppNotification> syncReportNotifications(List<AppNotification> notifications);
 }

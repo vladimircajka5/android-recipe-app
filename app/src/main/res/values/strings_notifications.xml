@@ -63,6 +63,8 @@
     <string name="notification_proposal_alternative_title">Alternative category suggested</string>
     <string name="notification_proposal_alternative_message">An administrator suggested "%1$s" instead of "%2$s".</string>
     <string name="notification_proposal_response">Administrator response: %1$s</string>
+    <string name="notification_channel_reports">Report decisions</string>
+    <string name="notification_channel_reports_description">Decisions on content you reported.</string>
     <string name="notification_channel_proposals">Category proposals</string>
     <string name="notification_channel_proposals_description">New category proposals and administrator decisions.</string>
 </resources>

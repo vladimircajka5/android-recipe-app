@@ -11,6 +11,7 @@ public interface ReportRepository {
     interface Observer<T> {
         void onData(T data);
         void onError(Exception error);
+        default void onFromCache() {}
     }
 
     Runnable observeReports(boolean adminQueue, Observer<List<ContentReport>> observer);
