@@ -5,7 +5,9 @@ import androidx.annotation.StringRes;
 
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.ingredient.Ingredient;
+import com.siit.recipeapp.data.model.ingredient.MeasurementUnit;
 import com.siit.recipeapp.data.model.pantry.PantryItem;
+import com.siit.recipeapp.data.model.recipe.RecipeIngredient;
 
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -13,16 +15,6 @@ import java.util.Set;
 
 public final class RecipeSearchPreviewData {
     private RecipeSearchPreviewData() {}
-
-    public static final class Amount {
-        public final String ingredientId;
-        public final String quantity;
-
-        private Amount(String ingredientId, String quantity) {
-            this.ingredientId = ingredientId;
-            this.quantity = quantity;
-        }
-    }
 
     public static final class Recipe {
         public final String id;
@@ -37,11 +29,11 @@ public final class RecipeSearchPreviewData {
         public final int minutes;
         public final int servings;
         public final List<Integer> allergens;
-        public final List<Amount> ingredients;
+        public final List<RecipeIngredient> ingredients;
 
         private Recipe(String id, int title, int description, int dish, int diet, int meal,
                        int method, int directions, int photo, int minutes, int servings,
-                       List<Integer> allergens, List<Amount> ingredients) {
+                       List<Integer> allergens, List<RecipeIngredient> ingredients) {
             this.id = id;
             this.title = title;
             this.description = description;
@@ -65,21 +57,21 @@ public final class RecipeSearchPreviewData {
                     R.string.search_sample_pancakes_steps, R.drawable.recipe_sample_pancakes, 25, 4,
                     List.of(R.string.search_allergen_gluten, R.string.search_allergen_milk,
                             R.string.search_allergen_egg),
-                    List.of(new Amount("flour", "200 g"), new Amount("milk", "300 ml"),
-                            new Amount("egg", "2 pcs"))),
+                    List.of(amount("flour", 200, "g"), amount("milk", 300, "ml"),
+                            amount("egg", 2, "piece"))),
             new Recipe("pasta", R.string.search_sample_pasta, R.string.search_sample_pasta_description,
                     R.string.search_dish_main, R.string.search_diet_vegetarian,
                     R.string.search_meal_lunch, R.string.search_method_boiling,
                     R.string.search_sample_pasta_steps, 0, 35, 2,
                     List.of(R.string.search_allergen_gluten, R.string.search_allergen_milk),
-                    List.of(new Amount("pasta", "250 g"), new Amount("tomato", "2 pcs"),
-                            new Amount("cheese", "80 g"))),
+                    List.of(amount("pasta", 250, "g"), amount("tomato", 2, "piece"),
+                            amount("cheese", 80, "g"))),
             new Recipe("rice", R.string.search_sample_rice, R.string.search_sample_rice_description,
                     R.string.search_dish_main, R.string.search_diet_vegan,
                     R.string.search_meal_dinner, R.string.search_method_baking,
                     R.string.search_sample_rice_steps, 0, 65, 4, List.of(),
-                    List.of(new Amount("rice", "300 g"), new Amount("tomato", "2 pcs"),
-                            new Amount("pepper", "5 g")))
+                    List.of(amount("rice", 300, "g"), amount("tomato", 2, "piece"),
+                            amount("pepper", 5, "g")))
     );
 
     public static Recipe findRecipe(String id) {
@@ -97,10 +89,13 @@ public final class RecipeSearchPreviewData {
         return ids;
     }
 
-    public static String ingredientName(String id) {
-        for (Ingredient ingredient : IngredientPreviewCatalog.INGREDIENTS) {
-            if (ingredient.getId().equals(id)) return ingredient.getName();
-        }
-        return id;
+    private static RecipeIngredient amount(String ingredientId, double quantity, String unitId) {
+        Ingredient ingredient = IngredientPreviewCatalog.INGREDIENTS.stream()
+                .filter(value -> ingredientId.equals(value.getId()))
+                .findFirst().orElseThrow();
+        MeasurementUnit unit = MeasurementUnit.STANDARD_UNITS.stream()
+                .filter(value -> unitId.equals(value.getId()))
+                .findFirst().orElseThrow();
+        return new RecipeIngredient(quantity, ingredient, unit);
     }
 }

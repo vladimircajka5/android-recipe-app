@@ -2,19 +2,45 @@ package com.siit.recipeapp.ui.shopping;
 
 import androidx.lifecycle.ViewModel;
 import com.siit.recipeapp.data.model.ingredient.Ingredient;
+import com.siit.recipeapp.data.model.ingredient.Product;
+import com.siit.recipeapp.data.model.recipe.RecipeIngredient;
 import com.siit.recipeapp.data.model.shopping.ShoppingList;
 import com.siit.recipeapp.data.model.shopping.ShoppingListItem;
 import com.siit.recipeapp.domain.service.IngredientService;
+import com.siit.recipeapp.domain.service.PantryService;
+import com.siit.recipeapp.domain.service.ProductService;
+import com.siit.recipeapp.domain.service.RecipeIngredientAvailability;
 import com.siit.recipeapp.domain.service.ShoppingService;
+import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public final class ShoppingViewModel extends ViewModel {
     private final ShoppingService service;
     private final IngredientService ingredientService;
+    private final PantryService pantryService;
+    private final ProductService productService;
 
-    public ShoppingViewModel(ShoppingService service, IngredientService ingredientService) {
+    public ShoppingViewModel(ShoppingService service, IngredientService ingredientService,
+                             PantryService pantryService, ProductService productService) {
         this.service = service;
         this.ingredientService = ingredientService;
+        this.pantryService = pantryService;
+        this.productService = productService;
+    }
+
+    List<RecipeIngredient> quantitiesToBuy(List<RecipeIngredient> ingredients) {
+        Map<String, Product> products = new HashMap<>();
+        for (Product product : productService.getProducts()) {
+            products.put(product.getId(), product);
+        }
+        return RecipeIngredientAvailability.pantry(pantryService.getItems(), products, LocalDate.now())
+                .quantitiesToBuy(ingredients);
+    }
+
+    void addRecipeIngredients(String listId, List<RecipeIngredient> ingredients) {
+        service.addRecipeIngredients(listId, ingredients);
     }
 
     public List<Ingredient> getIngredients() { return ingredientService.getIngredients(); }

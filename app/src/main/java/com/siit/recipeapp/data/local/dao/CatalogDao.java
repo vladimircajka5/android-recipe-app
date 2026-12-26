@@ -35,6 +35,9 @@ public interface CatalogDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     void upsertIngredient(IngredientEntity ingredient);
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    void insertIngredientIfMissing(IngredientEntity ingredient);
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     void upsertProduct(ProductEntity product);
 }

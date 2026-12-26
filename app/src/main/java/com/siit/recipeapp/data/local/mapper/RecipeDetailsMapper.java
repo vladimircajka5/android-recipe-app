@@ -65,13 +65,7 @@ public final class RecipeDetailsMapper {
             json.put("additionalPhotos", photosToJson(recipe.getAdditionalPhotos()));
             json.put("video", mediaToJson(recipe.getVideo()));
 
-            JSONArray ingredients = new JSONArray();
-
-            for (RecipeIngredient ingredient : recipe.getIngredients()) {
-                ingredients.put(ingredientToJson(ingredient));
-            }
-
-            json.put("ingredients", ingredients);
+            json.put("ingredients", ingredientsToJson(recipe.getIngredients()));
 
             JSONArray steps = new JSONArray();
 
@@ -150,17 +144,7 @@ public final class RecipeDetailsMapper {
             recipe.setVideo(
                     mediaFromJson(json.optJSONObject("video")));
 
-            List<RecipeIngredient> ingredients = new ArrayList<>();
-            JSONArray ingredientsJson = json.optJSONArray("ingredients");
-
-            if (ingredientsJson != null) {
-                for (int i = 0; i < ingredientsJson.length(); i++) {
-                    ingredients.add(
-                            ingredientFromJson(ingredientsJson.getJSONObject(i)));
-                }
-            }
-
-            recipe.setIngredients(ingredients);
+            recipe.setIngredients(ingredientsFromJson(json.optJSONArray("ingredients")));
 
             List<RecipeStep> steps = new ArrayList<>();
             JSONArray stepsJson = json.getJSONArray("steps");
@@ -313,6 +297,40 @@ public final class RecipeDetailsMapper {
 
 
     // ===== Namirnice =====
+
+    public static String serializeIngredients(List<RecipeIngredient> ingredients) {
+        try {
+            return ingredientsToJson(ingredients).toString();
+        } catch (JSONException error) {
+            throw new IllegalStateException("Cannot serialize recipe ingredients.", error);
+        }
+    }
+
+    public static List<RecipeIngredient> deserializeIngredients(String json) {
+        try {
+            return ingredientsFromJson(new JSONArray(json));
+        } catch (JSONException error) {
+            throw new IllegalStateException("Cannot deserialize recipe ingredients.", error);
+        }
+    }
+
+    private static JSONArray ingredientsToJson(List<RecipeIngredient> ingredients) throws JSONException {
+        JSONArray details = new JSONArray();
+        for (RecipeIngredient row : ingredients) {
+            details.put(ingredientToJson(row));
+        }
+        return details;
+    }
+
+    private static List<RecipeIngredient> ingredientsFromJson(JSONArray details) throws JSONException {
+        List<RecipeIngredient> ingredients = new ArrayList<>();
+        if (details != null) {
+            for (int i = 0; i < details.length(); i++) {
+                ingredients.add(ingredientFromJson(details.getJSONObject(i)));
+            }
+        }
+        return ingredients;
+    }
 
     private static JSONObject ingredientToJson(RecipeIngredient value)
             throws JSONException {

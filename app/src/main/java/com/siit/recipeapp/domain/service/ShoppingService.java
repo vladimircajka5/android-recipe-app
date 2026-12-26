@@ -1,5 +1,6 @@
 package com.siit.recipeapp.domain.service;
 
+import com.siit.recipeapp.data.model.recipe.RecipeIngredient;
 import com.siit.recipeapp.data.model.shopping.ShoppingList;
 import com.siit.recipeapp.data.model.shopping.ShoppingListItem;
 import com.siit.recipeapp.data.model.shopping.ShoppingListStatus;
@@ -21,6 +22,24 @@ public final class ShoppingService {
     public void saveList(ShoppingList list) { repository.saveList(list); }
     public void removeList(String id) { repository.removeList(id); }
     public void saveItem(ShoppingListItem item) { repository.saveItem(item); }
+    public void addRecipeIngredients(String listId, List<RecipeIngredient> ingredients) {
+        if (ingredients.isEmpty()) {
+            throw new IllegalArgumentException("Choose at least one ingredient.");
+        }
+        for (RecipeIngredient row : ingredients) {
+            Double amount = row.getQuantity();
+            if (amount == null || !Double.isFinite(amount) || amount <= 0
+                    || row.getUnit() == null || row.getUnit().getId() == null || row.getUnit().getId().isBlank()) {
+                throw new IllegalArgumentException("Each shopping item needs a quantity and unit.");
+            }
+            if (row.getIngredient().getId() == null || row.getIngredient().getId().isBlank()
+                    || row.getIngredient().getName() == null || row.getIngredient().getName().isBlank()) {
+                throw new IllegalArgumentException("An ingredient is missing from the recipe.");
+            }
+        }
+        repository.addRecipeIngredients(listId, ingredients);
+    }
+
     public void removeItem(String id) {
         ShoppingListItem item = repository.findItem(id);
         if (item == null) return;

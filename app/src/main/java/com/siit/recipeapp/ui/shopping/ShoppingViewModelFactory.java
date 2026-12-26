@@ -10,7 +10,11 @@ import com.siit.recipeapp.RecipeApplication;
 import com.siit.recipeapp.data.local.LocalDataSeeder;
 import com.siit.recipeapp.data.local.RecipeDatabase;
 import com.siit.recipeapp.data.repository.AppRepositories;
+import com.siit.recipeapp.data.repository.room.RoomPantryRepository;
+import com.siit.recipeapp.data.repository.room.RoomProductRepository;
 import com.siit.recipeapp.data.repository.room.RoomShoppingRepository;
+import com.siit.recipeapp.domain.service.PantryService;
+import com.siit.recipeapp.domain.service.ProductService;
 import com.siit.recipeapp.domain.service.ShoppingService;
 import com.siit.recipeapp.data.remote.UserDataSession;
 
@@ -27,7 +31,10 @@ public final class ShoppingViewModelFactory implements ViewModelProvider.Factory
             ((RecipeApplication) context.getApplicationContext()).syncSignedInUser();
 
             ShoppingService service = new ShoppingService(new RoomShoppingRepository(database, context));
-            return modelClass.cast(new ShoppingViewModel(service, AppRepositories.createIngredientService(context)));
+            PantryService pantry = new PantryService(new RoomPantryRepository(database, context));
+            ProductService products = new ProductService(new RoomProductRepository(database));
+            return modelClass.cast(new ShoppingViewModel(
+                    service, AppRepositories.createIngredientService(context), pantry, products));
         }
         throw new IllegalArgumentException("Unsupported ViewModel: " + modelClass.getName());
     }

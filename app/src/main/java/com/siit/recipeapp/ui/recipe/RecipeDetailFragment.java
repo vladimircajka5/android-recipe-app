@@ -40,7 +40,6 @@ import com.siit.recipeapp.ui.cooking.CookingFragment;
 import com.siit.recipeapp.ui.cooking.CookingIntroFragment;
 import com.siit.recipeapp.ui.cooking.CookingSessionStore;
 import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData;
-import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData.Amount;
 import com.siit.recipeapp.ui.report.ReportFormFragment;
 import com.siit.recipeapp.domain.service.RecipeService;
 import com.siit.recipeapp.domain.service.ReportService;
@@ -184,12 +183,7 @@ public class RecipeDetailFragment extends Fragment {
         text(root, R.id.tv_recipe_detail_description).setVisibility(View.VISIBLE);
         text(root, R.id.tv_recipe_detail_description).setText(recipe.description);
         text(root, R.id.tv_recipe_detail_servings).setText(String.valueOf(recipe.servings));
-        ArrayList<String> ingredientRows = formatIngredientRows(recipe);
-        LinearLayout rows = root.findViewById(R.id.ll_recipe_detail_ingredients);
-        rows.removeAllViews();
-        for (Amount amount : recipe.ingredients) {
-            addIngredientRow(rows, RecipeSearchPreviewData.ingredientName(amount.ingredientId), amount.quantity, false);
-        }
+        bindIngredients(root, recipe.ingredients, 1.0);
         setOptionalText(root, R.id.tv_recipe_detail_meal_type,
                 getString(recipe.meal));
         setOptionalText(root, R.id.tv_recipe_detail_dish_type,
@@ -197,7 +191,7 @@ public class RecipeDetailFragment extends Fragment {
         setOptionalText(root, R.id.tv_recipe_detail_diet_type,
                 getString(recipe.diet));
         stripeInfoRows(root);
-        setupAddToShoppingList(root, recipe, ingredientRows);
+        setupAddToShoppingList(root, getString(recipe.title), recipe.servings, recipe.ingredients, 1.0);
         text(root, R.id.tv_recipe_detail_allergens).setText(formatAllergens(recipe));
         resetStepPhotoModeration();
         clearPreparationSteps(root);
@@ -659,16 +653,17 @@ public class RecipeDetailFragment extends Fragment {
                 originalServings > 0 && servings != originalServings);
 
         double factor = originalServings > 0 ? (double) servings / originalServings : 1.0;
-        bindIngredients(root, recipe, factor);
+        bindIngredients(root, recipe.getIngredients(), factor);
+        setupAddToShoppingList(root, recipe.getTitle(), servings, recipe.getIngredients(), factor);
     }
 
-    private void bindIngredients(View root, Recipe recipe, double factor) {
+    private void bindIngredients(View root, List<RecipeIngredient> ingredients, double factor) {
         LinearLayout rows = root.findViewById(R.id.ll_recipe_detail_ingredients);
         rows.removeAllViews();
         text(root, R.id.tv_recipe_detail_ingredients_preview).setVisibility(View.GONE);
         NumberFormat quantityFormat = NumberFormat.getNumberInstance();
         quantityFormat.setMaximumFractionDigits(6);
-        for (RecipeIngredient ingredient : recipe.getIngredients()) {
+        for (RecipeIngredient ingredient : ingredients) {
             String amount = "";
             if (ingredient.getQuantity() != null) {
                 amount = quantityFormat.format(ingredient.getQuantity() * factor);
@@ -890,27 +885,20 @@ public class RecipeDetailFragment extends Fragment {
         arrow.setContentDescription(description);
     }
 
-    private void setupAddToShoppingList(View root, RecipeSearchPreviewData.Recipe recipe, ArrayList<String> ingredientRows) {
+    private void setupAddToShoppingList(View root, String name, int servings,
+                                        List<RecipeIngredient> ingredients, double factor) {
         View addButton = root.findViewById(R.id.recipe_detail_add_to_shopping);
-        if (ingredientRows.isEmpty()) {
-            return;
-        }
-
-        addButton.setVisibility(View.VISIBLE);
-        addButton.setOnClickListener(view -> {
+        addButton.setVisibility(ingredients.isEmpty() ? View.GONE : View.VISIBLE);
+        addButton.setOnClickListener(ingredients.isEmpty() ? null : view -> {
+            List<RecipeIngredient> scaled = new ArrayList<>();
+            for (RecipeIngredient row : ingredients) {
+                Double quantity = row.getQuantity();
+                Double amount = quantity == null ? null : quantity * factor;
+                scaled.add(new RecipeIngredient(amount, row.getIngredient(), row.getUnit()));
+            }
             MainActivity activity = (MainActivity) requireActivity();
-            activity.openProtectedFragment(RecipeIngredientsToListFragment.newInstance(
-                    getString(recipe.title), recipe.servings, ingredientRows));
+            activity.openProtectedFragment(RecipeIngredientsToListFragment.newInstance(name, servings, scaled));
         });
-    }
-
-    private ArrayList<String> formatIngredientRows(RecipeSearchPreviewData.Recipe recipe) {
-        ArrayList<String> ingredients = new ArrayList<>();
-        for (Amount amount : recipe.ingredients) {
-            ingredients.add(getString(R.string.search_detail_ingredient,
-                    RecipeSearchPreviewData.ingredientName(amount.ingredientId), amount.quantity));
-        }
-        return ingredients;
     }
 
     private String formatAllergens(RecipeSearchPreviewData.Recipe recipe) {

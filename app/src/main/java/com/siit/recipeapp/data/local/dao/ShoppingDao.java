@@ -52,6 +52,10 @@ public interface ShoppingDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     void upsertItem(ShoppingListItemEntity item);
 
+    @Query("SELECT * FROM shopping_list_items WHERE shoppingListId = :listId "
+            + "AND ingredientId = :ingredientId AND unitId = :unitId AND purchased = 0 ORDER BY id LIMIT 1")
+    ShoppingListItemEntity findUnpurchasedItem(String listId, String ingredientId, String unitId);
+
     @Query("DELETE FROM shopping_lists WHERE id = :id")
     void deleteList(String id);
 

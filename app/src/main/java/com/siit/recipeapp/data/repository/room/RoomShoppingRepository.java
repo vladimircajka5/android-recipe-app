@@ -9,14 +9,17 @@ import com.siit.recipeapp.data.local.SyncState;
 import com.siit.recipeapp.data.local.entity.ShoppingListEntity;
 import com.siit.recipeapp.data.local.entity.ShoppingListItemEntity;
 import com.siit.recipeapp.data.local.entity.SyncTombstoneEntity;
+import com.siit.recipeapp.data.model.recipe.RecipeIngredient;
 import com.siit.recipeapp.data.model.shopping.ShoppingList;
 import com.siit.recipeapp.data.model.shopping.ShoppingListItem;
+import com.siit.recipeapp.data.model.shopping.ShoppingListStatus;
 import com.siit.recipeapp.data.remote.UserDataSession;
 import com.siit.recipeapp.data.repository.ShoppingRepository;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 
 public final class RoomShoppingRepository implements ShoppingRepository {
 
@@ -201,13 +204,37 @@ public final class RoomShoppingRepository implements ShoppingRepository {
                         "Cannot replace another owner's shopping item.");
             }
 
-            database.syncDao().deleteTombstone(
-                    "shoppingItems/" + item.getId());
-
-            database.shoppingDao().upsertItem(
-                    EntityMapper.item(item, SyncState.PENDING));
+            savePendingItem(item);
         });
         requestSync();
+    }
+
+    @Override
+    public void addRecipeIngredients(String listId, List<RecipeIngredient> ingredients) {
+        database.runInTransaction(() -> {
+            requireActiveOwner();
+            ShoppingListEntity list = database.shoppingDao().findListForOwner(listId, ownerId);
+            if (list == null || !ShoppingListStatus.ACTIVE.name().equals(list.status)) {
+                throw new IllegalStateException("Choose an active shopping list.");
+            }
+
+            for (RecipeIngredient row : ingredients) {
+                String ingredientId = row.getIngredient().getId();
+                String unitId = row.getUnit().getId();
+                ShoppingListItemEntity existing = database.shoppingDao()
+                        .findUnpurchasedItem(listId, ingredientId, unitId);
+                String itemId = existing == null ? UUID.randomUUID().toString() : existing.id;
+                double quantity = row.getQuantity() + (existing == null ? 0.0 : existing.quantity);
+                database.catalogDao().insertIngredientIfMissing(EntityMapper.ingredient(row.getIngredient()));
+                savePendingItem(new ShoppingListItem(itemId, listId, ingredientId, quantity, unitId, false));
+            }
+        });
+        requestSync();
+    }
+
+    private void savePendingItem(ShoppingListItem item) {
+        database.syncDao().deleteTombstone("shoppingItems/" + item.getId());
+        database.shoppingDao().upsertItem(EntityMapper.item(item, SyncState.PENDING));
     }
 
     @Override
