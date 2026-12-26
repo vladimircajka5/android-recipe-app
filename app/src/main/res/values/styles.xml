@@ -421,4 +421,125 @@
         <item name="android:textSize">14sp</item>
     </style>
 
+
+    <!-- Recipe detail sections -->
+
+    <style name="RecipeDetailPanel">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:padding">@dimen/spacing_medium</item>
+    </style>
+
+    <style name="RecipeEditorPanel">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:padding">@dimen/form_field_gap</item>
+    </style>
+
+    <style name="RecipeSectionHeader">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:minHeight">@dimen/min_touch_target</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+
+    <style name="RecipeSectionTitle" parent="AppSubtitle">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:drawablePadding">@dimen/spacing_small</item>
+        <item name="drawableTint">@color/app_primary</item>
+    </style>
+
+    <style name="RecipeSectionArrow">
+        <item name="android:layout_width">40dp</item>
+        <item name="android:layout_height">@dimen/min_touch_target</item>
+        <item name="android:src">@drawable/ic_detail_chevron</item>
+        <item name="android:padding">@dimen/form_secondary_gap</item>
+        <item name="android:scaleType">centerInside</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:contentDescription">@string/detail_expand</item>
+        <item name="tint">@color/app_primary</item>
+    </style>
+
+    <style name="RecipeInfoIcon">
+        <item name="android:layout_width">20dp</item>
+        <item name="android:layout_height">20dp</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="tint">@color/app_primary</item>
+    </style>
+
+    <style name="RecipeValueBadge" parent="AppText">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">@drawable/bg_cooking_value</item>
+        <item name="android:padding">@dimen/spacing_small</item>
+        <item name="android:drawablePadding">6dp</item>
+        <item name="android:textColor">@color/app_primary</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">14sp</item>
+        <item name="drawableTint">@color/app_primary</item>
+    </style>
+
+    <!-- Recipe editor forms and sections -->
+
+    <style name="RecipeEditorSectionHeader">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:layout_marginTop">@dimen/spacing_large</item>
+        <item name="android:layout_marginBottom">@dimen/spacing_small</item>
+        <item name="android:paddingHorizontal">4dp</item>
+    </style>
+
+    <style name="RecipeEditorSectionIcon">
+        <item name="android:layout_width">24dp</item>
+        <item name="android:layout_height">24dp</item>
+        <item name="android:layout_marginEnd">@dimen/spacing_small</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="tint">@color/app_primary</item>
+    </style>
+
+    <style name="RecipeEditorSectionTitle" parent="AppSubtitle">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/app_primary</item>
+    </style>
+
+    <style name="RecipeEditorInput" parent="AppFormInput">
+        <item name="android:layout_marginTop">@dimen/spacing_medium</item>
+    </style>
+
+    <style name="RecipeEditorEditText" parent="AppFormEditText">
+        <item name="android:minHeight">56dp</item>
+    </style>
+
+    <style name="RecipeEditorSpinner" parent="AppSpinner">
+        <item name="android:layout_height">56dp</item>
+        <item name="android:minHeight">56dp</item>
+    </style>
+
+    <!-- Compact icon actions -->
+
+    <style name="AppIconActionButton">
+        <item name="android:layout_width">@dimen/min_touch_target</item>
+        <item name="android:layout_height">@dimen/min_touch_target</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:padding">@dimen/spacing_medium</item>
+        <item name="android:scaleType">fitCenter</item>
+    </style>
+
 </resources>

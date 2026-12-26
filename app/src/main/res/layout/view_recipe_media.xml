@@ -11,18 +11,20 @@
         android:layout_marginTop="0dp"
         android:textSize="14sp"
         android:text="@string/recipe_editor_photos_required"/>
+    <!-- Fotografije recepta -->
     <HorizontalScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:fillViewport="false"
         android:clipToPadding="false"
-        android:layout_marginTop="8dp">
+        android:layout_marginTop="@dimen/spacing_small">
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:id="@+id/ll_recipe_media_thumbnails"/>
     </HorizontalScrollView>
+    <!-- Opcioni video -->
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -30,18 +32,14 @@
         style="@style/AppText"
         android:text="@string/recipe_media_video"/>
     <com.google.android.material.textfield.TextInputLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:hint="@string/recipe_media_url"
-        style="@style/AppInput">
+        style="@style/AppFormInput"
+        android:layout_marginTop="@dimen/spacing_small"
+        android:hint="@string/recipe_media_url">
         <com.google.android.material.textfield.TextInputEditText
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
             android:id="@+id/et_recipe_media_video_url"
+            style="@style/AppFormEditText"
             android:inputType="textUri"
             android:singleLine="true"
-            android:saveEnabled="false"
-            style="@style/AppEditText"/>
+            android:saveEnabled="false" />
     </com.google.android.material.textfield.TextInputLayout>
 </LinearLayout>
