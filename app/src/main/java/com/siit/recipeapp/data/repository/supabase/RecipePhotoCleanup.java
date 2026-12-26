@@ -18,29 +18,39 @@ import com.siit.recipeapp.data.remote.UserDataSession;
 import java.util.HashSet;
 import java.util.Set;
 
-// Odlozeno brisanje fotografija koje vise ne pripadaju sacuvanom receptu.
+// Evidentira i naknadno brise fotografije koje vise ne pripadaju sacuvanim receptima.
 public final class RecipePhotoCleanup {
+
+    // Konstante
 
     public static final String COLLECTION = "recipePhotos";
 
-    private RecipePhotoCleanup() {}
+
+    // Constructor
+
+    private RecipePhotoCleanup() {
+    }
 
 
     // ===== Evidentiranje =====
 
     // Evidenciju cuvamo zajedno sa promenama recepta u lokalnoj bazi.
-    public static void enqueueRemoved(RecipeDatabase database, RecipeEntity previous,
-                                      RecipeEntity current) {
+    public static void enqueueRemoved(RecipeDatabase database, RecipeEntity previous, RecipeEntity current) {
+
+        // Evidentiramo samo fotografije sopstvenih recepata.
         if (previous == null || !previous.ownerId.equals(previous.authorId)) return;
 
+        // Razlika skupova daje URL-ove prisutne u staroj, ali ne i u novoj verziji.
         Set<String> removed = photoUrls(previous);
         removed.removeAll(photoUrls(current));
 
         for (String url : removed) {
             if (!SupabaseRecipePhotos.isOwnedPhoto(url, previous.ownerId, previous.id)) continue;
 
-            database.syncDao().upsertTombstone(new SyncTombstoneEntity(previous.ownerId,
-                    COLLECTION, previous.id + "/" + url, System.currentTimeMillis()));
+            // Tombstone je lokalni zahtev za kasnije brisanje, a ne Firestore dokument recepta.
+            SyncTombstoneEntity entry = new SyncTombstoneEntity(
+                    previous.ownerId, COLLECTION, previous.id + "/" + url, System.currentTimeMillis());
+            database.syncDao().upsertTombstone(entry);
         }
     }
 
@@ -48,27 +58,33 @@ public final class RecipePhotoCleanup {
     // ===== Brisanje =====
 
     // Poziva se nakon uspesne sinhronizacije i citanja recepata sa servera.
-    public static void process(Context context, RecipeDatabase database, String ownerId,
-                               QuerySnapshot snapshot) {
+    public static void process(Context context, RecipeDatabase database, String ownerId, QuerySnapshot snapshot) {
+
+        // Poziva se na radnoj niti, jer Supabase brisanje ceka HTTP odgovor.
         SupabaseRecipePhotos storage = new SupabaseRecipePhotos(context);
 
+        // Ostale tombstone zapise obradjuje FirestoreSyncManager.
         for (SyncTombstoneEntity entry : database.syncDao().getTombstones(ownerId)) {
             if (!COLLECTION.equals(entry.collection)) continue;
             if (!ownerId.equals(UserDataSession.currentOwnerId(context))) return;
 
             try {
+                // Kljuc dokumenta je recipeId/URL; URL moze sadrzati dodatne kose crte.
                 int separator = entry.documentId.indexOf('/');
                 if (separator <= 0) continue;
 
                 String recipeId = entry.documentId.substring(0, separator);
                 String url = entry.documentId.substring(separator + 1);
+
+                // Brisanje je dozvoljeno samo za odgovarajuci folder vlasnika i recepta.
                 if (!SupabaseRecipePhotos.isOwnedPhoto(url, ownerId, recipeId)) continue;
 
-                // Ne brisemo fotografiju dok je bilo koji sopstveni recept jos koristi.
+                // Proveravamo i preuzete udaljene i trenutne lokalne kopije (ukljucujuci PENDING).
                 if (usedRemotely(snapshot, ownerId, url) || usedLocally(database, ownerId, url)) {
                     continue;
                 }
 
+                // Tek nakon uspesnog HTTP brisanja uklanjamo odgovarajucu reviziju evidencije.
                 storage.delete(url, ownerId, recipeId);
                 database.syncDao().deleteSyncedTombstone(entry.key, ownerId, entry.localRevision);
             } catch (Exception error) {
@@ -78,6 +94,7 @@ public final class RecipePhotoCleanup {
         }
     }
 
+    // Provera trenutnog stanja Room baze, ukljucujuci izmene koje jos nisu poslate.
     private static boolean usedLocally(RecipeDatabase database, String ownerId, String url) {
         for (RecipeEntity recipe : database.recipeDao().getOwnRecipes(ownerId)) {
             if (photoUrls(recipe).contains(url)) return true;
@@ -85,6 +102,7 @@ public final class RecipePhotoCleanup {
         return false;
     }
 
+    // Obrisani Firestore dokumenti ne predstavljaju aktivne recepte.
     private static boolean usedRemotely(QuerySnapshot snapshot, String ownerId, String url) {
         for (DocumentSnapshot document : snapshot.getDocuments()) {
             if (Boolean.TRUE.equals(document.getBoolean("deleted"))) continue;
@@ -97,20 +115,26 @@ public final class RecipePhotoCleanup {
 
     // ===== Pomocne metode =====
 
+    // Prikuplja jedinstvene URL-ove glavne, dodatnih i fotografija koraka.
     private static Set<String> photoUrls(RecipeEntity entity) {
+
         Set<String> urls = new HashSet<>();
         if (entity == null) return urls;
 
+        // Detalji i mediji recepta u Room entitetu nalaze se u detailsJson.
         Recipe recipe = EntityMapper.recipe(entity);
         addPhoto(urls, recipe.getMainPhoto());
+
         for (MediaAsset photo : recipe.getAdditionalPhotos()) {
             addPhoto(urls, photo);
         }
+
         for (RecipeStep step : recipe.getSteps()) {
             for (MediaAsset photo : step.getPhotos()) {
                 addPhoto(urls, photo);
             }
         }
+
         return urls;
     }
 
