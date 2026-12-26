@@ -1,24 +1,32 @@
 package com.siit.recipeapp.ui.shopping;
 
+import android.Manifest;
 import android.app.DatePickerDialog;
 import android.app.Dialog;
 import android.app.TimePickerDialog;
+import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.TextView;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.textfield.TextInputLayout;
 import com.siit.recipeapp.R;
+import com.siit.recipeapp.RecipeApplication;
+import com.siit.recipeapp.notifications.ShoppingReminders;
 import com.siit.recipeapp.ui.preview.ShoppingPreviewData;
 import com.siit.recipeapp.data.model.shopping.ShoppingList;
 import com.siit.recipeapp.data.model.shopping.ShoppingListStatus;
 import java.time.LocalDateTime;
+import java.util.Objects;
 import java.util.UUID;
 
 public final class ShoppingListEditorFragment extends Fragment {
@@ -28,6 +36,9 @@ public final class ShoppingListEditorFragment extends Fragment {
     private LocalDateTime planned;
     private Dialog dateDialog;
     private Dialog timeDialog;
+    private final ActivityResultLauncher<String> notificationPermission = registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(),
+            granted -> getParentFragmentManager().popBackStack());
 
     public ShoppingListEditorFragment() {
         super(R.layout.fragment_shopping_list_editor);
@@ -101,13 +112,31 @@ public final class ShoppingListEditorFragment extends Fragment {
                 ((MaterialSwitch) root.findViewById(R.id.shopping_permanent)).isChecked(),
                 existing == null ? ShoppingListStatus.ACTIVE : existing.getStatus()));
         viewModel.archiveCompletedListIfNeeded(listId);
-        getParentFragmentManager().popBackStack();
+        ShoppingList saved = viewModel.findList(listId);
+        LocalDateTime previousDate = existing == null ? null : existing.getPlannedPurchaseAt();
+        RecipeApplication application = (RecipeApplication) requireActivity().getApplication();
+        ShoppingReminders reminders = application.getShoppingReminders();
+        boolean dateChanged = !Objects.equals(previousDate, planned);
+        if (saved != null && dateChanged && reminders != null) {
+            reminders.schedule(saved);
+        }
+
+        if (dateChanged && saved != null && saved.getStatus() == ShoppingListStatus.ACTIVE
+                && planned != null && planned.isAfter(LocalDateTime.now())
+                && ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS);
+        } else {
+            getParentFragmentManager().popBackStack();
+        }
     }
 
     private void updateDate(View root) {
         ((MaterialButton) root.findViewById(R.id.shopping_date)).setText(planned == null
                 ? getString(R.string.shopping_choose_date) : ShoppingScreenHelper.date(planned));
-        root.findViewById(R.id.shopping_clear_date).setVisibility(planned == null ? View.GONE : View.VISIBLE);
+        int dateVisibility = planned == null ? View.GONE : View.VISIBLE;
+        root.findViewById(R.id.shopping_clear_date).setVisibility(dateVisibility);
+        root.findViewById(R.id.shopping_reminder_notice).setVisibility(dateVisibility);
     }
 
     @Override

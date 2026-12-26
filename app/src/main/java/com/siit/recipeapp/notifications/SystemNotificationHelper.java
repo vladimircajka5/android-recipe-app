@@ -20,6 +20,8 @@ import com.siit.recipeapp.data.model.notification.AppNotification;
 import com.siit.recipeapp.data.remote.UserDataSession;
 
 public final class SystemNotificationHelper {
+    private static final String SHOPPING_CHANNEL = "shopping_reminder_alerts";
+    private static final String SHOPPING_TAG = "shopping_reminder_owner:";
     private static final String PROPOSAL_CHANNEL = "category_proposals";
     private static final String PROPOSAL_TAG = "proposal_notification_";
     private SystemNotificationHelper() {
@@ -40,6 +42,12 @@ public final class SystemNotificationHelper {
         channel.setDescription(context.getString(R.string.notification_channel_proposals_description));
 
         manager.createNotificationChannel(channel);
+
+        NotificationChannel shopping = new NotificationChannel(SHOPPING_CHANNEL,
+                context.getString(R.string.shopping_reminder_channel), NotificationManager.IMPORTANCE_DEFAULT);
+        shopping.setDescription(context.getString(R.string.shopping_reminder_channel_description));
+        shopping.enableVibration(true);
+        manager.createNotificationChannel(shopping);
     }
 
     public static void showProposal(Context context, AppNotification notification) {
@@ -102,6 +110,53 @@ public final class SystemNotificationHelper {
         }
     }
 
+
+    static void showShoppingReminder(Context context, AppNotification notification) {
+        String ownerId = notification.getOwnerId();
+        if (!ownerId.equals(UserDataSession.currentOwnerId(context))
+                || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            return;
+        }
+
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        if (manager == null || !manager.areNotificationsEnabled()) {
+            return;
+        }
+
+        Intent intent = new Intent(context, MainActivity.class);
+        intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent openApp = PendingIntent.getActivity(context, 0, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, SHOPPING_CHANNEL)
+                .setSmallIcon(R.drawable.ic_nav_shopping)
+                .setContentTitle(notification.getTitle())
+                .setContentText(notification.getMessage())
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(notification.getMessage()))
+                .setColor(ContextCompat.getColor(context, R.color.app_primary))
+                .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                .setWhen(notification.getCreatedAt())
+                .setContentIntent(openApp)
+                .setAutoCancel(true);
+
+        manager.notify(SHOPPING_TAG + ownerId + "/" + notification.getId(), 1, builder.build());
+    }
+
+    static void clearOtherOwnersShoppingReminders(Context context, String ownerId) {
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        if (manager == null) {
+            return;
+        }
+        for (StatusBarNotification notification : manager.getActiveNotifications()) {
+            String tag = notification.getTag();
+            if (tag != null && tag.startsWith(SHOPPING_TAG)
+                    && (ownerId == null || !tag.startsWith(SHOPPING_TAG + ownerId + "/"))) {
+                manager.cancel(tag, notification.getId());
+            }
+        }
+    }
 
     public static void showTimer(Context context, AppNotification notification) {
         if (!notification.getOwnerId().equals(UserDataSession.currentOwnerId(context))) return;
