@@ -5,6 +5,7 @@ import com.siit.recipeapp.data.model.account.UserRole;
 
 import java.util.List;
 
+// S1 Definise operacije autentifikacije i upravljanja korisnickim ulogama.
 public interface AuthRepository {
 
     // ===== Registracija =====
@@ -16,20 +17,19 @@ public interface AuthRepository {
     }
 
     // Registracija korisnika
-    void register(String username, String email, String password,
-                  RegisterCallback callback);
+    void register(String username, String email, String password, RegisterCallback callback);
 
 
     // ===== Prijava =====
 
-    // Rezultat prijave
-    interface LoginCallback {
+    // Rezultat operacije bez povratne vrednosti
+    interface OperationCallback {
         void onSuccess();
         void onError(String message);
     }
 
     // Prijava preko emaila ili korisnickog imena
-    void login(String identifier, String password, LoginCallback callback);
+    void login(String identifier, String password, OperationCallback callback);
 
 
     // ===== Odjava =====
@@ -40,23 +40,18 @@ public interface AuthRepository {
 
     // ===== Upravljanje lozinkama =====
 
-    // Rezultat operacije nad lozinkom
-    interface PasswordCallback {
-        void onSuccess();
-        void onError(String message);
-    }
-
     // Slanje emaila za resetovanje lozinke
-    void sendPasswordResetEmail(String email, PasswordCallback callback);
+    void sendPasswordResetEmail(String email, OperationCallback callback);
 
     // Promena lozinke prijavljenog korisnika
-    void changePassword(String currentPassword, String newPassword,
-                        PasswordCallback callback);
+    void changePassword(String currentPassword, String newPassword, OperationCallback callback);
 
     // ===== Sesija =====
 
     // Provera da li postoji prijavljen i verifikovan korisnik
     boolean hasVerifiedSession();
+
+    String getOwnerId();
 
     // ===== Administratorske uloge =====
 
@@ -66,17 +61,11 @@ public interface AuthRepository {
         void onError(String message);
     }
 
-    // Rezultat dodele administratorske uloge
-    interface AdminCallback {
-        void onSuccess();
-        void onError(String message);
-    }
-
     // Citanje uloge trenutno prijavljenog korisnika
     void getCurrentRole(RoleCallback callback);
 
     // Dodela ADMIN uloge korisniku na osnovu username-a
-    void grantAdmin(String username, AdminCallback callback);
+    void grantAdmin(String username, OperationCallback callback);
 
     // Rezultat citanja liste administratora
     interface AdminListCallback {
@@ -88,5 +77,5 @@ public interface AuthRepository {
     void getAdmins(AdminListCallback callback);
 
     // Uklanjanje ADMIN uloge drugom korisniku
-    void revokeAdmin(String userId, AdminCallback callback);
+    void revokeAdmin(String userId, OperationCallback callback);
 }

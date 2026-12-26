@@ -16,7 +16,6 @@ import com.google.firebase.firestore.Source;
 import com.siit.recipeapp.data.model.account.AdminAccount;
 import com.siit.recipeapp.data.model.account.UserRole;
 import com.siit.recipeapp.data.repository.AuthRepository;
-import com.siit.recipeapp.domain.validation.AuthValidator;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -24,14 +23,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-// Firebase Authentication upravlja nalozima, lozinkama i potvrdom emaila.
-// Svaki nalog dobija jedinstveni UID.
-// Cloud Firestore čuva podatke aplikacije u dokumentima.
-// Dokument korisnika povezujemo sa nalogom preko UID-a.
-
-// auth - registracija, prijava, odjava i upravljanje lozinkom.
-// firestore - citanje i upis dokumenata u Cloud Firestore.
-
+// S1 Upravlja Firebase nalozima, profilima i administratorskim ulogama.
 public class FirebaseAuthRepository implements AuthRepository {
 
     // Veze
@@ -44,112 +36,122 @@ public class FirebaseAuthRepository implements AuthRepository {
         firestore = FirebaseFirestore.getInstance();
     }
 
+
+    // ===== Registracija =====
+
     // Registracija korisnika
     @Override
-    public void register(String username, String email, String password,
-                         RegisterCallback callback) {
+    public void register(String username, String email, String password, RegisterCallback callback) {
 
         String usernameKey = username.trim().toLowerCase(Locale.ROOT);
 
-        if (usernameKey.isEmpty() || usernameKey.contains("/")
-                || usernameKey.equals(".") || usernameKey.equals("..")) {
+        if (!isValidUsernameKey(usernameKey)) {
             callback.onError("Enter a valid username.");
             return;
         }
 
-        // Salje zahtec auth servisu da napravi nalog
+        // Salje zahtev auth servisu da napravi nalog
         // On vraca FirebaseUser - objekat koji predstavlja nalog korisnika u aplikaciji
         // ima .getUid(), .getEmail(), .isEmailVerified()
         auth.createUserWithEmailAndPassword(email, password)
                 .addOnSuccessListener(result -> {
 
-                    FirebaseUser user = result.getUser();
-
-                    if (user == null) {
-                        callback.onError("Unable to create user.");
-                        return;
-                    }
-
-                    DocumentReference usernameRef = firestore
-                            .collection("usernames")
-                            .document(usernameKey);
-
-                    DocumentReference userRef = firestore
-                            .collection("users")
-                            .document(user.getUid());
-
-                    // Korisnicko ime
-                    Map<String, Object> usernameData = new HashMap<>();
-                    usernameData.put("uid", user.getUid());
-                    usernameData.put("email", user.getEmail());
-
-                    // Korisnicki profil
-                    Map<String, Object> userData = new HashMap<>();
-                    userData.put("uid", user.getUid());
-                    userData.put("username", username.trim());
-                    userData.put("usernameKey", usernameKey);
-                    userData.put("email", email);
-                    userData.put("biography", "");
-                    userData.put("region", "");
-                    userData.put("profileImageUrl", "");
-                    userData.put("createdAt", FieldValue.serverTimestamp());
-
-                    // Atomska rezervacija imena i kreiranje profila
-                    firestore.runTransaction(transaction -> {
-
-                        DocumentSnapshot existing = transaction.get(usernameRef);
-
-                        if (existing.exists()) {
-                            throw new FirebaseFirestoreException(
-                                    "Username is already taken.",
-                                    FirebaseFirestoreException.Code.ALREADY_EXISTS
-                            );
-                        }
-
-                        transaction.set(usernameRef, usernameData);
-                        transaction.set(userRef, userData);
-
-                        return null;
-
-                    }).addOnSuccessListener(unused -> {
-
-                        // Slanje aktivacionog mejla
-                        user.sendEmailVerification()
-                                .addOnCompleteListener(emailTask -> {
-
-                                    auth.signOut();
-
-                                    callback.onSuccess(emailTask.isSuccessful());
-                                });
-
-                    }).addOnFailureListener(error -> {
-
-                        // Ako Firestore upis ne uspe, ukloni novi Auth nalog
-                        user.delete().addOnCompleteListener(deleteTask -> {
-
-                            auth.signOut();
-
-                            if (deleteTask.isSuccessful()) {
-                                callback.onError(error.getMessage());
-                            } else {
-                                callback.onError(
-                                        "Registration failed. The account could not "
-                                                + "be cleaned up automatically."
-                                );
-                            }
-                        });
-                    });
+                    completeRegistration(result.getUser(), username, email, usernameKey, callback);
                 })
                 .addOnFailureListener(error -> callback.onError(error.getMessage()));
     }
 
 
+    private void completeRegistration(
+            FirebaseUser user,
+            String username,
+            String email,
+            String usernameKey,
+            RegisterCallback callback) {
 
-// ===== Prijava =====
+        // Firebase nalog je kreiran; sada rezervisemo korisnicko ime.
+
+        if (user == null) {
+            callback.onError("Unable to create user.");
+            return;
+        }
+
+        DocumentReference usernameRef = firestore
+                .collection("usernames")
+                .document(usernameKey);
+
+        DocumentReference userRef = firestore
+                .collection("users")
+                .document(user.getUid());
+
+        // Korisnicko ime
+        Map<String, Object> usernameData = new HashMap<>();
+        usernameData.put("uid", user.getUid());
+        usernameData.put("email", user.getEmail());
+
+        // Korisnicki profil
+        Map<String, Object> userData = new HashMap<>();
+        userData.put("uid", user.getUid());
+        userData.put("username", username.trim());
+        userData.put("usernameKey", usernameKey);
+        userData.put("email", email);
+        userData.put("biography", "");
+        userData.put("region", "");
+        userData.put("profileImageUrl", "");
+        userData.put("createdAt", FieldValue.serverTimestamp());
+
+        // Atomska rezervacija imena i kreiranje profila
+        firestore.runTransaction(transaction -> {
+
+            DocumentSnapshot existing = transaction.get(usernameRef);
+
+            if (existing.exists()) {
+                throw new FirebaseFirestoreException(
+                        "Username is already taken.",
+                        FirebaseFirestoreException.Code.ALREADY_EXISTS
+                );
+            }
+
+            transaction.set(usernameRef, usernameData);
+            transaction.set(userRef, userData);
+
+            return null;
+
+        }).addOnSuccessListener(unused -> {
+
+            // Slanje aktivacionog mejla
+            user.sendEmailVerification()
+                    .addOnCompleteListener(emailTask -> {
+
+                        auth.signOut();
+
+                        callback.onSuccess(emailTask.isSuccessful());
+                    });
+
+        }).addOnFailureListener(error -> {
+
+            // Ako Firestore upis ne uspe, ukloni novi Auth nalog
+            user.delete().addOnCompleteListener(deleteTask -> {
+
+                auth.signOut();
+
+                if (deleteTask.isSuccessful()) {
+                    callback.onError(error.getMessage());
+                } else {
+                    callback.onError(
+                            "Registration failed. The account could not "
+                                    + "be cleaned up automatically."
+                    );
+                }
+            });
+        });
+    }
+
+
+    // ===== Prijava =====
 
     @Override
-    public void login(String identifier, String password,
-                      LoginCallback callback) {
+    public void login(String identifier, String password, OperationCallback callback) {
 
         String value = identifier.trim();
 
@@ -183,8 +185,7 @@ public class FirebaseAuthRepository implements AuthRepository {
 
 
     // Prijava u Firebase pomocu emaila
-    private void loginWithEmail(String email, String password,
-                                LoginCallback callback) {
+    private void loginWithEmail(String email, String password, OperationCallback callback) {
 
         auth.signInWithEmailAndPassword(email, password)
                 .addOnSuccessListener(result -> {
@@ -217,15 +218,9 @@ public class FirebaseAuthRepository implements AuthRepository {
     }
 
 
-
     // Slanje emaila za resetovanje lozinke
     @Override
-    public void sendPasswordResetEmail(String email, PasswordCallback callback) {
-        if (!AuthValidator.isValidEmail(email)) {
-            callback.onError("Enter a valid email address.");
-            return;
-        }
-
+    public void sendPasswordResetEmail(String email, OperationCallback callback) {
         auth.sendPasswordResetEmail(email.trim())
                 .addOnSuccessListener(unused -> callback.onSuccess())
                 .addOnFailureListener(error ->
@@ -239,12 +234,10 @@ public class FirebaseAuthRepository implements AuthRepository {
     }
 
 
-
-// ===== Promena lozinke =====
+    // ===== Promena lozinke =====
 
     @Override
-    public void changePassword(String currentPassword, String newPassword,
-                               PasswordCallback callback) {
+    public void changePassword(String currentPassword, String newPassword, OperationCallback callback) {
 
         FirebaseUser user = auth.getCurrentUser();
 
@@ -288,20 +281,17 @@ public class FirebaseAuthRepository implements AuthRepository {
     // Provera postojece prijave
     @Override
     public boolean hasVerifiedSession() {
+        return getOwnerId() != null;
+    }
 
+    @Override
+    public String getOwnerId() {
         FirebaseUser user = auth.getCurrentUser();
-
-        if (user == null) {
-            return false;
-        }
-
-        return user.isEmailVerified();
+        return isVerified(user) ? user.getUid() : null;
     }
 
 
-
-
-// ===== Administratorske uloge =====
+    // ===== Administratorske uloge =====
 
     // Citanje uloge trenutno prijavljenog korisnika
     @Override
@@ -309,7 +299,7 @@ public class FirebaseAuthRepository implements AuthRepository {
 
         FirebaseUser user = auth.getCurrentUser();
 
-        if (user == null || !user.isEmailVerified()) {
+        if (!isVerified(user)) {
             callback.onError("NO_USER");
             return;
         }
@@ -335,81 +325,68 @@ public class FirebaseAuthRepository implements AuthRepository {
 
     // Dodela administratorske uloge drugom korisniku
     @Override
-    public void grantAdmin(String username, AdminCallback callback) {
+    public void grantAdmin(String username, OperationCallback callback) {
 
         FirebaseUser currentUser = auth.getCurrentUser();
 
-        if (currentUser == null || !currentUser.isEmailVerified()) {
+        if (!isVerified(currentUser)) {
             callback.onError("NO_USER");
             return;
         }
 
         String usernameKey = username.trim().toLowerCase(Locale.ROOT);
 
-        if (usernameKey.isEmpty() || usernameKey.contains("/")
-                || usernameKey.equals(".") || usernameKey.equals("..")) {
+        if (!isValidUsernameKey(usernameKey)) {
             callback.onError("INVALID_USERNAME");
             return;
         }
 
-        // Osvezi Firebase token nakon potvrde emaila
+        // Osvezi token, zatim pronadji korisnika i proveri njegovu ulogu.
         currentUser.getIdToken(true)
-                .addOnSuccessListener(token -> {
+                .addOnSuccessListener(token -> findAdminTarget(usernameKey, currentUser, callback))
+                .addOnFailureListener(error -> callback.onError("GRANT_FAILED"));
+    }
 
-                    // Pronalazenje korisnika preko username-a
-                    firestore.collection("usernames")
-                            .document(usernameKey)
-                            .get(Source.SERVER)
-                            .addOnSuccessListener(document -> {
+    private void findAdminTarget(String usernameKey, FirebaseUser currentUser, OperationCallback callback) {
+        firestore.collection("usernames")
+                .document(usernameKey)
+                .get(Source.SERVER)
+                .addOnSuccessListener(document -> {
+                    String targetUid = document.getString("uid");
 
-                                String targetUid = document.getString("uid");
+                    if (targetUid == null || targetUid.isEmpty()) {
+                        callback.onError("USER_NOT_FOUND");
+                        return;
+                    }
 
-                                if (targetUid == null || targetUid.isEmpty()) {
-                                    callback.onError("USER_NOT_FOUND");
-                                    return;
-                                }
+                    if (targetUid.equals(currentUser.getUid())) {
+                        callback.onError("SELF_ASSIGNMENT");
+                        return;
+                    }
 
-                                if (targetUid.equals(currentUser.getUid())) {
-                                    callback.onError("SELF_ASSIGNMENT");
-                                    return;
-                                }
-
-                                // Provera da li korisnik vec ima ADMIN ulogu
-                                DocumentReference roleRef = firestore
-                                        .collection("roles")
-                                        .document(targetUid);
-
-                                roleRef.get(Source.SERVER)
-                                        .addOnSuccessListener(roleDocument -> {
-
-                                            if (roleDocument.exists()) {
-                                                callback.onError("ALREADY_ADMIN");
-                                                return;
-                                            }
-
-                                            Map<String, Object> roleData = new HashMap<>();
-                                            roleData.put("role", "ADMIN");
-
-                                            // Firestore pravila proveravaju pravo dodele
-                                            roleRef.set(roleData)
-                                                    .addOnSuccessListener(unused -> {
-                                                        callback.onSuccess();
-                                                    })
-                                                    .addOnFailureListener(error -> {
-                                                        callback.onError("GRANT_FAILED");
-                                                    });
-                                        })
-                                        .addOnFailureListener(error -> {
-                                            callback.onError("GRANT_FAILED");
-                                        });
-                            })
-                            .addOnFailureListener(error -> {
-                                callback.onError("GRANT_FAILED");
-                            });
+                    grantRole(targetUid, callback);
                 })
-                .addOnFailureListener(error -> {
-                    callback.onError("GRANT_FAILED");
-                });
+                .addOnFailureListener(error -> callback.onError("GRANT_FAILED"));
+    }
+
+    private void grantRole(String targetUid, OperationCallback callback) {
+        DocumentReference roleRef = firestore.collection("roles").document(targetUid);
+        roleRef.get(Source.SERVER)
+                .addOnSuccessListener(roleDocument -> {
+                    if (roleDocument.exists()) {
+                        callback.onError("ALREADY_ADMIN");
+                        return;
+                    }
+
+                    Map<String, Object> roleData = new HashMap<>();
+                    roleData.put("role", "ADMIN");
+
+                    // Firestore pravila proveravaju pravo dodele.
+                    roleRef.set(roleData)
+                            .addOnSuccessListener(unused -> callback.onSuccess())
+                            .addOnFailureListener(error -> callback.onError("GRANT_FAILED"));
+                })
+                .addOnFailureListener(error -> callback.onError("GRANT_FAILED"));
     }
 
 
@@ -462,11 +439,11 @@ public class FirebaseAuthRepository implements AuthRepository {
 
     // Brisanje administratorske uloge, bez brisanja korisnika
     @Override
-    public void revokeAdmin(String userId, AdminCallback callback) {
+    public void revokeAdmin(String userId, OperationCallback callback) {
 
         FirebaseUser currentUser = auth.getCurrentUser();
 
-        if (currentUser == null || !currentUser.isEmailVerified()) {
+        if (!isVerified(currentUser)) {
             callback.onError("NO_USER");
             return;
         }
@@ -487,5 +464,16 @@ public class FirebaseAuthRepository implements AuthRepository {
                 .delete()
                 .addOnSuccessListener(unused -> callback.onSuccess())
                 .addOnFailureListener(error -> callback.onError("REVOKE_FAILED"));
+    }
+
+
+    // ===== Zajednicke pomocne metode =====
+
+    private boolean isVerified(FirebaseUser user) {
+        return user != null && user.isEmailVerified();
+    }
+
+    private boolean isValidUsernameKey(String key) {
+        return !key.isEmpty() && !key.contains("/") && !key.equals(".") && !key.equals("..");
     }
 }

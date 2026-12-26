@@ -11,17 +11,16 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 
 import com.google.android.material.textfield.TextInputEditText;
 import com.siit.recipeapp.R;
-import com.siit.recipeapp.data.repository.AuthRepository;
-import com.siit.recipeapp.data.repository.firebase.FirebaseAuthRepository;
-import com.siit.recipeapp.domain.validation.AuthValidator;
 
+// S1 Omogucava promenu lozinke prijavljenog korisnika.
 public class ChangePasswordFragment extends Fragment {
 
     // Veze
-    private final AuthRepository authRepository = new FirebaseAuthRepository();
+    private AuthViewModel model;
 
     // Constructor
     public ChangePasswordFragment() {
@@ -29,14 +28,14 @@ public class ChangePasswordFragment extends Fragment {
     }
 
     @Override
-    public View onCreateView(LayoutInflater inflater, ViewGroup container,
-                             Bundle savedInstanceState) {
+    public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         return inflater.inflate(R.layout.fragment_change_password, container, false);
     }
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        model = new ViewModelProvider(this).get(AuthViewModel.class);
 
         // ===== Povezivanje =====
 
@@ -56,6 +55,24 @@ public class ChangePasswordFragment extends Fragment {
             getParentFragmentManager().popBackStack();
         });
 
+        // ===== Stanje ekrana =====
+
+        model.getBusy().observe(getViewLifecycleOwner(), busy -> {
+            boolean enabled = !Boolean.TRUE.equals(busy);
+            btnSubmit.setEnabled(enabled);
+            btnCancel.setEnabled(enabled);
+        });
+        model.getPasswordSuccess().observe(getViewLifecycleOwner(), success -> {
+            if (!Boolean.TRUE.equals(success)) return;
+            model.clearResult();
+            handleChangePasswordSuccess(view);
+        });
+        model.getError().observe(getViewLifecycleOwner(), message -> {
+            if (message == null) return;
+            model.clearResult();
+            handleChangePasswordError(view, btnSubmit, btnCancel, tvError, message);
+        });
+
         // ===== Funkcionalnosti =====
 
         // Promena lozinke
@@ -68,46 +85,8 @@ public class ChangePasswordFragment extends Fragment {
             String newPassword = etNew.getText().toString();
             String confirmPassword = etConfirm.getText().toString();
 
-            // Provera trenutne lozinke
-            if (currentPassword.isEmpty()) {
-                tvError.setText(R.string.change_password_current_required);
-                tvError.setVisibility(View.VISIBLE);
-                return;
-            }
-
-            // Provera nove lozinke
-            if (!AuthValidator.isValidPassword(newPassword)) {
-                tvError.setText(R.string.change_password_invalid);
-                tvError.setVisibility(View.VISIBLE);
-                return;
-            }
-
-            // Provera potvrde lozinke
-            if (!AuthValidator.passwordsMatch(newPassword, confirmPassword)) {
-                tvError.setText(R.string.change_password_mismatch);
-                tvError.setVisibility(View.VISIBLE);
-                return;
-            }
-
-            // Blokiraj dugmad dok Firebase obradjuje zahtev
-            btnSubmit.setEnabled(false);
-            btnCancel.setEnabled(false);
-
-            authRepository.changePassword(currentPassword, newPassword,
-                    new AuthRepository.PasswordCallback() {
-
-                        @Override
-                        public void onSuccess() {
-                            handleChangePasswordSuccess(view);
-                        }
-
-                        @Override
-                        public void onError(String message) {
-                            handleChangePasswordError(
-                                    view, btnSubmit, btnCancel, tvError, message
-                            );
-                        }
-                    });
+            // Promena lozinke i validacija kroz ViewModel i servis.
+            model.changePassword(currentPassword, newPassword, confirmPassword);
         });
     }
 
@@ -128,11 +107,12 @@ public class ChangePasswordFragment extends Fragment {
     }
 
     // Neuspesna promena lozinke
-    private void handleChangePasswordError(View view,
-                                           Button btnSubmit,
-                                           Button btnCancel,
-                                           TextView tvError,
-                                           String message) {
+    private void handleChangePasswordError(
+            View view,
+            Button btnSubmit,
+            Button btnCancel,
+            TextView tvError,
+            String message) {
 
         if (!isAdded() || getView() != view) {
             return;
@@ -141,7 +121,13 @@ public class ChangePasswordFragment extends Fragment {
         btnSubmit.setEnabled(true);
         btnCancel.setEnabled(true);
 
-        if ("WRONG_PASSWORD".equals(message)) {
+        if ("CURRENT_REQUIRED".equals(message)) {
+            tvError.setText(R.string.change_password_current_required);
+        } else if ("INVALID_PASSWORD".equals(message)) {
+            tvError.setText(R.string.change_password_invalid);
+        } else if ("PASSWORD_MISMATCH".equals(message)) {
+            tvError.setText(R.string.change_password_mismatch);
+        } else if ("WRONG_PASSWORD".equals(message)) {
             tvError.setText(R.string.change_password_wrong_current);
         } else if ("NO_USER".equals(message)) {
             tvError.setText(R.string.change_password_no_user);
