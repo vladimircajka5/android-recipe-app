@@ -43,7 +43,6 @@ import com.siit.recipeapp.data.model.recipe.Recipe;
 import com.siit.recipeapp.data.model.recipe.RecipeIngredient;
 import com.siit.recipeapp.data.model.recipe.RecipeStep;
 import com.siit.recipeapp.ui.common.DropdownAdapter;
-import com.siit.recipeapp.ui.preview.IngredientPreviewCatalog;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -346,7 +345,7 @@ public class RecipeEditorFragment extends Fragment {
             ingredients.clear();
             ingredients.addAll(data.ingredients);
             units.clear();
-            units.addAll(IngredientPreviewCatalog.UNITS);
+            units.addAll(MeasurementUnit.STANDARD_UNITS);
             original = data.recipe;
             author = data.author;
             draftId = isEditing() ? original.getId() : UUID.randomUUID().toString();

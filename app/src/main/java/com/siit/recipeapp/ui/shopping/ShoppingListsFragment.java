@@ -109,13 +109,6 @@ public final class ShoppingListsFragment extends Fragment {
         refresh();
     }
 
-    void showActiveLists() {
-        showingArchived = false;
-        if (getView() != null) {
-            refresh();
-        }
-    }
-
     private void refresh() {
         View root = requireView();
         reloadVisibleLists();

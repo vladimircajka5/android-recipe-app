@@ -26,7 +26,7 @@ public final class PantryViewModelFactory implements ViewModelProvider.Factory {
     @NonNull @Override public <T extends ViewModel> T create(@NonNull Class<T> modelClass) {
         if (modelClass == PantryViewModel.class) {
             RecipeDatabase database = RecipeDatabase.getInstance(context);
-            LocalDataSeeder.seed(database);
+            LocalDataSeeder.seedIngredients(database);
             ((RecipeApplication) context.getApplicationContext()).syncSignedInUser();
 
             PantryViewModel viewModel = getViewModel(database);

@@ -22,7 +22,7 @@ import com.google.android.material.textfield.TextInputLayout;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.RecipeApplication;
 import com.siit.recipeapp.notifications.ShoppingReminders;
-import com.siit.recipeapp.ui.preview.ShoppingPreviewData;
+import com.siit.recipeapp.data.remote.UserDataSession;
 import com.siit.recipeapp.data.model.shopping.ShoppingList;
 import com.siit.recipeapp.data.model.shopping.ShoppingListStatus;
 import java.time.LocalDateTime;
@@ -107,7 +107,7 @@ public final class ShoppingListEditorFragment extends Fragment {
         if (editing && existing == null) {
             return;
         }
-        viewModel.saveList(new ShoppingList(listId, existing == null ? ShoppingPreviewData.OWNER_ID : existing.getOwnerId(),
+        viewModel.saveList(new ShoppingList(listId, existing == null ? UserDataSession.currentOwnerId(requireContext()) : existing.getOwnerId(),
                 name, existing == null ? LocalDateTime.now() : existing.getCreatedAt(), planned,
                 ((MaterialSwitch) root.findViewById(R.id.shopping_permanent)).isChecked(),
                 existing == null ? ShoppingListStatus.ACTIVE : existing.getStatus()));

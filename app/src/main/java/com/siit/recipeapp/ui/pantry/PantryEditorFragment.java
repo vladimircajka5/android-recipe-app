@@ -19,7 +19,7 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputLayout;
 import com.siit.recipeapp.R;
-import com.siit.recipeapp.ui.preview.PantryPreviewData;
+import com.siit.recipeapp.data.remote.UserDataSession;
 import com.siit.recipeapp.data.model.ingredient.Ingredient;
 import com.siit.recipeapp.data.model.ingredient.MeasurementUnit;
 import com.siit.recipeapp.data.model.pantry.PantryItem;
@@ -79,7 +79,7 @@ public final class PantryEditorFragment extends Fragment {
         ingredients.addAll(viewModel.getIngredients());
 
         units.clear();
-        units.addAll(PantryPreviewData.UNITS);
+        units.addAll(MeasurementUnit.STANDARD_UNITS);
 
         PantryItem current = null;
         if (editing) {
@@ -311,7 +311,7 @@ public final class PantryEditorFragment extends Fragment {
         if (brand.isEmpty()) {
             brand = null;
         }
-        PantryItem item = new PantryItem(itemId, PantryPreviewData.OWNER_ID, selectedIngredientId, editing ? currentProductId() : null, brand, quantity, unitId, expirationDate);
+        PantryItem item = new PantryItem(itemId, UserDataSession.currentOwnerId(requireContext()), selectedIngredientId, editing ? currentProductId() : null, brand, quantity, unitId, expirationDate);
         root.findViewById(R.id.pantry_editor_error).setVisibility(View.GONE);
         viewModel.saveManualItem(saveDraftId, item);
     }

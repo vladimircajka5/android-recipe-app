@@ -2,7 +2,6 @@ package com.siit.recipeapp.data.model.shopping;
 
 import java.time.LocalDateTime;
 
-/** Shared list model. Archive policy and reminders are deferred. */
 public final class ShoppingList {
     private final String id;
     private final String ownerId;
