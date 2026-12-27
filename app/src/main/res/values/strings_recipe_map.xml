@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="map_title">Recipe map</string>
-    <string name="map_source_label">Explore by</string>
     <string name="map_location_hint">Country or region</string>
     <string name="map_find_location">Find location</string>
     <string name="map_location_not_found">Choose a country or region from the suggestions.</string>
@@ -29,7 +28,6 @@
     <string name="map_choose_recipe">Select a recipe to open its details.</string>
     <string name="map_empty">No recipes match. Try another location or clear the filters.</string>
     <string name="map_recipes_heading">Recipes</string>
-    <string name="map_view_recipes">View recipes</string>
 
     <string name="map_recipe_author">By %1$s</string>
     <string name="map_recipe_origin">Origin: %1$s</string>

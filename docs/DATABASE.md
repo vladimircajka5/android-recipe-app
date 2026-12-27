@@ -246,10 +246,6 @@ and observable data before removing this option.
 Shopping screens currently use synchronous reads. They may require refresh
 or reopening to show changes received after the initial render.
 
-AuthManager remains used by the existing change-password flow.
-Authentication cleanup and missing authentication features belong to the
-authentication task.
-
 ## 12. Guidelines for further feature work
 
 When adding a feature:
