@@ -160,9 +160,9 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/product_clear_date"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                style="@style/SecondaryButton"
+                style="@style/Widget.Material3.Button.TextButton"
                 android:text="@string/pantry_clear_date"
                 android:visibility="gone" />
 
