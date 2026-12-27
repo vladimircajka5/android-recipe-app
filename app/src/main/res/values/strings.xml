@@ -467,7 +467,6 @@
     <!-- Shopping lists -->
     <string name="shopping_created_value">Created: %1$s</string>
     <string name="shopping_title">Shopping</string>
-    <string name="shopping_temporary_notice">Completed non-permanent lists are archived automatically. Permanent lists stay active until you archive them.</string>
     <string name="shopping_archive_notice">Archive a list manually at any time. Archived lists are read-only; you can reactivate or copy them.</string>
     <string name="shopping_permanent_label">Keep this list active after all items are purchased</string>
     <string name="shopping_archive_empty">No archived shopping lists.</string>

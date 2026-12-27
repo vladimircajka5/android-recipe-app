@@ -27,7 +27,7 @@ public final class ShoppingViewModelFactory implements ViewModelProvider.Factory
     @NonNull @Override public <T extends ViewModel> T create(@NonNull Class<T> modelClass) {
         if (modelClass == ShoppingViewModel.class) {
             RecipeDatabase database = RecipeDatabase.getInstance(context);
-            LocalDataSeeder.seed(database);
+            LocalDataSeeder.seedIngredients(database);
             ((RecipeApplication) context.getApplicationContext()).syncSignedInUser();
 
             ShoppingService service = new ShoppingService(new RoomShoppingRepository(database, context));

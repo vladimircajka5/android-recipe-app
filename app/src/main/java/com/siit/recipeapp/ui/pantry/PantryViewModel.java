@@ -105,8 +105,6 @@ public final class PantryViewModel extends ViewModel {
 
     public Product findProductByBarcode(String barcode) { return productService.findProductByBarcode(barcode); }
 
-    public void saveItem(PantryItem item) { pantryService.saveItem(item); }
-
     void addPackages(Product product, int count, LocalDate expiry) {
         pantryService.addPackages(product, count, expiry);
     }

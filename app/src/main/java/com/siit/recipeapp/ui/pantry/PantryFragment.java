@@ -16,7 +16,6 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.siit.recipeapp.R;
-import com.siit.recipeapp.ui.preview.PantryPreviewData;
 import com.siit.recipeapp.data.model.ingredient.Ingredient;
 import com.siit.recipeapp.data.model.ingredient.MeasurementUnit;
 import com.siit.recipeapp.data.model.ingredient.Product;
@@ -53,7 +52,7 @@ public final class PantryFragment extends Fragment {
         ingredients.clear();
         for (Ingredient ingredient : viewModel.getIngredients()) ingredients.put(ingredient.getId(), ingredient);
         units.clear();
-        for (MeasurementUnit unit : PantryPreviewData.UNITS) units.put(unit.getId(), unit);
+        for (MeasurementUnit unit : MeasurementUnit.STANDARD_UNITS) units.put(unit.getId(), unit);
 
         viewModel.observeItems().observe(getViewLifecycleOwner(), updatedItems -> {
             items.clear();

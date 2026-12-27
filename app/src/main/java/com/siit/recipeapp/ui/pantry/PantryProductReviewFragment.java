@@ -24,7 +24,6 @@ import com.siit.recipeapp.data.model.ingredient.Ingredient;
 import com.siit.recipeapp.data.model.ingredient.IngredientKind;
 import com.siit.recipeapp.data.model.ingredient.MeasurementUnit;
 import com.siit.recipeapp.data.model.ingredient.Product;
-import com.siit.recipeapp.ui.preview.PantryPreviewData;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -63,7 +62,7 @@ public final class PantryProductReviewFragment extends Fragment {
         ingredients.clear();
         ingredients.addAll(viewModel.getIngredients());
         units.clear();
-        units.addAll(PantryPreviewData.UNITS);
+        units.addAll(MeasurementUnit.STANDARD_UNITS);
         Bundle args = getArguments() == null ? Bundle.EMPTY : getArguments();
         setupReviewActions(root);
         String savedExpiry = state == null ? null : state.getString("expiry");

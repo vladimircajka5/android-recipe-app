@@ -233,11 +233,8 @@ Schema export is currently disabled.
 
 ## 11. Seed data and current limitations
 
-LocalDataSeeder initializes predefined ingredients and preview pantry and
-shopping records when the corresponding tables are empty.
-
-Preview records keep preview owner IDs. They are not automatically assigned
-to a real account and are excluded from owner-scoped synchronization.
+LocalDataSeeder initializes the predefined ingredient catalog. Pantry and
+shopping records are created through the signed-in user's repositories.
 
 Measurement units and some category choices still use existing application
 fixtures/resources. Full shared-catalog management is a separate feature.

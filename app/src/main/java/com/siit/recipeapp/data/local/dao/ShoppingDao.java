@@ -10,20 +10,11 @@ import java.util.List;
 
 @Dao
 public interface ShoppingDao {
-    @Query("SELECT * FROM shopping_lists ORDER BY createdAt DESC")
-    List<ShoppingListEntity> getLists();
-
-    @Query("SELECT * FROM shopping_list_items")
-    List<ShoppingListItemEntity> getItems();
-
     @Query("SELECT * FROM shopping_lists WHERE id = :id LIMIT 1")
     ShoppingListEntity findList(String id);
 
     @Query("SELECT * FROM shopping_list_items WHERE id = :id LIMIT 1")
     ShoppingListItemEntity findItem(String id);
-
-    @Query("SELECT * FROM shopping_list_items WHERE shoppingListId = :listId")
-    List<ShoppingListItemEntity> itemsFor(String listId);
 
     @Query("SELECT * FROM shopping_lists WHERE ownerId = :ownerId AND syncState = 'PENDING'")
     List<ShoppingListEntity> getPendingLists(String ownerId);
@@ -64,12 +55,6 @@ public interface ShoppingDao {
 
     @Query("DELETE FROM shopping_list_items WHERE shoppingListId = :listId")
     void deleteItemsForList(String listId);
-
-    @Query("DELETE FROM shopping_lists WHERE id = :id")
-    void deleteListById(String id);
-
-    @Query("DELETE FROM shopping_list_items WHERE id = :id")
-    void deleteItemById(String id);
 
     @Query("SELECT * FROM shopping_lists " +
             "WHERE ownerId = :ownerId ORDER BY createdAt DESC")
