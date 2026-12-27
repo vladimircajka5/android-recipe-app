@@ -1,11 +1,7 @@
 package com.siit.recipeapp.notifications;
 
-import android.app.AlarmManager;
-import android.app.PendingIntent;
 import android.content.Context;
-import android.content.Intent;
 import android.content.SharedPreferences;
-import android.net.Uri;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -31,17 +27,17 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class ShoppingReminders {
-    static final String EXTRA_PLANNED_DATE = "planned_date";
     private final Context context;
     private final RecipeDatabase database;
-    private final AlarmManager alarms;
+    private final ReminderAlarm alarms;
     private final SharedPreferences localReminders;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
     public ShoppingReminders(Context context, RecipeDatabase database) {
         this.context = context.getApplicationContext();
         this.database = database;
-        this.alarms = context.getSystemService(AlarmManager.class);
+        this.alarms = new ReminderAlarm(this.context, ShoppingReminderReceiver.class,
+                ShoppingReminderReceiver.ACTION_REMINDER, "shopping-reminder");
         this.localReminders = context.getSharedPreferences("shopping_reminders", Context.MODE_PRIVATE);
 
         // A local edit or sync can invalidate a reminder already scheduled on this phone.
@@ -99,15 +95,15 @@ public final class ShoppingReminders {
             if (rebooted && dueAt <= now) {
                 forget(key);
             } else if (!belongsTo(key, owner)) {
-                cancelAlarm(key);
+                alarms.cancel(key);
             } else {
                 ShoppingListEntity list = findList(key, owner);
                 if (!matchesDate(list, plannedDate)) {
                     forget(key);
                 } else if (!ShoppingListStatus.ACTIVE.name().equals(list.status)) {
-                    cancelAlarm(key);
+                    alarms.cancel(key);
                 } else if (dueAt > now) {
-                    setAlarm(key, plannedDate, dueAt);
+                    alarms.schedule(key, plannedDate, dueAt);
                 }
             }
         }
@@ -168,43 +164,8 @@ public final class ShoppingReminders {
     }
 
     private void forget(String key) {
-        cancelAlarm(key);
+        alarms.cancel(key);
         localReminders.edit().remove(key).apply();
-    }
-
-    private void cancelAlarm(String key) {
-        PendingIntent alarm = PendingIntent.getBroadcast(context, 0, alarmIntent(key),
-                PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
-        if (alarm != null && alarms != null) {
-            alarms.cancel(alarm);
-            alarm.cancel();
-        }
-    }
-
-    private void setAlarm(String key, String plannedDate, long dueAt) {
-        if (alarms == null) {
-            return;
-        }
-        Intent intent = alarmIntent(key).putExtra(EXTRA_PLANNED_DATE, plannedDate);
-        PendingIntent alarm = PendingIntent.getBroadcast(context, 0, intent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        try {
-            if (alarms.canScheduleExactAlarms()) {
-                alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, dueAt, alarm);
-                return;
-            }
-        } catch (SecurityException ignored) {
-            // Exact alarm access can change after the check.
-        }
-        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, dueAt, alarm);
-    }
-
-    private Intent alarmIntent(String key) {
-        Uri identity = new Uri.Builder().scheme("recipeapp").authority("shopping-reminder")
-                .appendPath(key).build();
-        return new Intent(context, ShoppingReminderReceiver.class)
-                .setAction(ShoppingReminderReceiver.ACTION_REMINDER)
-                .setData(identity);
     }
 
     private void run(Runnable work, Runnable onComplete) {
