@@ -172,10 +172,6 @@
     </style>
 
     <!-- User Recipes -->
-    <style name="UserRecipesAvatar">
-        <item name="android:background">?attr/colorSurface</item>
-        <item name="android:scaleType">centerCrop</item>
-    </style>
 
 
     <!-- Content cards -->

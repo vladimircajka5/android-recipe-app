@@ -9,7 +9,6 @@
     <dimen name="spacing_small">8dp</dimen>
     <dimen name="spacing_medium">12dp</dimen>
     <dimen name="spacing_large">24dp</dimen>
-    <dimen name="spacing_section">32dp</dimen>
 
     <!-- Touch targets -->
     <dimen name="min_touch_target">48dp</dimen>

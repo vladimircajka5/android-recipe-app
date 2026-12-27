@@ -2,7 +2,6 @@
 <resources>
 
     <string name="notifications_title">Notifications</string>
-    <string name="notifications_back">Back</string>
     <string name="notifications_close">Close</string>
 
     <string name="notifications_all">All</string>
@@ -26,7 +25,6 @@
     <string name="notifications_sign_in">Sign in to view your notifications.</string>
     <string name="notifications_role_error">Administrator updates are currently unavailable.</string>
 
-    <string name="notification_save_error">Could not save notifications.</string>
     <string name="notification_update_error">Could not update notification status.</string>
     <string name="notification_loading">Loading notifications…</string>
 
