@@ -40,7 +40,6 @@ import com.siit.recipeapp.ui.animation.FavoriteMotion;
 import com.siit.recipeapp.ui.comments.RecipeDiscussion;
 import com.siit.recipeapp.ui.cooking.CookingFragment;
 import com.siit.recipeapp.ui.cooking.CookingIntroFragment;
-import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData;
 import com.siit.recipeapp.ui.report.ReportFormFragment;
 import com.siit.recipeapp.ui.report.ReportUi;
 import com.siit.recipeapp.ui.search.RecipeSearchAdapter;
@@ -57,7 +56,6 @@ import java.util.Set;
 public class RecipeDetailFragment extends Fragment {
     // Argumenti
 
-    private static final String ARG_PREVIEW_ID = "preview_recipe_id";
     private static final String ARG_SAVED_ID = "saved_recipe_id";
     private static final String ARG_PUBLIC_ID = "public_recipe_id";
     private static final String STATE_SERVINGS = "selected_servings";
@@ -103,10 +101,6 @@ public class RecipeDetailFragment extends Fragment {
 
     public RecipeDetailFragment() {
         super(R.layout.fragment_recipe_detail);
-    }
-
-    public static RecipeDetailFragment newPreview(String recipeId) {
-        return withRecipeId(ARG_PREVIEW_ID, recipeId);
     }
 
     public static RecipeDetailFragment newSaved(String recipeId) {
@@ -165,7 +159,7 @@ public class RecipeDetailFragment extends Fragment {
         if (arguments.getString(ARG_SAVED_ID) != null) {
             model.refreshSaved(arguments.getString(ARG_SAVED_ID));
         } else {
-            model.load(null, arguments.getString(ARG_PUBLIC_ID), arguments.getString(ARG_PREVIEW_ID));
+            model.load(null, arguments.getString(ARG_PUBLIC_ID));
         }
 
         observeDeleteResult(root);
@@ -222,39 +216,8 @@ public class RecipeDetailFragment extends Fragment {
         root.findViewById(R.id.btn_recipe_detail_reset_servings).setVisibility(View.GONE);
     }
 
-    private void showPreviewRecipe(View root, RecipeSearchPreviewData.Recipe recipe) {
-        setupFeedback(root, recipe.id);
-        photoGallery.showPreview(recipe.photo);
-        text(root, R.id.tv_recipe_detail_name).setText(recipe.title);
-        String author = getString(R.string.search_sample_author).replaceFirst("^By\\s+", "");
-        text(root, R.id.tv_recipe_detail_author).setText(author);
-        text(root, R.id.tv_recipe_detail_duration).setText(getString(
-                R.string.detail_minutes, recipe.minutes));
-        text(root, R.id.tv_recipe_detail_description).setVisibility(View.VISIBLE);
-        text(root, R.id.tv_recipe_detail_description).setText(recipe.description);
-        text(root, R.id.tv_recipe_detail_servings).setText(String.valueOf(recipe.servings));
-        bindIngredients(root, recipe.ingredients, 1.0);
-        setOptionalText(root, R.id.tv_recipe_detail_meal_type,
-                getString(recipe.meal));
-        setOptionalText(root, R.id.tv_recipe_detail_dish_type,
-                getString(recipe.dish));
-        setOptionalText(root, R.id.tv_recipe_detail_diet_type,
-                getString(recipe.diet));
-        stripeInfoRows(root);
-        setupAddToShoppingList(root, getString(recipe.title), recipe.servings, recipe.ingredients, 1.0);
-        text(root, R.id.tv_recipe_detail_allergens).setText(formatAllergens(recipe));
-        resetStepPhotoModeration();
-        clearPreparationSteps(root);
-        text(root, R.id.tv_recipe_detail_steps_preview).setVisibility(View.VISIBLE);
-        text(root, R.id.tv_recipe_detail_steps_preview).setText(recipe.directions);
-    }
-
     private void renderDetail(View root, RecipeDetailViewModel.State detail) {
-        if (detail.preview != null) {
-            if (discussion == null) {
-                showPreviewRecipe(root, detail.preview);
-            }
-        } else if (detail.recipe != null) {
+        if (detail.recipe != null) {
             bindRecipe(root, detail.recipe);
             if (discussion == null) {
                 setupFeedback(root, detail.recipe.getId());
@@ -265,7 +228,7 @@ public class RecipeDetailFragment extends Fragment {
             resetStepPhotoModeration();
         }
 
-        boolean showContent = detail.notice == 0 && (detail.recipe != null || detail.preview != null);
+        boolean showContent = detail.notice == 0 && detail.recipe != null;
         root.findViewById(R.id.recipe_detail_scroll).setVisibility(showContent ? View.VISIBLE : View.GONE);
         String recipeId = showContent && detail.recipe != null ? detail.recipe.getId() : null;
         bindRecipeReport(root, recipeId); // S2
@@ -521,7 +484,9 @@ public class RecipeDetailFragment extends Fragment {
         });
 
         stopModifications = model.observeModifications(recipeId, (values, cached) -> {
-            if (modificationBinding != binding || getView() != root) return;
+            if (modificationBinding != binding || getView() != root) {
+                return;
+            }
             modifications = values;
             modificationsFailed = false;
             renderModifications(root);
@@ -726,7 +691,6 @@ public class RecipeDetailFragment extends Fragment {
     private void bindIngredients(View root, List<RecipeIngredient> ingredients, double factor) {
         LinearLayout rows = root.findViewById(R.id.ll_recipe_detail_ingredients);
         rows.removeAllViews();
-        text(root, R.id.tv_recipe_detail_ingredients_preview).setVisibility(View.GONE);
         NumberFormat quantityFormat = NumberFormat.getNumberInstance();
         quantityFormat.setMaximumFractionDigits(6);
         for (RecipeIngredient ingredient : ingredients) {
@@ -798,7 +762,6 @@ public class RecipeDetailFragment extends Fragment {
 
     private void bindPreparationSteps(View root, Recipe recipe) {
         clearPreparationSteps(root);
-        text(root, R.id.tv_recipe_detail_steps_preview).setVisibility(View.GONE);
         LinearLayout steps = root.findViewById(R.id.ll_recipe_detail_saved_steps);
 
         for (RecipeStep step : recipe.getSteps()) {
@@ -933,14 +896,6 @@ public class RecipeDetailFragment extends Fragment {
         String description = getString(expanded ? R.string.detail_collapse : R.string.detail_expand);
         header.setTooltipText(description);
         arrow.setContentDescription(description);
-    }
-
-    private String formatAllergens(RecipeSearchPreviewData.Recipe recipe) {
-        List<String> names = new ArrayList<>();
-        for (int allergen : recipe.allergens) {
-            names.add(getString(allergen));
-        }
-        return formatAllergenNames(names);
     }
 
     private String formatAllergenNames(List<String> names) {

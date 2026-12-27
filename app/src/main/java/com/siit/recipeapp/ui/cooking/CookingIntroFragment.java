@@ -99,7 +99,7 @@ public class CookingIntroFragment extends Fragment {
 
         RecipeDetailViewModel model = new ViewModelProvider(this).get(RecipeDetailViewModel.class);
         model.state().observe(getViewLifecycleOwner(), detail -> bindRecipe(detail, servings));
-        model.load(saved ? recipeId : null, saved ? null : recipeId, null);
+        model.load(saved ? recipeId : null, saved ? null : recipeId);
     }
 
     @Override
