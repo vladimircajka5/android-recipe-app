@@ -12,6 +12,7 @@ import com.siit.recipeapp.data.model.ingredient.Product;
 import com.siit.recipeapp.data.model.pantry.PantryItem;
 import com.siit.recipeapp.data.remote.UserDataSession;
 import com.siit.recipeapp.data.repository.PantryRepository;
+import com.siit.recipeapp.notifications.PantryExpiryReminders;
 
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.Transformations;
@@ -20,6 +21,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 public final class RoomPantryRepository implements PantryRepository {
@@ -89,7 +91,7 @@ public final class RoomPantryRepository implements PantryRepository {
 
     @Override
     public void saveItem(PantryItem item) {
-        database.runInTransaction(() -> {
+        boolean expiryChanged = database.runInTransaction(() -> {
             requireActiveOwner();
 
             PantryEntity existing = database.pantryDao()
@@ -101,24 +103,35 @@ public final class RoomPantryRepository implements PantryRepository {
             }
 
             writeItem(item);
+            LocalDate previousExpiry = existing == null ? null : existing.expirationDate;
+            return !Objects.equals(previousExpiry, item.getExpirationDate());
         });
+        if (expiryChanged) {
+            updateExpiryReminder(item.getId(), item.getExpirationDate());
+        }
         requestSync();
     }
 
     @Override
     public void addPackages(Product product, int count, LocalDate expiry) {
-        database.runInTransaction(() -> {
+        String newItemId = database.runInTransaction(() -> {
             requireActiveOwner();
             PantryEntity existing = database.pantryDao().findByProductIdForOwner(product.getId(), ownerId);
             if (existing == null) {
-                writeItem(new PantryItem(UUID.randomUUID().toString(), ownerId, product.getIngredientId(),
+                String itemId = UUID.randomUUID().toString();
+                writeItem(new PantryItem(itemId, ownerId, product.getIngredientId(),
                         product.getId(), product.getBrandName(), (double) count, "piece", expiry));
-            } else {
-                double previousCount = existing.quantity == null ? 0.0 : existing.quantity;
-                writeItem(new PantryItem(existing.id, ownerId, existing.ingredientId, existing.productId,
-                        existing.brand, previousCount + count, "piece", existing.expirationDate));
+                return itemId;
             }
+
+            double previousCount = existing.quantity == null ? 0.0 : existing.quantity;
+            writeItem(new PantryItem(existing.id, ownerId, existing.ingredientId, existing.productId,
+                    existing.brand, previousCount + count, "piece", existing.expirationDate));
+            return null;
         });
+        if (newItemId != null && expiry != null) {
+            updateExpiryReminder(newItemId, expiry);
+        }
         requestSync();
     }
 
@@ -153,6 +166,14 @@ public final class RoomPantryRepository implements PantryRepository {
             database.pantryDao().delete(entity);
         });
         requestSync();
+    }
+
+    private void updateExpiryReminder(String itemId, LocalDate expiry) {
+        RecipeApplication application = (RecipeApplication) context.getApplicationContext();
+        PantryExpiryReminders reminders = application.getPantryExpiryReminders();
+        if (reminders != null) {
+            reminders.updateExpiry(ownerId, itemId, expiry);
+        }
     }
 
     private void requestSync() {
