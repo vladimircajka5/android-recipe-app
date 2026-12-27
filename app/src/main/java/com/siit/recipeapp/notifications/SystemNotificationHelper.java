@@ -22,6 +22,8 @@ import com.siit.recipeapp.data.remote.UserDataSession;
 public final class SystemNotificationHelper {
     private static final String SHOPPING_CHANNEL = "shopping_reminder_alerts";
     private static final String SHOPPING_TAG = "shopping_reminder_owner:";
+    private static final String EXPIRY_CHANNEL = "pantry_expiry_reminders";
+    private static final String EXPIRY_TAG = "pantry_expiry_owner:";
     private static final String PROPOSAL_CHANNEL = "category_proposals";
     private static final String PROPOSAL_TAG = "proposal_notification_";
     private static final String REPORT_CHANNEL = "report_decisions";
@@ -51,9 +53,16 @@ public final class SystemNotificationHelper {
         shopping.enableVibration(true);
         manager.createNotificationChannel(shopping);
 
+        NotificationChannel expiry = new NotificationChannel(EXPIRY_CHANNEL,
+                context.getString(R.string.notification_channel_pantry_expiry), NotificationManager.IMPORTANCE_DEFAULT);
+        expiry.setDescription(context.getString(R.string.notification_channel_pantry_expiry_description));
+        expiry.enableVibration(true);
+        manager.createNotificationChannel(expiry);
+
         NotificationChannel reports = new NotificationChannel(REPORT_CHANNEL,
                 context.getString(R.string.notification_channel_reports), NotificationManager.IMPORTANCE_DEFAULT);
         reports.setDescription(context.getString(R.string.notification_channel_reports_description));
+        reports.enableVibration(true);
         manager.createNotificationChannel(reports);
     }
 
@@ -127,6 +136,15 @@ public final class SystemNotificationHelper {
 
 
     static void showShoppingReminder(Context context, AppNotification notification) {
+        showReminder(context, notification, SHOPPING_CHANNEL, SHOPPING_TAG, R.drawable.ic_nav_shopping);
+    }
+
+    static void showPantryExpiry(Context context, AppNotification notification) {
+        showReminder(context, notification, EXPIRY_CHANNEL, EXPIRY_TAG, R.drawable.ic_nav_pantry);
+    }
+
+    private static void showReminder(Context context, AppNotification notification,
+                                     String channel, String prefix, int icon) {
         String ownerId = notification.getOwnerId();
         if (!ownerId.equals(UserDataSession.currentOwnerId(context))
                 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
@@ -144,8 +162,8 @@ public final class SystemNotificationHelper {
         PendingIntent openApp = PendingIntent.getActivity(context, 0, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, SHOPPING_CHANNEL)
-                .setSmallIcon(R.drawable.ic_nav_shopping)
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, channel)
+                .setSmallIcon(icon)
                 .setContentTitle(notification.getTitle())
                 .setContentText(notification.getMessage())
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(notification.getMessage()))
@@ -156,7 +174,7 @@ public final class SystemNotificationHelper {
                 .setContentIntent(openApp)
                 .setAutoCancel(true);
 
-        manager.notify(SHOPPING_TAG + ownerId + "/" + notification.getId(), 1, builder.build());
+        manager.notify(prefix + ownerId + "/" + notification.getId(), 1, builder.build());
     }
 
     public static void clearOtherOwnersReportDecisions(Context context, String ownerId) {
@@ -165,6 +183,10 @@ public final class SystemNotificationHelper {
 
     static void clearOtherOwnersShoppingReminders(Context context, String ownerId) {
         clearOtherOwnersNotifications(context, ownerId, SHOPPING_TAG);
+    }
+
+    static void clearOtherOwnersPantryExpiryReminders(Context context, String ownerId) {
+        clearOtherOwnersNotifications(context, ownerId, EXPIRY_TAG);
     }
 
     private static void clearOtherOwnersNotifications(Context context, String ownerId, String prefix) {

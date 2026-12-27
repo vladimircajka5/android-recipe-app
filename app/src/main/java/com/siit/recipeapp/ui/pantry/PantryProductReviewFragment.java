@@ -10,6 +10,8 @@ import android.widget.EditText;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
@@ -41,6 +43,8 @@ public final class PantryProductReviewFragment extends Fragment {
     private PantryViewModel viewModel;
     private String selectedIngredientId;
     private LocalDate expiry;
+    private final ActivityResultLauncher<String> notificationPermission = registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(), granted -> {});
     private Product savedProduct;
 
     public PantryProductReviewFragment() {
@@ -208,8 +212,11 @@ public final class PantryProductReviewFragment extends Fragment {
 
     private void chooseDate(View root) {
         LocalDate initial = expiry == null ? LocalDate.now() : expiry;
-        new DatePickerDialog(requireContext(), (picker, year, month, day) -> { expiry = LocalDate.of(year, month + 1, day); updateDate(root); },
-                initial.getYear(), initial.getMonthValue() - 1, initial.getDayOfMonth()).show();
+        new DatePickerDialog(requireContext(), (picker, year, month, day) -> {
+            expiry = LocalDate.of(year, month + 1, day);
+            updateDate(root);
+            PantryExpiryPermission.request(requireContext(), expiry, notificationPermission);
+        }, initial.getYear(), initial.getMonthValue() - 1, initial.getDayOfMonth()).show();
     }
 
     private void updateDate(View root) {

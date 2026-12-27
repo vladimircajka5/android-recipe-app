@@ -9,6 +9,8 @@ import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.Spinner;
 import android.widget.TextView;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
@@ -34,6 +36,8 @@ public final class PantryEditorFragment extends Fragment {
     private String boundIngredientId;
     private PantryViewModel viewModel;
     private LocalDate expirationDate;
+    private final ActivityResultLauncher<String> notificationPermission = registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(), granted -> {});
     private String itemId;
     private String saveDraftId;
     private boolean editing;
@@ -120,6 +124,7 @@ public final class PantryEditorFragment extends Fragment {
             new DatePickerDialog(requireContext(), (picker, year, month, day) -> {
                 expirationDate = LocalDate.of(year, month + 1, day);
                 updateDate(root);
+                PantryExpiryPermission.request(requireContext(), expirationDate, notificationPermission);
             }, date.getYear(), date.getMonthValue() - 1, date.getDayOfMonth()).show();
         });
 
