@@ -1,6 +1,5 @@
 package com.siit.recipeapp.notifications;
 
-import android.app.AlarmManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -13,11 +12,7 @@ public final class ShoppingReminderReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         String action = intent.getAction();
-        if (!ACTION_REMINDER.equals(action)
-                && !Intent.ACTION_BOOT_COMPLETED.equals(action)
-                && !Intent.ACTION_TIME_CHANGED.equals(action)
-                && !Intent.ACTION_TIMEZONE_CHANGED.equals(action)
-                && !AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED.equals(action)) {
+        if (!ACTION_REMINDER.equals(action) && !ReminderAlarm.isRefreshAction(action)) {
             return;
         }
 
@@ -26,8 +21,8 @@ public final class ShoppingReminderReceiver extends BroadcastReceiver {
         if (reminders != null) {
             PendingResult result = goAsync();
             if (ACTION_REMINDER.equals(action)) {
-                String key = intent.getData() == null ? null : intent.getData().getLastPathSegment();
-                reminders.deliver(key, intent.getStringExtra(ShoppingReminders.EXTRA_PLANNED_DATE), result::finish);
+                reminders.deliver(ReminderAlarm.key(intent),
+                        intent.getStringExtra(ReminderAlarm.EXTRA_DATE), result::finish);
             } else {
                 reminders.refresh(Intent.ACTION_BOOT_COMPLETED.equals(action), result::finish);
             }
