@@ -42,7 +42,7 @@ public final class BarcodeScannerFragment extends Fragment {
     private final ExecutorService cameraExecutor = Executors.newSingleThreadExecutor();
     private final ExecutorService lookupExecutor = Executors.newSingleThreadExecutor();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
-    private final AtomicBoolean handled = new AtomicBoolean(false);
+    private AtomicBoolean handled;
     private final BarcodeScanner scanner = BarcodeScanning.getClient(new BarcodeScannerOptions.Builder()
             .setBarcodeFormats(Barcode.FORMAT_EAN_13, Barcode.FORMAT_EAN_8, Barcode.FORMAT_UPC_A, Barcode.FORMAT_UPC_E).build());
     private PantryViewModel viewModel;
@@ -71,6 +71,8 @@ public final class BarcodeScannerFragment extends Fragment {
                 PantryViewModelFactory.key(requireContext()),
                 PantryViewModel.class
         );
+        // Returning from product review creates a new view on the same fragment.
+        handled = new AtomicBoolean();
         previewView = root.findViewById(R.id.barcode_preview);
         status = root.findViewById(R.id.barcode_status);
         root.findViewById(R.id.barcode_cancel).setOnClickListener(v -> getParentFragmentManager().popBackStack());
@@ -97,13 +99,14 @@ public final class BarcodeScannerFragment extends Fragment {
     }
 
     private void startCamera() {
-        if (!isAdded() || previewView == null) {
+        AtomicBoolean currentScan = handled;
+        if (!isAdded() || currentScan == null || currentScan.get()) {
             return;
         }
         status.setText(R.string.barcode_camera_starting);
         ListenableFuture<ProcessCameraProvider> future = ProcessCameraProvider.getInstance(requireContext());
         future.addListener(() -> {
-            if (!isAdded() || previewView == null) {
+            if (handled != currentScan || currentScan.get()) {
                 return;
             }
             try {
@@ -111,7 +114,7 @@ public final class BarcodeScannerFragment extends Fragment {
                 Preview preview = new Preview.Builder().build();
                 preview.setSurfaceProvider(previewView.getSurfaceProvider());
                 ImageAnalysis analysis = new ImageAnalysis.Builder().setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build();
-                analysis.setAnalyzer(cameraExecutor, this::analyze);
+                analysis.setAnalyzer(cameraExecutor, proxy -> analyze(proxy, currentScan));
                 cameraProvider.unbindAll();
                 cameraProvider.bindToLifecycle(getViewLifecycleOwner(), CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis);
                 status.setText(R.string.barcode_camera_ready);
@@ -122,21 +125,20 @@ public final class BarcodeScannerFragment extends Fragment {
     }
 
     @OptIn(markerClass = ExperimentalGetImage.class)
-    private void analyze(@NonNull ImageProxy proxy) {
+    private void analyze(@NonNull ImageProxy proxy, AtomicBoolean currentScan) {
         android.media.Image media = proxy.getImage();
-        if (media == null || handled.get()) {
+        if (media == null || currentScan.get()) {
             proxy.close();
             return;
         }
         scanner.process(InputImage.fromMediaImage(media, proxy.getImageInfo().getRotationDegrees()))
-                .addOnSuccessListener(codes -> {
-                    if (!codes.isEmpty() && handled.compareAndSet(false, true)) {
-                        String code = codes.get(0).getRawValue();
-                        if (code != null) {
-                            requireActivity().runOnUiThread(() -> handleBarcode(code));
-                        } else {
-                            handled.set(false);
-                        }
+                .addOnSuccessListener(mainHandler::post, codes -> {
+                    if (handled != currentScan || codes.isEmpty()) {
+                        return;
+                    }
+                    String code = codes.get(0).getRawValue();
+                    if (code != null && currentScan.compareAndSet(false, true)) {
+                        handleBarcode(code);
                     }
                 }).addOnCompleteListener(task -> proxy.close());
     }
@@ -165,6 +167,7 @@ public final class BarcodeScannerFragment extends Fragment {
             return;
         }
 
+        AtomicBoolean currentScan = handled;
         View content = getLayoutInflater().inflate(R.layout.dialog_barcode_package_count, null);
         EditText countField = content.findViewById(R.id.product_package_count);
         AlertDialog dialog = new MaterialAlertDialogBuilder(requireContext())
@@ -173,7 +176,10 @@ public final class BarcodeScannerFragment extends Fragment {
                 .setView(content)
                 .setNegativeButton(R.string.pantry_cancel, (window, which) -> window.cancel())
                 .setOnCancelListener(window -> {
-                    handled.set(false);
+                    if (handled != currentScan) {
+                        return;
+                    }
+                    currentScan.set(false);
                     if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.CAMERA)
                             == PackageManager.PERMISSION_GRANTED) {
                         startCamera();
@@ -184,6 +190,10 @@ public final class BarcodeScannerFragment extends Fragment {
                 .setPositiveButton(R.string.barcode_add_packages, null)
                 .show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(button -> {
+            if (handled != currentScan) {
+                dialog.dismiss();
+                return;
+            }
             Integer count = PackageCountInput.read(countField);
             if (count == null) {
                 return;
@@ -202,9 +212,14 @@ public final class BarcodeScannerFragment extends Fragment {
     }
 
     private void lookUpProduct(String barcode) {
+        AtomicBoolean currentScan = handled;
         lookupExecutor.execute(() -> {
             OpenFoodFactsLookupService.Result result = new OpenFoodFactsLookupService().lookup(barcode);
-            mainHandler.post(() -> openProductReview(barcode, result));
+            mainHandler.post(() -> {
+                if (handled == currentScan) {
+                    openProductReview(barcode, result);
+                }
+            });
         });
     }
 
@@ -239,6 +254,7 @@ public final class BarcodeScannerFragment extends Fragment {
     }
     @Override
     public void onDestroyView() {
+        handled = null;
         if (cameraProvider != null) {
             cameraProvider.unbindAll();
         }
