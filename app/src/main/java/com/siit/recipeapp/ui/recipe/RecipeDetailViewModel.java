@@ -21,7 +21,6 @@ import com.siit.recipeapp.domain.cooking.CookingSessionService;
 import com.siit.recipeapp.domain.recipe.RecipeHistoryService;
 import com.siit.recipeapp.domain.recipe.RecipeService;
 import com.siit.recipeapp.domain.service.ReportService;
-import com.siit.recipeapp.ui.preview.RecipeSearchPreviewData;
 import com.siit.recipeapp.ui.report.ReportUi;
 
 import java.util.List;
@@ -77,7 +76,7 @@ public final class RecipeDetailViewModel extends AndroidViewModel {
 
     // ===== Ucitavanje =====
 
-    public void load(@Nullable String savedId, @Nullable String publicId, @Nullable String previewId) {
+    public void load(@Nullable String savedId, @Nullable String publicId) {
         if (savedId != null) {
             String owner = UserDataSession.currentOwnerId(getApplication());
             if (!started || !Objects.equals(savedOwner, owner)) {
@@ -94,7 +93,7 @@ public final class RecipeDetailViewModel extends AndroidViewModel {
         if (publicId != null) {
             loadPublicRecipe(publicId);
         } else {
-            loadPreviewRecipe(previewId);
+            publish(null, R.string.recipe_editor_unavailable);
         }
     }
 
@@ -110,10 +109,10 @@ public final class RecipeDetailViewModel extends AndroidViewModel {
         Object request = new Object();
         savedLoad = request;
         if (owner == null) {
-            publish(null, null, R.string.recipe_editor_unavailable);
+            publish(null, R.string.recipe_editor_unavailable);
             return;
         }
-        publish(null, null, 0);
+        publish(null, 0);
 
         roomReader.execute(() -> {
             Recipe recipe = findSavedRecipe(recipeId);
@@ -122,9 +121,9 @@ public final class RecipeDetailViewModel extends AndroidViewModel {
                     return;
                 }
                 if (recipe == null || !owner.equals(UserDataSession.currentOwnerId(getApplication()))) {
-                    publish(null, null, R.string.recipe_editor_unavailable);
+                    publish(null, R.string.recipe_editor_unavailable);
                 } else {
-                    publish(recipe, null, 0);
+                    publish(recipe, 0);
                 }
             });
         });
@@ -140,21 +139,10 @@ public final class RecipeDetailViewModel extends AndroidViewModel {
         }
     }
 
-    private void loadPreviewRecipe(@Nullable String recipeId) {
-        RecipeSearchPreviewData.Recipe preview = RecipeSearchPreviewData.findRecipe(recipeId);
-        if (preview == null) {
-            publish(null, null, R.string.recipe_editor_unavailable);
-            return;
-        }
-        publish(null, preview, 0);
-
-        observePreviewModeration(preview); // S2
-    }
-
     private void loadPublicRecipe(String recipeId) {
         ReportService reports = ReportUi.serviceIfConfigured(getApplication());
         if (reports == null) {
-            publish(null, null, R.string.recipe_public_load_failed);
+            publish(null, R.string.recipe_public_load_failed);
             return;
         }
 
@@ -185,16 +173,13 @@ public final class RecipeDetailViewModel extends AndroidViewModel {
         if (publicRecipe == null && publicModerationNotice != R.string.report_recipe_removed) {
             notice = publicRecipeNotice;
         }
-        publish(notice == 0 ? publicRecipe : null, null, notice);
+        publish(notice == 0 ? publicRecipe : null, notice);
     }
 
-    private void publish(
-            @Nullable Recipe recipe,
-            @Nullable RecipeSearchPreviewData.Recipe preview,
-            @StringRes int notice) {
+    private void publish(@Nullable Recipe recipe, @StringRes int notice) {
         State current = state.getValue();
-        if (current == null || current.recipe != recipe || current.preview != preview || current.notice != notice) {
-            state.setValue(new State(recipe, preview, notice));
+        if (current == null || current.recipe != recipe || current.notice != notice) {
+            state.setValue(new State(recipe, notice));
         }
     }
 
@@ -309,30 +294,16 @@ public final class RecipeDetailViewModel extends AndroidViewModel {
     // S1 Sadrzi recept ili poruku za prikaz detalja.
     public static final class State {
         @Nullable public final Recipe recipe;
-        @Nullable final RecipeSearchPreviewData.Recipe preview;
         @StringRes public final int notice;
 
-        State(@Nullable Recipe recipe, @Nullable RecipeSearchPreviewData.Recipe preview,
-              @StringRes int notice) {
+        State(@Nullable Recipe recipe, @StringRes int notice) {
             this.recipe = recipe;
-            this.preview = preview;
             this.notice = notice;
         }
     }
 
 
     // ===== S2 Report =====
-
-    private void observePreviewModeration(RecipeSearchPreviewData.Recipe preview) {
-        ReportService reports = ReportUi.serviceIfConfigured(getApplication());
-        if (reports != null) {
-            stopModeration = reports.observeRemovedRecipeIds(ids -> {
-                if (!cleared) {
-                    publish(null, preview, ids.contains(preview.id) ? R.string.report_recipe_removed : 0);
-                }
-            });
-        }
-    }
 
     private void observePublicModeration(ReportService reports, String recipeId) {
         stopModeration = reports.observeRemovedRecipeIds(ids -> {

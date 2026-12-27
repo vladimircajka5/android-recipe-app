@@ -8,7 +8,6 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.Toast;
 
-import androidx.annotation.DrawableRes;
 import androidx.annotation.Nullable;
 
 import com.bumptech.glide.Glide;
@@ -67,14 +66,6 @@ final class RecipePhotoGallery {
     }
 
     // ===== Funkcionalnosti =====
-
-    void showPreview(@DrawableRes int photo) {
-        stop();
-        if (photo != 0) {
-            mainImage.setImageResource(photo);
-            mainPhoto.setVisibility(View.VISIBLE);
-        }
-    }
 
     void bind(Recipe recipe) {
         List<MediaItem> media = new ArrayList<>();

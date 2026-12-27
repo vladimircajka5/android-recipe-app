@@ -136,7 +136,7 @@ public class CookingFragment extends Fragment implements SensorEventListener {
         // Ucitavanje recepta
         model = new ViewModelProvider(this).get(RecipeDetailViewModel.class);
         model.state().observe(getViewLifecycleOwner(), detail -> bindRecipe(root, detail));
-        model.load(saved ? recipeId : null, saved ? null : recipeId, null);
+        model.load(saved ? recipeId : null, saved ? null : recipeId);
 
         observePhotoModeration(root, recipeId); // S2
     }
