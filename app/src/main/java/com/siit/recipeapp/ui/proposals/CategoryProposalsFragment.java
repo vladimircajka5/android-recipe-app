@@ -1,48 +1,33 @@
 package com.siit.recipeapp.ui.proposals;
 
 import android.os.Bundle;
-import android.util.Log;
-import android.view.View;
+import android.view.LayoutInflater;
 import android.view.MenuItem;
+import android.view.View;
+import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.widget.RadioGroup;
-import android.view.LayoutInflater;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.textfield.TextInputLayout;
-import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-
+import com.google.android.material.tabs.TabLayout;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 import com.siit.recipeapp.R;
-import com.siit.recipeapp.data.model.account.UserRole;
 import com.siit.recipeapp.data.model.proposal.CategoryProposal;
 import com.siit.recipeapp.data.model.proposal.ProposalStatus;
-import com.siit.recipeapp.data.remote.UserDataSession;
-import com.siit.recipeapp.data.repository.AppRepositories;
-import com.siit.recipeapp.data.repository.AuthRepository;
-import com.siit.recipeapp.data.repository.CategoryProposalRepository;
-import com.siit.recipeapp.data.repository.firebase.FirebaseAuthRepository;
-import com.siit.recipeapp.domain.service.CategoryProposalService;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Collections;
 
 public class CategoryProposalsFragment extends Fragment {
-    private static final String TAG = "CategoryProposals";
-    private final AuthRepository auth = new FirebaseAuthRepository();
-    private final List<CategoryProposal> entries = new ArrayList<>();
-    private CategoryProposalService service;
+    private CategoryProposalsViewModel viewModel;
     private MaterialToolbar toolbar;
     private TabLayout scopeTabs;
     private MenuItem filterAction;
@@ -56,27 +41,7 @@ public class CategoryProposalsFragment extends Fragment {
     private TextView emptyTitle;
     private TextView empty;
     private AlertDialog activeDialog;
-    private String ownerId;
-    private boolean admin;
-    private boolean loading;
-    private boolean loadFailed;
-    private boolean started;
-    private boolean waiting;
-    private boolean showAll;
-    private int selectedStatus;
-    private Runnable stopListener;
-    private int requestVersion;
-    private int roleVersion;
-
-    private final Runnable connectionTimeout = () -> {
-
-        if (started && loading && empty != null) {
-
-            waiting = true;
-
-            render();
-        }
-    };
+    private View reviewContent;
 
     public CategoryProposalsFragment() {
         super(R.layout.fragment_category_proposals);
@@ -85,24 +50,15 @@ public class CategoryProposalsFragment extends Fragment {
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        if (savedInstanceState != null) {
-
-            showAll = savedInstanceState.getBoolean("show_all", false);
-            selectedStatus = savedInstanceState.getInt("selected_status", 0);
-        }
-
+        viewModel = new ViewModelProvider(this).get(CategoryProposalsViewModel.class);
         getParentFragmentManager().setFragmentResultListener(
-                CategoryProposalFormFragment.RESULT_SUBMITTED,
-                this,
-                (key, result) -> resetFilters());
+                CategoryProposalFormFragment.RESULT_SUBMITTED, this,
+                (key, result) -> viewModel.resetFilters());
     }
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-
         super.onViewCreated(view, savedInstanceState);
-
-        ownerId = UserDataSession.currentOwnerId(requireContext());
         toolbar = view.findViewById(R.id.toolbar_proposals);
         scopeTabs = view.findViewById(R.id.tabs_proposal_scope);
         list = view.findViewById(R.id.list_proposals);
@@ -120,12 +76,8 @@ public class CategoryProposalsFragment extends Fragment {
 
         newProposal.setOnClickListener(v -> openForm());
 
-        if (!activeUser()) {
-            showSignInRequired();
-            return;
-        }
-
-        service = AppRepositories.createCategoryProposalService(AppRepositories.createCategoryProposalRepository(ownerId));
+        viewModel.state().observe(getViewLifecycleOwner(), this::render);
+        viewModel.reviewState().observe(getViewLifecycleOwner(), this::renderReview);
     }
 
     private void setupToolbar() {
@@ -138,288 +90,116 @@ public class CategoryProposalsFragment extends Fragment {
             showStatusFilter();
             return true;
         });
-
-        updateSubtitle();
     }
 
     private void setupList() {
-        adapter = new CategoryProposalAdapter(ownerId, this::showDetails);
+        adapter = new CategoryProposalAdapter(viewModel.ownerId(), this::showDetails);
         list.setLayoutManager(new LinearLayoutManager(requireContext()));
         list.setAdapter(adapter);
     }
 
     private void setupTabs() {
-
         scopeTabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
-                    @Override
-                    public void onTabSelected(TabLayout.Tab tab) {
-                        if (!admin || !started) {
-                            return;
-                        }
-                        boolean selectedAll = tab.getPosition() == 1;
+            @Override
+            public void onTabSelected(TabLayout.Tab tab) {
+                viewModel.selectScope(tab.getPosition() == 1);
+                list.scrollToPosition(0);
+            }
 
-                        if (selectedAll != showAll) {
+            @Override
+            public void onTabUnselected(TabLayout.Tab tab) {
+            }
 
-                            showAll = selectedAll;
-                            loadProposals();
-                            list.scrollToPosition(0);
-                        }
-                    }
-                    @Override
-                    public void onTabUnselected(TabLayout.Tab tab) {
-                    }
-
-                    @Override
-                    public void onTabReselected(TabLayout.Tab tab) {
-
-                        if (list != null && adapter.getItemCount() > 0) {
-                            list.smoothScrollToPosition(0);
-                        }
-                    }
-                });
+            @Override
+            public void onTabReselected(TabLayout.Tab tab) {
+                if (adapter.getItemCount() > 0) list.smoothScrollToPosition(0);
+            }
+        });
     }
 
     private void showStatusFilter() {
-        if (!activeUser() || !isResumed() || activeDialog != null) {
-            return;
-        }
+        CategoryProposalsViewModel.State state = viewModel.state().getValue();
+        if (state == null || !viewModel.active() || !isResumed() || activeDialog != null) return;
 
-        AlertDialog dialog = new MaterialAlertDialogBuilder(
-                requireContext(),
-                R.style.AppDialogTheme)
+        AlertDialog dialog = new MaterialAlertDialogBuilder(requireContext(), R.style.AppDialogTheme)
                 .setTitle(R.string.proposal_filter_title)
-                .setSingleChoiceItems(R.array.proposal_filters, selectedStatus,
+                .setSingleChoiceItems(R.array.proposal_filters, state.filter,
                         (selectedDialog, which) -> {
-                            if (activeUser() && started) {
-                                selectedStatus = which;
-                                updateSubtitle();
-                                render();
+                            if (viewModel.active() && list != null) {
+                                viewModel.selectFilter(which);
                                 list.scrollToPosition(0);
                             }
                             selectedDialog.dismiss();
                         })
                 .setNegativeButton(R.string.proposal_close, null)
                 .create();
-
-        activeDialog = dialog;
-        dialog.setOnDismissListener(ignored -> {
-
-            if (activeDialog == dialog) {
-                activeDialog = null;
-            }
-        });
+        trackDialog(dialog);
         dialog.show();
     }
 
-    private void updateSubtitle() {
-        String[] filters = getResources().getStringArray(R.array.proposal_filters);
-
-        selectedStatus = Math.max(0, Math.min(selectedStatus, filters.length - 1));
-        toolbar.setSubtitle(filters[selectedStatus]);
-    }
-
-    private void refreshAccess() {
-        if (!started || !activeUser() || service == null) {
-            showSignInRequired();
-            return;
-        }
-
-        int request = ++roleVersion;
-        admin = false;
-        scopeTabs.setVisibility(View.GONE);
-        access.setVisibility(View.GONE);
-        newProposal.setEnabled(true);
-        filterAction.setVisible(true);
-
-        loadProposals();
-
-        auth.getCurrentRole(new AuthRepository.RoleCallback() {
-            @Override
-            public void onSuccess(UserRole role) {
-                if (!started || request != roleVersion || !activeUser()) {
-                    return;
-                }
-                admin = role == UserRole.ADMIN;
-
-                if (admin) {
-                    scopeTabs.setVisibility(View.VISIBLE);
-                    TabLayout.Tab selected = scopeTabs.getTabAt(showAll ? 1 : 0);
-                    if (selected != null) {
-                        selected.select();
-                    }
-                    if (showAll) {
-                        loadProposals();
-                    }
-                } else {
-                    showAll = false;
-                    scopeTabs.setVisibility(View.GONE);
-                }
-            }
-
-            @Override
-            public void onError(String message) {
-                if (!started || request != roleVersion || !activeUser()) {
-                    return;
-                }
-                admin = false;
-                showAll = false;
-
-                scopeTabs.setVisibility(View.GONE);
-                access.setText(R.string.proposal_role_error);
-                access.setVisibility(View.VISIBLE);
+    private void trackDialog(AlertDialog dialog) {
+        activeDialog = dialog;
+        dialog.setOnDismissListener(ignored -> {
+            if (activeDialog == dialog) {
+                activeDialog = null;
+                reviewContent = null;
             }
         });
     }
 
-    private void loadProposals() {
-        stopObserving();
-
-        if (!started || !activeUser() || service == null) {
-            return;
-        }
-        int request = ++requestVersion;
-        boolean adminQueue = admin && showAll;
-
-        entries.clear();
-
-        loading = true;
-        loadFailed = false;
-        waiting = false;
-        render();
-
-        empty.postDelayed(connectionTimeout, 10000L);
-
-        CategoryProposalRepository.Observer<List<CategoryProposal>>
-                observer =
-                new CategoryProposalRepository.Observer<List<CategoryProposal>>() {
-
-                    @Override
-                    public void onData(
-                            List<CategoryProposal> proposals) {
-
-                        if (!started || request != requestVersion || !activeUser()) {
-                            return;
-                        }
-
-                        empty.removeCallbacks(connectionTimeout);
-
-                        entries.clear();
-                        entries.addAll(proposals);
-                        loading = false;
-                        loadFailed = false;
-                        render();
-                    }
-
-                    @Override
-                    public void onError(Exception error) {
-                        if (!started || request != requestVersion || !activeUser()) {
-                            return;
-                        }
-                        Log.e(TAG, "Could not load proposals", error);
-                        empty.removeCallbacks(connectionTimeout);
-                        entries.clear();
-                        loading = false;
-                        loadFailed = true;
-                        render();
-                    }
-                };
-
-        stopListener = adminQueue ? service.observeAllProposals(observer) : service.observeMyProposals(observer);
-    }
-    private void render() {
-
-        if (adapter == null || empty == null) {
-            return;
+    private void render(CategoryProposalsViewModel.State state) {
+        boolean signedIn = state.status != CategoryProposalsViewModel.Status.SIGN_IN;
+        toolbar.setSubtitle(getResources().getStringArray(R.array.proposal_filters)[state.filter]);
+        newProposal.setEnabled(signedIn);
+        filterAction.setVisible(signedIn);
+        scopeTabs.setVisibility(state.admin ? View.VISIBLE : View.GONE);
+        if (state.admin) {
+            TabLayout.Tab tab = scopeTabs.getTabAt(state.showAll ? 1 : 0);
+            if (tab != null && !tab.isSelected()) tab.select();
         }
 
+        access.setVisibility(!signedIn || state.roleError ? View.VISIBLE : View.GONE);
+        access.setText(signedIn ? R.string.proposal_role_error : R.string.proposal_sign_in);
         progress.setVisibility(View.GONE);
         emptyLayout.setVisibility(View.GONE);
         retry.setVisibility(View.GONE);
+        list.setVisibility(View.GONE);
+        adapter.submitList(state.proposals);
 
-        if (!activeUser()) {
-
-            showSignInRequired();
-            return;
-        }
-
-        if (loading) {
-
-            list.setVisibility(View.GONE);
-
-            adapter.submitList(Collections.emptyList());
-
-            if (waiting) {
-
-                showEmptyState(
-                        R.string.proposal_error_title,
-                        R.string.proposal_waiting);
-
+        switch (state.status) {
+            case SIGN_IN:
+                dismissDialog();
+                break;
+            case LOADING:
+                progress.setVisibility(View.VISIBLE);
+                break;
+            case WAITING:
+            case ERROR:
+                showEmptyState(R.string.proposal_error_title,
+                        state.status == CategoryProposalsViewModel.Status.WAITING
+                                ? R.string.proposal_waiting : R.string.proposal_load_error);
                 retry.setText(R.string.proposal_retry);
                 retry.setVisibility(View.VISIBLE);
-
-                retry.setOnClickListener(v -> refreshAccess());
-
-            } else {
-
-                progress.setVisibility(View.VISIBLE);
-            }
-
-            return;
+                retry.setOnClickListener(v -> viewModel.refresh());
+                break;
+            case READY:
+                showResults(state);
+                break;
         }
+    }
 
-        if (loadFailed) {
-            list.setVisibility(View.GONE);
-            adapter.submitList(Collections.emptyList());
-            showEmptyState(R.string.proposal_error_title, R.string.proposal_load_error);
-            retry.setText(R.string.proposal_retry);
-            retry.setVisibility(View.VISIBLE);
-
-            retry.setOnClickListener(v -> refreshAccess());
-
-            return;
-        }
-
-        List<CategoryProposal> filtered = new ArrayList<>();
-
-        for (CategoryProposal proposal : entries) {
-            if ((!admin || !showAll) && !proposal.isOwnedBy(ownerId)) {
-                continue;
-            }
-            if (selectedStatus > 0
-                    && proposal.getStatus().ordinal()
-                    != selectedStatus - 1) {
-                continue;
-            }
-            filtered.add(proposal);
-        }
-        adapter.submitList(filtered);
-
-        if (!filtered.isEmpty()) {
+    private void showResults(CategoryProposalsViewModel.State state) {
+        if (!state.proposals.isEmpty()) {
             list.setVisibility(View.VISIBLE);
-            return;
-        }
-
-        list.setVisibility(View.GONE);
-
-        if (selectedStatus > 0) {
+        } else if (state.filter > 0) {
             showEmptyState(R.string.proposal_filtered_title, R.string.proposal_filtered_description);
-
             retry.setText(R.string.proposal_clear_filters);
             retry.setVisibility(View.VISIBLE);
-
-            retry.setOnClickListener(v -> {
-
-                selectedStatus = 0;
-                updateSubtitle();
-                render();
-            });
-
+            retry.setOnClickListener(v -> viewModel.selectFilter(0));
         } else {
-            showEmptyState(
-                    R.string.proposal_empty_title,
-                    admin && showAll
-                            ? R.string.proposal_admin_empty_description
-                            : R.string.proposal_empty_description);
+            showEmptyState(R.string.proposal_empty_title, state.showAll
+                    ? R.string.proposal_admin_empty_description
+                    : R.string.proposal_empty_description);
         }
     }
 
@@ -430,17 +210,8 @@ public class CategoryProposalsFragment extends Fragment {
     }
 
     private void showDetails(CategoryProposal proposal) {
-
-        if (!activeUser()
-                || !isResumed()
-                || activeDialog != null
-                || getParentFragmentManager().isStateSaved()) {
-            return;
-        }
-
-        if (!admin && !proposal.isOwnedBy(ownerId)) {
-            return;
-        }
+        if (!viewModel.canOpen(proposal) || !isResumed() || activeDialog != null
+                || getParentFragmentManager().isStateSaved()) return;
 
         MaterialAlertDialogBuilder builder =
                 new MaterialAlertDialogBuilder(
@@ -452,9 +223,9 @@ public class CategoryProposalsFragment extends Fragment {
                         R.layout.fragment_category_proposal_details,
                         null);
 
-        ProposalUi.bindDetails(content, proposal, ownerId);
+        ProposalUi.bindDetails(content, proposal, viewModel.ownerId());
 
-        boolean canReview = admin && proposal.isPending();
+        boolean canReview = viewModel.canReview(proposal);
 
         content.findViewById(R.id.layout_proposal_review)
                 .setVisibility(canReview ? View.VISIBLE : View.GONE);
@@ -472,17 +243,11 @@ public class CategoryProposalsFragment extends Fragment {
         }
 
         AlertDialog dialog = builder.create();
-        activeDialog = dialog;
-        dialog.setOnDismissListener(ignored -> {
-            if (activeDialog == dialog) {
-                activeDialog = null;
-            }
-        });
-
+        trackDialog(dialog);
         if (canReview) {
+            reviewContent = content;
             dialog.setOnShowListener(ignored -> setupReview(content, dialog, proposal));
         }
-
         dialog.show();
     }
 
@@ -532,7 +297,7 @@ public class CategoryProposalsFragment extends Fragment {
         dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                 .setOnClickListener(button -> {
 
-                    if (!activeUser() || !admin || !started || service == null) {
+                    if (!viewModel.canReview(proposal)) {
                         return;
                     }
 
@@ -571,99 +336,44 @@ public class CategoryProposalsFragment extends Fragment {
                         return;
                     }
 
-                    submitDecision(proposal, decision, response, alternative, dialog, content);
+                    viewModel.submitDecision(proposal, decision, response, alternative);
                 });
     }
 
-    private void submitDecision(
-            CategoryProposal proposal,
-            ProposalStatus decision,
-            String response,
-            String alternative,
-            AlertDialog dialog,
-            View content) {
+    private void renderReview(CategoryProposalsViewModel.Review review) {
+        if (review == null || !viewModel.active()) return;
+        boolean hasDialog = activeDialog != null && reviewContent != null;
+        if (review.status == CategoryProposalsViewModel.ReviewStatus.SAVING) {
+            if (hasDialog) setReviewEnabled(activeDialog, reviewContent, false);
+            return;
+        }
 
-        setReviewEnabled(dialog, content, false);
-
-        TextView error = content.findViewById(
-                R.id.tv_proposal_review_error);
-
-        service.review(
-                        proposal,
-                        decision,
-                        response,
-                        alternative)
-                .addOnSuccessListener(result -> {
-
-                    if (!activeUser()
-                            || !started
-                            || activeDialog != dialog) {
-                        return;
-                    }
-
-                    switch (result) {
-
-                        case SUCCESS:
-
-                            Toast.makeText(
-                                    requireContext(),
-                                    decisionMessage(decision),
-                                    Toast.LENGTH_SHORT
-                            ).show();
-
-                            dialog.dismiss();
-
-                            break;
-
-                        case ALREADY_REVIEWED:
-
-                            Toast.makeText(
-                                    requireContext(),
-                                    R.string.proposal_changed,
-                                    Toast.LENGTH_LONG
-                            ).show();
-
-                            dialog.dismiss();
-
-                            loadProposals();
-
-                            break;
-
-                        case CATEGORY_EXISTS:
-
-                            setReviewEnabled(
-                                    dialog,
-                                    content,
-                                    true);
-
-                            error.setText(
-                                    R.string.proposal_category_exists);
-
-                            error.setVisibility(View.VISIBLE);
-
-                            break;
-                    }
-                })
-                .addOnFailureListener(exception -> {
-
-                    Log.e(
-                            TAG,
-                            "Could not save proposal decision",
-                            exception);
-
-                    if (!activeUser()
-                            || !started
-                            || activeDialog != dialog) {
-                        return;
-                    }
-
-                    setReviewEnabled(dialog, content, true);
-
-                    error.setText(R.string.proposal_review_error);
-
+        viewModel.consumeReview(review);
+        switch (review.status) {
+            case SUCCESS:
+            case ALREADY_REVIEWED:
+                boolean success = review.status == CategoryProposalsViewModel.ReviewStatus.SUCCESS;
+                int message = success ? decisionMessage(review.decision) : R.string.proposal_changed;
+                Toast.makeText(requireContext(), message,
+                        success ? Toast.LENGTH_SHORT : Toast.LENGTH_LONG).show();
+                if (hasDialog) dismissDialog();
+                break;
+            case CATEGORY_EXISTS:
+            case ERROR:
+                int errorMessage = review.status == CategoryProposalsViewModel.ReviewStatus.CATEGORY_EXISTS
+                        ? R.string.proposal_category_exists : R.string.proposal_review_error;
+                if (hasDialog) {
+                    setReviewEnabled(activeDialog, reviewContent, true);
+                    TextView error = reviewContent.findViewById(R.id.tv_proposal_review_error);
+                    error.setText(errorMessage);
                     error.setVisibility(View.VISIBLE);
-                });
+                } else {
+                    Toast.makeText(requireContext(), errorMessage, Toast.LENGTH_LONG).show();
+                }
+                break;
+        }
     }
+
     private void setReviewEnabled(
             AlertDialog dialog,
             View content,
@@ -727,7 +437,7 @@ public class CategoryProposalsFragment extends Fragment {
     }
 
     private void openForm() {
-        if (!activeUser() || !isResumed() || getParentFragmentManager().isStateSaved()) {
+        if (!viewModel.active() || !isResumed() || getParentFragmentManager().isStateSaved()) {
             return;
         }
 
@@ -738,132 +448,41 @@ public class CategoryProposalsFragment extends Fragment {
                 .commit();
     }
 
-    private void resetFilters() {
-        showAll = false;
-        selectedStatus = 0;
-        if (scopeTabs != null) {
-            TabLayout.Tab first = scopeTabs.getTabAt(0);
-            if (first != null) { first.select(); }
-        }
-        if (toolbar != null) { updateSubtitle(); }
-        if (started && activeUser()) { loadProposals(); }
-    }
-
-    private boolean activeUser() {
-
-        return isAdded()
-                && ownerId != null
-                && ownerId.equals(
-                        UserDataSession.currentOwnerId(requireContext()));
-    }
-
-    private void showSignInRequired() {
-
-        if (access == null) {
-            return;
-        }
-
-        admin = false;
-
-        access.setText(R.string.proposal_sign_in);
-        access.setVisibility(View.VISIBLE);
-
-        scopeTabs.setVisibility(View.GONE);
-
-        newProposal.setEnabled(false);
-        filterAction.setVisible(false);
-
-        progress.setVisibility(View.GONE);
-        emptyLayout.setVisibility(View.GONE);
-        retry.setVisibility(View.GONE);
-        list.setVisibility(View.GONE);
-
-        entries.clear();
-
-        if (adapter != null) {
-            adapter.submitList(Collections.emptyList());
-        }
-
-        if (activeDialog != null) {
-            activeDialog.dismiss();
-        }
-    }
-
-    private void stopObserving() {
-        requestVersion++;
-        if (stopListener != null) {
-            stopListener.run();
-            stopListener = null;
-        }
-        if (empty != null) {
-            empty.removeCallbacks(connectionTimeout);
-        }
+    private void dismissDialog() {
+        if (activeDialog != null) activeDialog.dismiss();
+        activeDialog = null;
+        reviewContent = null;
     }
 
     @Override
     public void onStart() {
         super.onStart();
-        started = true;
-        refreshAccess();
+        viewModel.start();
     }
 
     @Override
     public void onStop() {
-        started = false;
-        roleVersion++;
-        stopObserving();
-        if (activeDialog != null) {
-            activeDialog.dismiss();
-        }
+        viewModel.stop();
+        dismissDialog();
         super.onStop();
     }
 
     @Override
-    public void onSaveInstanceState(@NonNull Bundle outState) {
-        super.onSaveInstanceState(outState);
-        outState.putBoolean("show_all", showAll);
-        outState.putInt("selected_status", selectedStatus);
-    }
-
-    @Override
     public void onDestroyView() {
-
-        stopObserving();
-
-        if (activeDialog != null) {
-
-            activeDialog.dismiss();
-            activeDialog = null;
-        }
-
-        if (list != null) {
-            list.setAdapter(null);
-        }
-
-        entries.clear();
-
+        dismissDialog();
+        list.setAdapter(null);
         adapter = null;
         list = null;
-
         toolbar = null;
         scopeTabs = null;
         filterAction = null;
-
         newProposal = null;
         progress = null;
         emptyLayout = null;
         retry = null;
-
         access = null;
         emptyTitle = null;
         empty = null;
-
-        service = null;
-        ownerId = null;
-
-        admin = false;
-        waiting = false;
-
         super.onDestroyView();
     }
 }
