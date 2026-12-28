@@ -15,41 +15,26 @@ import com.siit.recipeapp.R;
 import java.util.function.Consumer;
 
 public final class CatalogAdapter
-        extends ListAdapter<CatalogAdapter.Row, CatalogAdapter.ViewHolder> {
+        extends ListAdapter<CatalogRow, CatalogAdapter.ViewHolder> {
 
-    private final Consumer<Row> onClick;
+    private final Consumer<CatalogRow> onClick;
 
-    public static final class Row {
-        final int type;
-        final String id;
-        final String name;
-        final String description;
-
-        public Row(int type, String id, String name, String description) {
-
-            this.type = type;
-            this.id = id;
-            this.name = name;
-            this.description = description == null ? "" : description.trim();
-        }
-    }
-
-    private static final DiffUtil.ItemCallback<Row> DIFF_CALLBACK = new DiffUtil.ItemCallback<Row>() {
+    private static final DiffUtil.ItemCallback<CatalogRow> DIFF_CALLBACK = new DiffUtil.ItemCallback<CatalogRow>() {
 
                 @Override
-                public boolean areItemsTheSame(@NonNull Row oldItem, @NonNull Row newItem) {
+                public boolean areItemsTheSame(@NonNull CatalogRow oldItem, @NonNull CatalogRow newItem) {
                     return oldItem.type == newItem.type && oldItem.id.equals(newItem.id);
                 }
 
                 @Override
-                public boolean areContentsTheSame(@NonNull Row oldItem, @NonNull Row newItem) {
+                public boolean areContentsTheSame(@NonNull CatalogRow oldItem, @NonNull CatalogRow newItem) {
                     return oldItem.name.equals(newItem.name)
                             && oldItem.description.equals(
                             newItem.description);
                 }
             };
 
-    public CatalogAdapter(Consumer<Row> onClick) {
+    public CatalogAdapter(Consumer<CatalogRow> onClick) {
         super(DIFF_CALLBACK);
         this.onClick = onClick;
 
@@ -68,7 +53,7 @@ public final class CatalogAdapter
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
 
-        Row row = getItem(position);
+        CatalogRow row = getItem(position);
 
         holder.name.setText(row.name);
 

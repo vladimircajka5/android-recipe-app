@@ -3,17 +3,15 @@ package com.siit.recipeapp.ui.admin;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
-import android.util.Log;
-import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -21,27 +19,10 @@ import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.textfield.TextInputEditText;
 import com.siit.recipeapp.R;
-import com.siit.recipeapp.data.model.account.UserRole;
-import com.siit.recipeapp.data.model.catalog.Allergen;
-import com.siit.recipeapp.data.model.catalog.DietType;
-import com.siit.recipeapp.data.model.catalog.DishType;
-import com.siit.recipeapp.data.model.catalog.IngredientCategory;
-import com.siit.recipeapp.data.model.catalog.MealType;
-import com.siit.recipeapp.data.repository.AppRepositories;
-import com.siit.recipeapp.data.repository.AuthRepository;
-import com.siit.recipeapp.data.repository.CatalogRepository;
-import com.siit.recipeapp.data.repository.firebase.FirebaseAuthRepository;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-import java.util.function.Function;
 
 public class AdminCatalogFragment extends Fragment {
 
-    private CatalogRepository repository;
-    private AuthRepository authRepository;
-
+    private AdminCatalogViewModel viewModel;
     private MaterialToolbar toolbar;
     private TabLayout tabs;
     private TextInputEditText search;
@@ -49,37 +30,8 @@ public class AdminCatalogFragment extends Fragment {
     private CatalogAdapter adapter;
     private MenuItem refreshAction;
 
-    private final List<CatalogAdapter.Row> rows =
-            new ArrayList<>();
-
-    private boolean authorized;
-    private boolean loaded;
-    private boolean busy;
-
-    private int requestVersion;
-    private int selectedType;
-    private String query = "";
-
-    @Override
-    public void onCreate(@Nullable Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-
-        if (savedInstanceState != null) {
-            selectedType = savedInstanceState.getInt(
-                    "catalog_type", 0);
-
-            query = savedInstanceState.getString(
-                    "catalog_query", "");
-        }
-    }
-
-    @Override
-    public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-
-        return inflater.inflate(
-                R.layout.fragment_admin_catalog,
-                container,
-                false);
+    public AdminCatalogFragment() {
+        super(R.layout.fragment_admin_catalog);
     }
 
     @Override
@@ -89,11 +41,7 @@ public class AdminCatalogFragment extends Fragment {
 
         super.onViewCreated(view, savedInstanceState);
 
-        repository = AppRepositories.createCatalogRepository();
-        authRepository = new FirebaseAuthRepository();
-
-        authorized = false;
-        loaded = false;
+        viewModel = new ViewModelProvider(this).get(AdminCatalogViewModel.class);
 
         toolbar = view.findViewById(R.id.toolbar_catalog);
         tabs = view.findViewById(R.id.tabs_catalog);
@@ -105,66 +53,55 @@ public class AdminCatalogFragment extends Fragment {
         list.setAdapter(adapter);
         list.setItemAnimator(null);
 
-        setupToolbar(view);
-        setupTabs(view);
-        setupSearch(view);
+        setupToolbar();
+        setupTabs();
+        setupSearch();
 
         view.findViewById(R.id.btn_catalog_add).setOnClickListener(v -> openEditor(null));
         view.findViewById(R.id.btn_catalog_empty_action).setOnClickListener(v -> search.setText(""));
 
-        checkAccess(view);
+        viewModel.open();
+        viewModel.state().observe(getViewLifecycleOwner(), state -> render(view, state));
     }
 
-    private void setupToolbar(View view) {
+    private void setupToolbar() {
         toolbar.setNavigationOnClickListener(v -> getParentFragmentManager().popBackStack());
         refreshAction = toolbar.getMenu().add(R.string.admin_catalog_refresh);
         refreshAction.setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
         refreshAction.setOnMenuItemClickListener(item -> {
-            if (!busy) {
-                checkAccess(view);
-            }
+            viewModel.refresh();
             return true;
         });
     }
 
-    private void setupTabs(View view) {
-
+    private void setupTabs() {
         String[] types = getResources().getStringArray(R.array.admin_catalog_types);
-
-        selectedType = Math.max(0, Math.min(selectedType, types.length - 1));
-
         for (int i = 0; i < types.length; i++) {
-            tabs.addTab(tabs.newTab().setText(types[i]), i == selectedType);
+            tabs.addTab(tabs.newTab().setText(types[i]), i == viewModel.selectedType());
         }
 
         tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
-                    @Override
-                    public void onTabSelected(TabLayout.Tab tab) {
+            @Override
+            public void onTabSelected(TabLayout.Tab tab) {
+                viewModel.selectType(tab.getPosition());
+                search.setText("");
+                search.clearFocus();
+            }
 
-                        selectedType = tab.getPosition();
-                        loaded = false;
-                        query = "";
-                        search.setText("");
-                        search.clearFocus();
-                        if (authorized) {
-                            loadCatalog(view);
-                        }
-                    }
+            @Override
+            public void onTabUnselected(TabLayout.Tab tab) {
+            }
 
-                    @Override
-                    public void onTabUnselected(TabLayout.Tab tab) {
-                    }
-                    @Override
-                    public void onTabReselected(TabLayout.Tab tab) {
-                        if (adapter.getItemCount() > 0) {
-                            list.smoothScrollToPosition(0);
-                        }
-                    }
-                });
+            @Override
+            public void onTabReselected(TabLayout.Tab tab) {
+                if (adapter.getItemCount() > 0) list.smoothScrollToPosition(0);
+            }
+        });
     }
 
-    private void setupSearch(View view) {
-        search.setText(query);
+    private void setupSearch() {
+        search.setSaveEnabled(false);
+        search.setText(viewModel.query());
         search.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
@@ -172,11 +109,8 @@ public class AdminCatalogFragment extends Fragment {
 
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
-                query = s.toString();
-                if (authorized && loaded) {
-                    renderList(view);
-                    list.scrollToPosition(0);
-                }
+                viewModel.search(s.toString());
+                list.scrollToPosition(0);
             }
 
             @Override
@@ -185,196 +119,55 @@ public class AdminCatalogFragment extends Fragment {
         });
     }
 
-    private boolean isCurrent(View view, int version) {
-        return isAdded() && getView() == view && requestVersion == version;
-    }
-
-    private void checkAccess(View view) {
-
-        int version = ++requestVersion;
-
-        authorized = false;
-        loaded = false;
-
-        clearList(view);
-        showCatalogControls(view, false);
-        setBusy(view, true);
-
-        showStatus(view, R.string.admin_catalog_checking);
-
-        if (!authRepository.hasVerifiedSession()) {
-            setBusy(view, false);
-            showStatus(view, R.string.admin_catalog_denied);
-            return;
+    private void render(View view, AdminCatalogViewModel.State state) {
+        boolean ready = state.status == AdminCatalogViewModel.Status.READY;
+        showCatalogControls(view, state.authorized());
+        view.findViewById(R.id.progress_catalog)
+                .setVisibility(state.busy() ? View.VISIBLE : View.GONE);
+        refreshAction.setEnabled(!state.busy());
+        search.setEnabled(ready);
+        view.findViewById(R.id.btn_catalog_add).setEnabled(ready);
+        view.findViewById(R.id.tv_catalog_status).setVisibility(View.GONE);
+        if (!ready) {
+            adapter.submitList(null);
+            toolbar.setSubtitle(null);
+            list.setVisibility(View.GONE);
+            view.findViewById(R.id.layout_catalog_empty).setVisibility(View.GONE);
         }
 
-        authRepository.getCurrentRole(new AuthRepository.RoleCallback() {
-                    @Override
-                    public void onSuccess(UserRole role) {
-                        if (!isCurrent(view, version)) {
-                            return;
-                        }
-                        authorized = role == UserRole.ADMIN;
-                        if (authorized) {
-                            showCatalogControls(view, true);
-                            loadCatalog(view);
-                        } else {
-                            setBusy(view, false);
-                            showStatus(
-                                    view,
-                                    R.string.admin_catalog_denied);
-                        }
-                    }
-
-                    @Override
-                    public void onError(String message) {
-                        if (!isCurrent(view, version)) {
-                            return;
-                        }
-                        setBusy(view, false);
-                        showStatus(
-                                view,
-                                R.string.admin_catalog_role_error);
-                    }
-                });
-    }
-
-    private void loadCatalog(View view) {
-        if (!authorized) {
-            return;
-        }
-        int version = ++requestVersion;
-
-        loaded = false;
-        clearList(view);
-        hideStatus(view);
-        setBusy(view, true);
-
-        switch (selectedType) {
-            case 0:
-                repository.getIngredientCategories(listCallback(
-                        view, version,
-                        IngredientCategory::getId,
-                        IngredientCategory::getName,
-                        IngredientCategory::getDescription));
+        switch (state.status) {
+            case CHECKING:
+                showStatus(view, R.string.admin_catalog_checking);
                 break;
-
-            case 1:
-                repository.getAllergens(listCallback(
-                        view, version,
-                        Allergen::getId,
-                        Allergen::getName,
-                        Allergen::getDescription));
+            case DENIED:
+                showStatus(view, R.string.admin_catalog_denied);
                 break;
-
-            case 2:
-                repository.getMealTypes(listCallback(
-                        view, version,
-                        MealType::getId,
-                        MealType::getName,
-                        MealType::getDescription));
+            case ROLE_ERROR:
+                showStatus(view, R.string.admin_catalog_role_error);
                 break;
-
-            case 3:
-                repository.getDishTypes(listCallback(
-                        view, version,
-                        DishType::getId,
-                        DishType::getName,
-                        DishType::getDescription));
-                break;
-
-            case 4:
-                repository.getDietTypes(listCallback(
-                        view, version,
-                        DietType::getId,
-                        DietType::getName,
-                        DietType::getDescription));
-                break;
-        }
-    }
-
-    private <T> CatalogRepository.Callback<List<T>> listCallback(
-            View view,
-            int version,
-            Function<T, String> idOf,
-            Function<T, String> nameOf,
-            Function<T, String> descriptionOf) {
-
-        return new CatalogRepository.Callback<List<T>>() {
-
-            @Override
-            public void onSuccess(List<T> entries) {
-
-                if (!isCurrent(view, version)) {
-                    return;
-                }
-
-                rows.clear();
-
-                for (T entry : entries) {
-                    rows.add(new CatalogAdapter.Row(
-                            selectedType,
-                            idOf.apply(entry),
-                            nameOf.apply(entry),
-                            descriptionOf.apply(entry)
-                    ));
-                }
-
-                loaded = true;
-
-                setBusy(view, false);
-                hideStatus(view);
-                renderList(view);
-            }
-
-            @Override
-            public void onError(Exception error) {
-                if (!isCurrent(view, version)) {
-                    return;
-                }
-                Log.e("AdminCatalog", "Could not load catalog", error);
-
-                loaded = false;
-                setBusy(view, false);
+            case LOAD_ERROR:
                 showStatus(view, R.string.admin_catalog_load_error);
-            }
-        };
+                break;
+            case READY:
+                renderList(view, state);
+                break;
+            case LOADING:
+                break;
+        }
     }
 
-    private void renderList(View view) {
-        String normalizedQuery = query.trim().toLowerCase(Locale.ROOT);
+    private void renderList(View view, AdminCatalogViewModel.State state) {
+        adapter.submitList(state.rows);
+        toolbar.setSubtitle(state.searching
+                ? getString(R.string.admin_catalog_results, state.rows.size(), state.total)
+                : getResources().getQuantityString(
+                        R.plurals.admin_catalog_entry_count, state.total, state.total));
 
-        List<CatalogAdapter.Row> filtered = new ArrayList<>();
-
-        for (CatalogAdapter.Row row : rows) {
-            if (normalizedQuery.isEmpty()
-                    || row.name.toLowerCase(Locale.ROOT)
-                    .contains(normalizedQuery)) {
-
-                filtered.add(row);
-            }
-        }
-        adapter.submitList(filtered);
-        if (normalizedQuery.isEmpty()) {
-            toolbar.setSubtitle(
-                    getResources().getQuantityString(
-                            R.plurals.admin_catalog_entry_count,
-                            rows.size(),
-                            rows.size()));
-        } else {
-            toolbar.setSubtitle(getString(
-                    R.string.admin_catalog_results,
-                    filtered.size(),
-                    rows.size()));
-        }
-
-        boolean empty = filtered.isEmpty();
+        boolean empty = state.rows.isEmpty();
         list.setVisibility(empty ? View.GONE : View.VISIBLE);
-        view.findViewById(R.id.layout_catalog_empty).setVisibility(empty ? View.VISIBLE : View.GONE);
-
-        if (empty) {
-            showEmptyState(view, !normalizedQuery.isEmpty());
-        }
+        view.findViewById(R.id.layout_catalog_empty)
+                .setVisibility(empty ? View.VISIBLE : View.GONE);
+        if (empty) showEmptyState(view, state.searching);
     }
 
     private void showEmptyState(View view, boolean searching) {
@@ -400,30 +193,11 @@ public class AdminCatalogFragment extends Fragment {
                 .setVisibility(searching ? View.VISIBLE : View.GONE);
     }
 
-    private void clearList(View view) {
-        rows.clear();
-        adapter.submitList(null);
-        toolbar.setSubtitle(null);
-        list.setVisibility(View.GONE);
-        view.findViewById(R.id.layout_catalog_empty).setVisibility(View.GONE);
-    }
-
     private void showCatalogControls(View view, boolean visible) {
         int visibility = visible ? View.VISIBLE : View.GONE;
         tabs.setVisibility(visibility);
         view.findViewById(R.id.til_catalog_search).setVisibility(visibility);
         view.findViewById(R.id.btn_catalog_add).setVisibility(visibility);
-    }
-
-    private void setBusy(View view, boolean busy) {
-        this.busy = busy;
-
-        view.findViewById(R.id.progress_catalog)
-                .setVisibility(busy ? View.VISIBLE : View.GONE);
-
-        refreshAction.setEnabled(!busy);
-        search.setEnabled(authorized && loaded && !busy);
-        view.findViewById(R.id.btn_catalog_add).setEnabled(authorized && loaded && !busy);
     }
 
     private void showStatus(View view, int message) {
@@ -433,27 +207,15 @@ public class AdminCatalogFragment extends Fragment {
         status.setVisibility(View.VISIBLE);
     }
 
-    private void hideStatus(View view) {
-        view.findViewById(R.id.tv_catalog_status).setVisibility(View.GONE);
-    }
-
-    private void openEditor(@Nullable CatalogAdapter.Row row) {
-
-        if (!authorized
-                || busy
-                || !loaded
-                || !isResumed()
-                || getParentFragmentManager().isStateSaved()) {
-            return;
-        }
-
-        if (row != null && row.type != selectedType) {
+    private void openEditor(@Nullable CatalogRow row) {
+        if (!isResumed() || getParentFragmentManager().isStateSaved()
+                || !viewModel.beginEdit(row)) {
             return;
         }
 
         CatalogEditorFragment fragment =
                 CatalogEditorFragment.newInstance(
-                        selectedType,
+                        viewModel.selectedType(),
                         row == null ? null : row.id,
                         row == null ? "" : row.name,
                         row == null ? "" : row.description
@@ -467,24 +229,7 @@ public class AdminCatalogFragment extends Fragment {
     }
 
     @Override
-    public void onSaveInstanceState(@NonNull Bundle outState) {
-        super.onSaveInstanceState(outState);
-
-        outState.putInt("catalog_type", selectedType);
-        outState.putString("catalog_query", query);
-    }
-
-    @Override
     public void onDestroyView() {
-
-        requestVersion++;
-
-        authorized = false;
-        loaded = false;
-        busy = false;
-
-        rows.clear();
-
         if (list != null) {
             list.setAdapter(null);
         }
