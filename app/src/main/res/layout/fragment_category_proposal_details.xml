@@ -15,7 +15,7 @@
         android:paddingTop="12dp"
         android:paddingBottom="16dp">
 
-        <include layout="@layout/bg_food_icons" />
+        <include layout="@layout/view_proposal_summary" />
 
         <LinearLayout
             android:id="@+id/layout_proposal_explanation"
@@ -147,16 +147,19 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:hint="@string/proposal_alternative"
+                app:endIconMode="dropdown_menu"
                 android:visibility="gone">
 
-                <com.google.android.material.textfield.TextInputEditText
+                <com.google.android.material.textfield.MaterialAutoCompleteTextView
                     android:id="@+id/et_proposal_alternative"
                     style="@style/AppEditText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:imeOptions="actionNext"
                     android:inputType="textCapWords"
-                    android:maxLength="120"
+                    android:completionThreshold="1"
+                    android:importantForAutofill="no"
+                    android:saveEnabled="false"
                     android:singleLine="true" />
 
             </com.google.android.material.textfield.TextInputLayout>
