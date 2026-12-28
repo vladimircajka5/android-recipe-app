@@ -1,6 +1,8 @@
 package com.siit.recipeapp.ui.proposals;
 
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
@@ -20,11 +22,13 @@ import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.tabs.TabLayout;
+import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.proposal.CategoryProposal;
 import com.siit.recipeapp.data.model.proposal.ProposalStatus;
+import com.siit.recipeapp.ui.common.DropdownAdapter;
 
 public class CategoryProposalsFragment extends Fragment {
     private CategoryProposalsViewModel viewModel;
@@ -77,6 +81,7 @@ public class CategoryProposalsFragment extends Fragment {
         newProposal.setOnClickListener(v -> openForm());
 
         viewModel.state().observe(getViewLifecycleOwner(), this::render);
+        viewModel.alternatives().observe(getViewLifecycleOwner(), this::renderAlternatives);
         viewModel.reviewState().observe(getViewLifecycleOwner(), this::renderReview);
     }
 
@@ -141,6 +146,7 @@ public class CategoryProposalsFragment extends Fragment {
         activeDialog = dialog;
         dialog.setOnDismissListener(ignored -> {
             if (activeDialog == dialog) {
+                if (reviewContent != null) viewModel.clearAlternatives();
                 activeDialog = null;
                 reviewContent = null;
             }
@@ -263,7 +269,7 @@ public class CategoryProposalsFragment extends Fragment {
                 content.findViewById(
                         R.id.til_proposal_alternative);
 
-        TextInputEditText alternativeField =
+        MaterialAutoCompleteTextView alternativeField =
                 content.findViewById(
                         R.id.et_proposal_alternative);
 
@@ -274,8 +280,30 @@ public class CategoryProposalsFragment extends Fragment {
         TextView error = content.findViewById(
                 R.id.tv_proposal_review_error);
 
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                .setEnabled(false);
+        View apply = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        apply.setEnabled(false);
+        alternativeField.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                if (activeDialog != dialog) return;
+                viewModel.selectAlternative(null);
+                apply.setEnabled(false);
+                error.setVisibility(View.GONE);
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+            }
+        });
+        alternativeField.setOnItemClickListener((parent, row, position, id) -> {
+            if (activeDialog == dialog) {
+                apply.setEnabled(viewModel.selectAlternative(text(alternativeField)));
+            }
+        });
 
         decisions.setOnCheckedChangeListener(
                 (group, checkedId) -> {
@@ -290,8 +318,16 @@ public class CategoryProposalsFragment extends Fragment {
                     alternativeLayout.setVisibility(
                             alternative ? View.VISIBLE : View.GONE);
 
-                    dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                            .setEnabled(checkedId != View.NO_ID);
+                    alternativeField.dismissDropDown();
+                    alternativeField.setText("", false);
+                    alternativeField.setAdapter(null);
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setText(R.string.proposal_apply);
+                    if (alternative) {
+                        viewModel.loadAlternatives();
+                    } else {
+                        viewModel.clearAlternatives();
+                        apply.setEnabled(checkedId != View.NO_ID);
+                    }
                 });
 
         dialog.getButton(AlertDialog.BUTTON_POSITIVE)
@@ -315,6 +351,12 @@ public class CategoryProposalsFragment extends Fragment {
                         decision = ProposalStatus.REJECTED;
 
                     } else if (checkedId == R.id.radio_proposal_alternative) {
+                        CategoryProposalsViewModel.Alternatives options =
+                                viewModel.alternatives().getValue();
+                        if (options == null || options.canRetry()) {
+                            viewModel.loadAlternatives();
+                            return;
+                        }
                         decision = ProposalStatus.ALTERNATIVE;
 
                     } else {
@@ -338,6 +380,35 @@ public class CategoryProposalsFragment extends Fragment {
 
                     viewModel.submitDecision(proposal, decision, response, alternative);
                 });
+    }
+
+    private void renderAlternatives(CategoryProposalsViewModel.Alternatives options) {
+        if (options == null || activeDialog == null || reviewContent == null) return;
+        RadioGroup group = reviewContent.findViewById(R.id.group_proposal_decision);
+        if (group.getCheckedRadioButtonId() != R.id.radio_proposal_alternative) return;
+
+        TextInputLayout layout = reviewContent.findViewById(R.id.til_proposal_alternative);
+        MaterialAutoCompleteTextView field = reviewContent.findViewById(R.id.et_proposal_alternative);
+        TextView apply = activeDialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        apply.setText(options.canRetry() ? R.string.proposal_retry : R.string.proposal_apply);
+        apply.setEnabled(options.canRetry());
+        layout.setEnabled(options.status == CategoryProposalsViewModel.CatalogStatus.READY);
+
+        switch (options.status) {
+            case LOADING:
+                layout.setHelperText(getString(R.string.admin_catalog_loading));
+                break;
+            case READY:
+                layout.setHelperText(getString(R.string.proposal_alternative_required));
+                field.setAdapter(new DropdownAdapter<>(field.getContext(), options.names, true));
+                break;
+            case EMPTY:
+                layout.setHelperText(getString(R.string.admin_catalog_empty_title));
+                break;
+            case ERROR:
+                layout.setHelperText(getString(R.string.admin_catalog_load_error));
+                break;
+        }
     }
 
     private void renderReview(CategoryProposalsViewModel.Review review) {
@@ -404,7 +475,7 @@ public class CategoryProposalsFragment extends Fragment {
                         ? R.string.proposal_apply
                         : R.string.proposal_review_saving);
 
-        content.findViewById(R.id.et_proposal_alternative)
+        content.findViewById(R.id.til_proposal_alternative)
                 .setEnabled(enabled);
 
         content.findViewById(R.id.et_proposal_response)
@@ -449,6 +520,7 @@ public class CategoryProposalsFragment extends Fragment {
     }
 
     private void dismissDialog() {
+        if (reviewContent != null) viewModel.clearAlternatives();
         if (activeDialog != null) activeDialog.dismiss();
         activeDialog = null;
         reviewContent = null;

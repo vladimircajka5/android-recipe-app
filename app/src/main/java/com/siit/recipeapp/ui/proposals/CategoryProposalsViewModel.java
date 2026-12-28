@@ -10,16 +10,19 @@ import androidx.lifecycle.SavedStateHandle;
 import androidx.lifecycle.ViewModel;
 
 import com.siit.recipeapp.data.model.account.UserRole;
+import com.siit.recipeapp.data.model.catalog.IngredientCategory;
 import com.siit.recipeapp.data.model.proposal.CategoryProposal;
 import com.siit.recipeapp.data.model.proposal.ProposalStatus;
 import com.siit.recipeapp.data.repository.AppRepositories;
 import com.siit.recipeapp.data.repository.AuthRepository;
+import com.siit.recipeapp.data.repository.CatalogRepository;
 import com.siit.recipeapp.data.repository.CategoryProposalRepository;
 import com.siit.recipeapp.data.repository.firebase.FirebaseAuthRepository;
 import com.siit.recipeapp.domain.service.CategoryProposalService;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.TreeSet;
 
 public final class CategoryProposalsViewModel extends ViewModel {
     private static final String TAG = "CategoryProposals";
@@ -48,6 +51,22 @@ public final class CategoryProposalsViewModel extends ViewModel {
         }
     }
 
+    enum CatalogStatus { LOADING, READY, EMPTY, ERROR }
+
+    static final class Alternatives {
+        final CatalogStatus status;
+        final List<String> names;
+
+        Alternatives(CatalogStatus status, List<String> names) {
+            this.status = status;
+            this.names = names;
+        }
+
+        boolean canRetry() {
+            return status == CatalogStatus.ERROR || status == CatalogStatus.EMPTY;
+        }
+    }
+
     enum ReviewStatus { SAVING, SUCCESS, ALREADY_REVIEWED, CATEGORY_EXISTS, ERROR }
 
     static final class Review {
@@ -66,6 +85,9 @@ public final class CategoryProposalsViewModel extends ViewModel {
     private final CategoryProposalService service;
     private final MutableLiveData<State> state = new MutableLiveData<>();
     private final MutableLiveData<Review> review = new MutableLiveData<>();
+    private final MutableLiveData<Alternatives> alternatives = new MutableLiveData<>();
+    private int catalogVersion;
+    private String selectedAlternative;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private List<CategoryProposal> entries = List.of();
     private Status status = Status.LOADING;
@@ -240,9 +262,62 @@ public final class CategoryProposalsViewModel extends ViewModel {
         return active() && admin && proposal.isPending();
     }
 
+    LiveData<Alternatives> alternatives() {
+        return alternatives;
+    }
+
+    void loadAlternatives() {
+        if (!active() || !admin || review.getValue() != null) return;
+        int version = ++catalogVersion;
+        selectedAlternative = null;
+        alternatives.setValue(new Alternatives(CatalogStatus.LOADING, List.of()));
+        AppRepositories.createCatalogRepository().getIngredientCategories(
+                new CatalogRepository.Callback<List<IngredientCategory>>() {
+                    @Override
+                    public void onSuccess(List<IngredientCategory> categories) {
+                        if (version != catalogVersion || !active() || !admin) return;
+                        TreeSet<String> names = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+                        for (IngredientCategory category : categories) {
+                            String name = category.getName();
+                            if (name.length() <= CategoryProposalService.MAX_NAME_LENGTH) {
+                                names.add(name);
+                            }
+                        }
+                        CatalogStatus result = names.isEmpty() ? CatalogStatus.EMPTY : CatalogStatus.READY;
+                        alternatives.setValue(new Alternatives(result, List.copyOf(names)));
+                    }
+
+                    @Override
+                    public void onError(Exception error) {
+                        if (version != catalogVersion || !active() || !admin) return;
+                        Log.e(TAG, "Could not load alternative categories", error);
+                        alternatives.setValue(new Alternatives(CatalogStatus.ERROR, List.of()));
+                    }
+                });
+    }
+
+    void clearAlternatives() {
+        catalogVersion++;
+        selectedAlternative = null;
+        alternatives.setValue(null);
+    }
+
+    boolean selectAlternative(String name) {
+        Alternatives current = alternatives.getValue();
+        selectedAlternative = null;
+        if (name == null || !active() || !admin || current == null
+                || current.status != CatalogStatus.READY || !current.names.contains(name)) {
+            return false;
+        }
+        selectedAlternative = name;
+        return true;
+    }
+
     void submitDecision(CategoryProposal proposal, ProposalStatus decision,
                         String response, String alternative) {
         if (!canReview(proposal) || review.getValue() != null) return;
+        if (decision == ProposalStatus.ALTERNATIVE
+                && (selectedAlternative == null || !selectedAlternative.equals(alternative))) return;
         review.setValue(new Review(ReviewStatus.SAVING, decision));
         service.review(proposal, decision, response, alternative)
                 .addOnSuccessListener(result -> {
@@ -299,6 +374,7 @@ public final class CategoryProposalsViewModel extends ViewModel {
 
     void stop() {
         started = false;
+        clearAlternatives();
         admin = false;
         roleVersion++;
         stopObserving();
