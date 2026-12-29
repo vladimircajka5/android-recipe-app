@@ -91,7 +91,9 @@ public final class RecipeSearchFragment extends Fragment {
                     viewModel.applyIngredientFilter(values);
                     updateFilterLabels(filters, ingredients);
                 });
-        filters.setOnClickListener(view -> open(RecipeSearchFiltersFragment.newInstance(viewModel.filterValues())));
+        filters.setOnClickListener(view -> open(RecipeSearchFiltersFragment.newInstance(viewModel.filterDraftValues())));
+        getParentFragmentManager().setFragmentResultListener(RecipeSearchFiltersFragment.DRAFT_RESULT,
+                getViewLifecycleOwner(), (key, values) -> viewModel.saveFilterDraft(values));
         getParentFragmentManager().setFragmentResultListener(RecipeSearchFiltersFragment.RESULT,
                 getViewLifecycleOwner(), (key, values) -> {
                     viewModel.applyFilters(values);

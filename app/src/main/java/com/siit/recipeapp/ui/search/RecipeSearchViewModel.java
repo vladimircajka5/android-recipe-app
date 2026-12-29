@@ -45,6 +45,7 @@ import java.util.concurrent.Executors;
 public final class RecipeSearchViewModel extends AndroidViewModel {
     private static final String TAG = "RecipeSearch";
     private static final String FILTERS = "filters";
+    private static final String FILTER_DRAFT = "filter_draft";
     private static final String INGREDIENT_FILTER = "ingredient_filter";
     private static final Comparator<RecipeSearchResult> RESULT_ORDER =
             Comparator.comparingInt(RecipeSearchResult::missingCount)
@@ -121,9 +122,18 @@ public final class RecipeSearchViewModel extends AndroidViewModel {
         }
     }
 
-    Bundle filterValues() {
+    private Bundle filterValues() {
         Bundle values = savedState.get(FILTERS);
         return values == null ? new Bundle() : new Bundle(values);
+    }
+
+    Bundle filterDraftValues() {
+        Bundle draft = savedState.get(FILTER_DRAFT);
+        return draft == null ? filterValues() : new Bundle(draft);
+    }
+
+    void saveFilterDraft(Bundle values) {
+        savedState.set(FILTER_DRAFT, new Bundle(values));
     }
 
     boolean hasFilters() {
@@ -131,6 +141,7 @@ public final class RecipeSearchViewModel extends AndroidViewModel {
     }
 
     void applyFilters(Bundle values) {
+        savedState.remove(FILTER_DRAFT);
         savedState.set(FILTERS, new Bundle(values));
         filters = new RecipeSearchFilters(values);
         if (values.isEmpty()) {

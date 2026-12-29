@@ -8,6 +8,7 @@ import android.widget.LinearLayout;
 import android.widget.Spinner;
 import android.widget.TextView;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
@@ -31,6 +32,7 @@ import java.util.function.Function;
 
 public final class RecipeSearchFiltersFragment extends Fragment {
     static final String RESULT = "recipe_search_filters";
+    static final String DRAFT_RESULT = "recipe_search_filters_draft";
     private static final String STATE_DRAFT = "draft";
 
     private int catalogsPending;
@@ -49,7 +51,14 @@ public final class RecipeSearchFiltersFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View root, @Nullable Bundle state) {
         MaterialToolbar toolbar = root.findViewById(R.id.recipe_filters_toolbar);
-        toolbar.setNavigationOnClickListener(view -> getParentFragmentManager().popBackStack());
+        toolbar.setNavigationOnClickListener(view -> saveDraftAndClose(root));
+        requireActivity().getOnBackPressedDispatcher().addCallback(getViewLifecycleOwner(),
+                new OnBackPressedCallback(true) {
+                    @Override
+                    public void handleOnBackPressed() {
+                        saveDraftAndClose(root);
+                    }
+                });
         toolbar.getMenu().findItem(R.id.recipe_search_reset).setOnMenuItemClickListener(item -> {
             publish(new Bundle());
             return true;
@@ -285,6 +294,11 @@ public final class RecipeSearchFiltersFragment extends Fragment {
         values.putString(RecipeSearchFilters.MAX_TIME, field(root, R.id.recipe_filter_max_time).getText().toString().trim());
         values.putStringArrayList(RecipeSearchFilters.ALLERGENS, excludedAllergens(root));
         return values;
+    }
+
+    private void saveDraftAndClose(View root) {
+        getParentFragmentManager().setFragmentResult(DRAFT_RESULT, readDraft(root));
+        getParentFragmentManager().popBackStack();
     }
 
     private void publish(Bundle values) {
