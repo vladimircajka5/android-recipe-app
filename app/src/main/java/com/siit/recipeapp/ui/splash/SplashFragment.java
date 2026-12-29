@@ -23,7 +23,7 @@ public class SplashFragment extends Fragment {
     // Svojstva
     private View splashView;
     private ImageView logo;
-    private TextView title;
+    private ImageView wordmark;
     private TextView credit;
 
     private boolean restored;
@@ -58,7 +58,7 @@ public class SplashFragment extends Fragment {
         // Povezivanje elemenata ekrana
         splashView = view;
         logo = view.findViewById(R.id.iv_splash_logo);
-        title = view.findViewById(R.id.tv_splash_wordmark);
+        wordmark = view.findViewById(R.id.iv_splash_wordmark);
         credit = view.findViewById(R.id.tv_splash_credit);
         restored = savedInstanceState != null;
 
@@ -91,14 +91,14 @@ public class SplashFragment extends Fragment {
         splashView.removeCallbacks(finishRunnable);
 
         logo.animate().cancel();
-        title.animate().cancel();
+        wordmark.animate().cancel();
         credit.animate().cancel();
 
         // Vracanje pocetnog polozaja i providnosti
         logo.setTranslationX(0f);
 
-        title.setTranslationX(45f * getResources().getDisplayMetrics().density);
-        title.setAlpha(0f);
+        wordmark.setTranslationX(45f * getResources().getDisplayMetrics().density);
+        wordmark.setAlpha(0f);
 
         credit.setAlpha(0f);
 
@@ -113,7 +113,7 @@ public class SplashFragment extends Fragment {
 
         splashView = null;
         logo = null;
-        title = null;
+        wordmark = null;
         credit = null;
 
         super.onDestroyView();
@@ -135,7 +135,7 @@ public class SplashFragment extends Fragment {
                 .start();
 
         // Naslov se nakon 1 sekunde izvlaci iza oklagije
-        title.animate()
+        wordmark.animate()
                 .alpha(1f)
                 .translationX(72f * density)
                 .setStartDelay(1000)

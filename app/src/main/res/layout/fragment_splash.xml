@@ -17,19 +17,16 @@
         android:layout_gravity="center">
 
         <!-- Naslov aplikacije -->
-        <TextView
-            android:id="@+id/tv_splash_wordmark"
+        <ImageView
+            android:id="@+id/iv_splash_wordmark"
             android:translationX="45dp"
             android:layout_width="150dp"
-            android:layout_height="wrap_content"
+            android:layout_height="60dp"
             android:layout_gravity="center"
             android:alpha="0"
-            android:fontFamily="sans-serif-medium"
-            android:gravity="start"
-            android:text="@string/splash_wordmark"
-            android:textColor="@color/app_primary"
-            android:textSize="32sp"
-            android:textStyle="bold" />
+            android:contentDescription="@string/splash_logo_description"
+            android:scaleType="fitCenter"
+            android:src="@drawable/rolling_pin_logo" />
 
         <!-- Animirana ikonica -->
         <ImageView
@@ -37,7 +34,7 @@
             android:layout_width="160dp"
             android:layout_height="160dp"
             android:layout_gravity="center"
-            android:contentDescription="@string/splash_logo_description"
+            android:importantForAccessibility="no"
             android:scaleType="fitCenter" />
 
     </FrameLayout>
