@@ -42,7 +42,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/recipe_comment_report"
-                style="@style/ReportFlagButton"
+                style="@style/ReportFlagButton.Compact"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:contentDescription="@string/report_comment_action" />

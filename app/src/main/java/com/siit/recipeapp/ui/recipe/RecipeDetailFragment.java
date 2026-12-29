@@ -790,20 +790,20 @@ public class RecipeDetailFragment extends Fragment {
 
             LinearLayout photos = row.findViewById(R.id.ll_recipe_detail_step_photos);
             for (MediaAsset photo : step.getPhotos()) {
-                if (photo == null || photo.getUri() == null || photo.getUri().isBlank()) continue;
+                if (photo == null || photo.getUri() == null || photo.getUri().isBlank()) {
+                    continue;
+                }
                 String targetId = ReportTarget.recipeStepPhotoTargetId(recipe.getId(), photo.getUri());
-                if (targetId != null && removedStepPhotos.contains(targetId)) continue;
+                if (targetId != null && removedStepPhotos.contains(targetId)) {
+                    continue;
+                }
 
-                ImageView image = new ImageView(requireContext());
-                int size = Math.round(160 * getResources().getDisplayMetrics().density);
-                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(size, size);
-                params.setMarginEnd(Math.round(8 * getResources().getDisplayMetrics().density));
-                image.setLayoutParams(params);
-                image.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                image.setContentDescription(getString(R.string.recipe_detail_photo_description));
-                photos.addView(image);
+                View photoView = getLayoutInflater().inflate(R.layout.item_recipe_detail_step_photo, photos, false);
+                ImageView image = photoView.findViewById(R.id.recipe_reportable_photo_image);
+                View flag = photoView.findViewById(R.id.recipe_reportable_photo_flag);
+                photos.addView(photoView);
                 Glide.with(this).load(photo.getUri()).into(image);
-                ReportUi.bindPhotoReport((MainActivity) requireActivity(), image,
+                ReportUi.bindPhotoReportFlag((MainActivity) requireActivity(), flag,
                         stepPhotoReportingAvailable ? targetId : null);
             }
             row.findViewById(R.id.scroll_recipe_detail_step_photos).setVisibility(
@@ -824,7 +824,8 @@ public class RecipeDetailFragment extends Fragment {
         for (int i = 0; i < steps.getChildCount(); i++) {
             LinearLayout photos = steps.getChildAt(i).findViewById(R.id.ll_recipe_detail_step_photos);
             for (int j = 0; j < photos.getChildCount(); j++) {
-                Glide.with(this).clear(photos.getChildAt(j));
+                ImageView image = photos.getChildAt(j).findViewById(R.id.recipe_reportable_photo_image);
+                Glide.with(this).clear(image);
             }
         }
         steps.removeAllViews();

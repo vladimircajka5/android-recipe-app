@@ -38,6 +38,7 @@ final class RecipePhotoGallery {
     private final BiConsumer<Set<String>, Boolean> onModerationChanged;
     private final View mainPhoto;
     private final ImageView mainImage;
+    private final View mainFlag;
     private final View videoButton;
     private final View gallerySection;
     private final LinearLayout thumbnails;
@@ -59,7 +60,8 @@ final class RecipePhotoGallery {
         activity = (MainActivity) fragment.requireActivity();
         reports = ReportUi.serviceIfConfigured(root.getContext());
         mainPhoto = root.findViewById(R.id.recipe_detail_main_photo);
-        mainImage = root.findViewById(R.id.recipe_reportable_photo_image);
+        mainImage = mainPhoto.findViewById(R.id.recipe_reportable_photo_image);
+        mainFlag = mainPhoto.findViewById(R.id.recipe_reportable_photo_flag);
         videoButton = root.findViewById(R.id.btn_recipe_detail_video);
         gallerySection = root.findViewById(R.id.recipe_detail_gallery);
         thumbnails = root.findViewById(R.id.recipe_detail_additional_photos);
@@ -169,7 +171,6 @@ final class RecipePhotoGallery {
             selectedIndex = index;
             showSelected();
         });
-        ReportUi.bindPhotoReport(activity, card, reportable ? item.targetId : null);
     }
 
     private void showSelected() {
@@ -181,7 +182,7 @@ final class RecipePhotoGallery {
         videoButton.setVisibility(item.video ? View.VISIBLE : View.GONE);
         videoButton.setOnClickListener(item.video ? v -> openVideo(item.url) : null);
         if (!item.video) images.load(item.url).into(mainImage);
-        ReportUi.bindPhotoReport(activity, mainImage, reportable ? item.targetId : null);
+        ReportUi.bindPhotoReportFlag(activity, mainFlag, reportable ? item.targetId : null);
         for (int i = 0; i < thumbnails.getChildCount(); i++) {
             MaterialCardView card = (MaterialCardView) thumbnails.getChildAt(i);
             card.setStrokeWidth(i == selectedIndex ? dp(2) : 0);
@@ -192,7 +193,7 @@ final class RecipePhotoGallery {
         images.clear(mainImage);
         mainImage.setImageDrawable(null);
         mainImage.setVisibility(View.VISIBLE);
-        ReportUi.bindPhotoReport(activity, mainImage, null);
+        ReportUi.bindPhotoReportFlag(activity, mainFlag, null);
         videoButton.setOnClickListener(null);
         videoButton.setVisibility(View.GONE);
         mainPhoto.setVisibility(View.GONE);

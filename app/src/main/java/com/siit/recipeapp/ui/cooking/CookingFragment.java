@@ -29,7 +29,6 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.bumptech.glide.Glide;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.siit.recipeapp.MainActivity;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.media.MediaAsset;
 import com.siit.recipeapp.data.model.recipe.Recipe;
@@ -79,7 +78,6 @@ public class CookingFragment extends Fragment implements SensorEventListener {
     private int photoIndex;
     private Runnable stopPhotoModeration;
     private Set<String> removedPhotos = Set.of();
-    private boolean photoReportingAvailable;
 
     // Veze
 
@@ -176,7 +174,6 @@ public class CookingFragment extends Fragment implements SensorEventListener {
             stopPhotoModeration = null;
         }
         removedPhotos = Set.of();
-        photoReportingAvailable = false;
         clearPhotos(requireView());
         super.onDestroyView();
     }
@@ -676,17 +673,12 @@ public class CookingFragment extends Fragment implements SensorEventListener {
 
     private void showPhoto(View root) {
         ImageView image = root.findViewById(R.id.iv_cooking_step_photo);
-        String url = photoUrls.get(photoIndex);
-        Glide.with(this).load(url).into(image);
-        // S2 Prijavljivanje fotografije
-        ReportUi.bindPhotoReport((MainActivity) requireActivity(), image,
-                photoReportingAvailable ? ReportTarget.recipeStepPhotoTargetId(recipe.getId(), url) : null);
+        Glide.with(this).load(photoUrls.get(photoIndex)).into(image);
     }
 
     private void clearPhotos(View root) {
         ImageView image = root.findViewById(R.id.iv_cooking_step_photo);
         Glide.with(this).clear(image);
-        ReportUi.bindPhotoReport((MainActivity) requireActivity(), image, null);
         photoUrls.clear();
         photoIndex = 0;
     }
@@ -700,13 +692,11 @@ public class CookingFragment extends Fragment implements SensorEventListener {
     private void observePhotoModeration(View root, String recipeId) {
         ReportService reports = ReportUi.serviceIfConfigured(requireContext());
         if (reports != null) {
-            stopPhotoModeration = reports.observeRemovedRecipePhotos(recipeId, (removed, available) -> {
-                if (getView() != root || closing
-                        || (photoReportingAvailable == available && removedPhotos.equals(removed))) {
+            stopPhotoModeration = reports.observeRemovedRecipePhotos(recipeId, (removed, ignored) -> {
+                if (getView() != root || closing || removedPhotos.equals(removed)) {
                     return;
                 }
                 removedPhotos = removed;
-                photoReportingAvailable = available;
                 if (recipe != null && !steps.isEmpty()) {
                     String selectedPhoto = photoUrls.isEmpty() ? null : photoUrls.get(photoIndex);
                     bindPhotos(root, steps.get(cookingModel.getPage() - 1), selectedPhoto);

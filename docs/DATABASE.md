@@ -312,9 +312,9 @@ details without a manually seeded target.
   thread. Removing a reported photo detaches only that photo and records its ID
   to guard against stale edits. Existing reports retain their snapshots.
   Supabase retains the photo files after admin removal.
-- Long-press a main, additional, or preparation-step photo on a synced recipe to
-  report it. Preparation-step photos can be reported from recipe details and
-  Cooking mode. Firestore checks that the photo URL matches its stored location.
+- On a synced recipe's details screen, use the flag on the selected gallery
+  photo or on a preparation-step photo to report it. Cooking mode hides removed
+  photos. Firestore checks that the photo URL matches its stored location.
   Moderators hide the selected photo using a marker under
   `recipes/{recipeId}/removedPhotos/{targetId}`. The target ID includes the slot
   and a hash of the URL. Reordering steps or photos preserves the marker for
