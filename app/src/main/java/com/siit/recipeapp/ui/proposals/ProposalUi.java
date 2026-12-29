@@ -1,15 +1,13 @@
 package com.siit.recipeapp.ui.proposals;
 
 import android.content.Context;
-import android.content.res.ColorStateList;
 import android.view.View;
 import android.widget.TextView;
-
-import androidx.core.content.ContextCompat;
 
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.proposal.CategoryProposal;
 import com.siit.recipeapp.data.model.proposal.ProposalStatus;
+import com.siit.recipeapp.ui.ReviewSummaryUi;
 
 import java.text.DateFormat;
 import java.util.Date;
@@ -27,16 +25,16 @@ public final class ProposalUi {
         Context context = view.getContext();
 
         TextView status = view.findViewById(
-                R.id.tv_proposal_status);
+                R.id.review_summary_status);
 
         TextView category = view.findViewById(
-                R.id.tv_proposal_category);
+                R.id.review_summary_title);
 
         TextView ingredient = view.findViewById(
-                R.id.tv_proposal_ingredient);
+                R.id.review_summary_subtitle);
 
         TextView meta = view.findViewById(
-                R.id.tv_proposal_meta);
+                R.id.review_summary_meta);
 
         category.setText(proposal.getName());
 
@@ -53,7 +51,7 @@ public final class ProposalUi {
                 .format(new Date(proposal.getCreatedAt()));
 
         meta.setText(context.getString(
-                R.string.proposal_card_meta,
+                R.string.review_summary_meta_format,
                 author,
                 date));
 
@@ -109,33 +107,23 @@ public final class ProposalUi {
                 .getStringArray(R.array.proposal_statuses)
                 [status.ordinal()]);
 
-        view.setTextColor(
-                ContextCompat.getColor(context, textColor));
-
-        view.setBackgroundTintList(
-                ColorStateList.valueOf(
-                        ContextCompat.getColor(
-                                context,
-                                backgroundColor)));
+        ReviewSummaryUi.tintStatus(view, textColor, backgroundColor);
     }
 
     public static void bindDetails(View view, CategoryProposal proposal, String ownerId) {
         bindSummary(view, proposal, ownerId);
 
         Context context = view.getContext();
-        TextView category = view.findViewById(R.id.tv_proposal_category);
-        TextView ingredient = view.findViewById(R.id.tv_proposal_ingredient);
-        TextView meta = view.findViewById(R.id.tv_proposal_meta);
-        category.setMaxLines(Integer.MAX_VALUE);
-        category.setEllipsize(null);
-
-        ingredient.setMaxLines(Integer.MAX_VALUE);
-        ingredient.setEllipsize(null);
+        TextView category = view.findViewById(R.id.review_summary_title);
+        TextView ingredient = view.findViewById(R.id.review_summary_subtitle);
+        TextView meta = view.findViewById(R.id.review_summary_meta);
+        ReviewSummaryUi.showFullText(category);
+        ReviewSummaryUi.showFullText(ingredient);
 
         String author = proposal.isOwnedBy(ownerId) ? context.getString(R.string.proposal_you) : proposal.getAuthorUsername();
 
         meta.setText(context.getString(
-                R.string.proposal_card_meta,
+                R.string.review_summary_meta_format,
                 author,
                 formatDate(proposal.getCreatedAt())));
 

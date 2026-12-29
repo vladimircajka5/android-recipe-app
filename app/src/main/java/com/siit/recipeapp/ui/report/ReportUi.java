@@ -3,6 +3,7 @@ package com.siit.recipeapp.ui.report;
 import android.content.Context;
 import android.net.Uri;
 import android.widget.ImageView;
+import android.widget.TextView;
 import android.view.View;
 
 import androidx.annotation.Nullable;
@@ -12,12 +13,13 @@ import com.google.firebase.FirebaseApp;
 
 import com.siit.recipeapp.MainActivity;
 import com.siit.recipeapp.R;
-import com.siit.recipeapp.data.model.report.ContentReport.Status;
+import com.siit.recipeapp.data.model.report.ContentReport;
 import com.siit.recipeapp.data.model.report.ReportTarget;
 import com.siit.recipeapp.data.remote.UserDataSession;
 import com.siit.recipeapp.data.repository.firebase.FirebaseReportRepository;
 import com.siit.recipeapp.data.repository.supabase.SupabaseCommentPhotos;
 import com.siit.recipeapp.domain.service.ReportService;
+import com.siit.recipeapp.ui.ReviewSummaryUi;
 import com.siit.recipeapp.ui.comments.CommentPhotoLoader;
 
 import java.text.DateFormat;
@@ -35,11 +37,29 @@ public final class ReportUi {
         return new ReportService(new FirebaseReportRepository(UserDataSession.currentOwnerId(context)));
     }
 
-    static int statusLabel(Status status) {
-        switch (status) {
-            case NEW: return R.string.report_status_new;
-            case ACCEPTED: return R.string.report_status_accepted;
-            default: return R.string.report_status_rejected;
+    static void bindSummary(View root, ContentReport report, CharSequence subtitle) {
+        TextView title = root.findViewById(R.id.review_summary_title);
+        title.setText(report.target.title);
+        TextView description = root.findViewById(R.id.review_summary_subtitle);
+        description.setText(subtitle);
+        TextView meta = root.findViewById(R.id.review_summary_meta);
+        meta.setText(root.getContext().getString(R.string.review_summary_meta_format,
+                report.reporterName, date(report.submittedAt)));
+
+        TextView badge = root.findViewById(R.id.review_summary_status);
+        switch (report.status) {
+            case ACCEPTED:
+                badge.setText(R.string.report_status_accepted);
+                ReviewSummaryUi.tintStatus(badge, R.color.status_accepted, R.color.status_accepted_background);
+                break;
+            case REJECTED:
+                badge.setText(R.string.report_status_rejected);
+                ReviewSummaryUi.tintStatus(badge, R.color.status_rejected, R.color.status_rejected_background);
+                break;
+            case NEW:
+                badge.setText(R.string.report_status_new);
+                ReviewSummaryUi.tintStatus(badge, R.color.status_pending, R.color.status_pending_background);
+                break;
         }
     }
 
@@ -70,20 +90,13 @@ public final class ReportUi {
     }
 
     static void showImage(ImageView image, @Nullable ReportTarget target) {
-        CommentPhotoLoader.clear(image);
-        image.setVisibility(View.GONE);
-        if (target == null) {
-            return;
+        Uri photo = null;
+        if (target != null && target.type == ReportTarget.Type.PHOTO && target.imageKey != null) {
+            photo = target.id.startsWith("recipe-photo~") && target.imageKey.startsWith("https://")
+                    ? Uri.parse(target.imageKey)
+                    : SupabaseCommentPhotos.reportPhotoUri(target.imageKey);
         }
-        if (target.type == ReportTarget.Type.PHOTO) {
-            Uri photo = SupabaseCommentPhotos.reportPhotoUri(target.imageKey);
-            if (target.id.startsWith("recipe-photo~") && target.imageKey.startsWith("https://")) {
-                photo = Uri.parse(target.imageKey);
-            }
-            if (photo != null) {
-                image.setVisibility(View.VISIBLE);
-                CommentPhotoLoader.load(image, photo);
-            }
-        }
+        image.setVisibility(photo == null ? View.GONE : View.VISIBLE);
+        CommentPhotoLoader.load(image, photo);
     }
 }

@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clipToPadding="false">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="24dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="16dp">
+
+        <TextView
+            android:id="@+id/report_detail_notice"
+            style="@style/AppDetailValue"
+            android:accessibilityLiveRegion="polite"
+            android:text="@string/report_loading" />
+
+        <LinearLayout
+            android:id="@+id/report_detail_body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <include layout="@layout/view_review_summary" />
+
+            <TextView
+                style="@style/AppDetailLabel"
+                android:text="@string/report_content_label" />
+
+            <ImageView
+                android:id="@+id/report_detail_photo"
+                android:layout_width="match_parent"
+                android:layout_height="180dp"
+                android:layout_marginTop="6dp"
+                android:contentDescription="@string/report_photo_description"
+                android:scaleType="centerCrop"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/report_detail_content"
+                style="@style/AppDetailValue" />
+
+            <TextView
+                style="@style/AppDetailLabel"
+                android:text="@string/report_reason_label" />
+
+            <TextView
+                android:id="@+id/report_detail_reason"
+                style="@style/AppDetailValue" />
+
+            <LinearLayout
+                android:id="@+id/report_decision_section"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <View style="@style/AppSectionDivider" />
+
+                <TextView
+                    style="@style/AppDetailLabel"
+                    android:text="@string/report_decision_label" />
+
+                <TextView
+                    android:id="@+id/report_detail_resolved"
+                    style="@style/AppCardCaption"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp" />
+
+                <TextView
+                    android:id="@+id/report_detail_decision"
+                    style="@style/AppDetailValue" />
+
+            </LinearLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/report_withdraw"
+                style="@style/SecondaryButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/report_withdraw" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/report_accept"
+                style="@style/PrimaryButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/report_accept" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/report_reject"
+                style="@style/SecondaryButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/report_reject" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/report_remove"
+                style="@style/SecondaryButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/report_remove" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+</androidx.core.widget.NestedScrollView>

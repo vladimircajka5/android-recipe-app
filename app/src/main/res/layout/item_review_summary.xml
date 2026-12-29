@@ -11,7 +11,7 @@
         android:layout_height="wrap_content"
         android:padding="16dp">
 
-        <include layout="@layout/view_proposal_summary" />
+        <include layout="@layout/view_review_summary" />
 
     </FrameLayout>
 

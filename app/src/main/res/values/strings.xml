@@ -544,13 +544,15 @@
 
     <!-- Reporting UI and display fixtures -->
     <string name="reports_my_title">My Reports</string>
-    <string name="reports_my_subtitle">Track the status of your reports</string>
     <string name="reports_admin_title">Manage Reports</string>
-    <string name="reports_admin_subtitle">Review reported content</string>
     <string name="reports_filter_description">Filter reports by status</string>
     <string name="reports_empty">No reports match this filter.</string>
     <string name="report_new_title">Report content</string>
     <string name="report_detail_title">Report details</string>
+    <string name="report_close">Close</string>
+    <string name="report_tab_photo">Photo</string>
+    <string name="review_summary_meta_format">%1$s · %2$s</string>
+    <string name="report_decision_date">Decided on %1$s</string>
     <string name="report_loading">Loading reports…</string>
     <string name="report_load_failed">Could not load reports. Check your connection and access.</string>
     <string name="report_action_failed">Could not complete this action. The report may have changed. Check your connection and try again.</string>
@@ -562,10 +564,7 @@
     <string name="report_notification_message">%1$s · %2$s</string>
     <string name="report_content_label">Reported content</string>
     <string name="report_reason_label">Reason for reporting</string>
-    <string name="report_reporter_label">Reported by</string>
-    <string name="report_date_label">Submitted</string>
     <string name="report_decision_label">Administrator decision</string>
-    <string name="report_resolved_label">Decision date</string>
     <string name="report_photo_description">Reported photograph</string>
     <string name="report_recipe_action">Report recipe</string>
     <string name="report_comment_action">Report comment</string>
@@ -661,7 +660,6 @@
     <string name="proposal_admin_empty_description">There are no category proposals to review.</string>
     <string name="proposal_filtered_title">No matching proposals</string>
     <string name="proposal_filtered_description">Try another status to see more proposals.</string>
-    <string name="proposal_card_meta">%1$s · %2$s</string>
     <string name="proposal_card_ingredient">Ingredient: %1$s</string>
     <string name="proposal_error_title">Unable to load proposals</string>
 
