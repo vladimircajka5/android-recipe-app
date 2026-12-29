@@ -7,7 +7,6 @@ import android.widget.TextView;
 import android.view.View;
 
 import androidx.annotation.Nullable;
-import androidx.appcompat.widget.PopupMenu;
 
 import com.google.firebase.FirebaseApp;
 
@@ -75,18 +74,10 @@ public final class ReportUi {
         return date == null ? "" : DateFormat.getDateTimeInstance().format(date);
     }
 
-    public static void bindPhotoReport(MainActivity activity, View photo, @Nullable String targetId) {
-        photo.setOnLongClickListener(targetId == null ? null : anchor -> {
-            PopupMenu popup = new PopupMenu(activity, anchor);
-            popup.getMenu().add(R.string.report_photo_action);
-            popup.setOnMenuItemClickListener(item -> {
-                activity.openProtectedFragment(ReportFormFragment.newForTarget(targetId));
-                return true;
-            });
-            popup.show();
-            return true;
-        });
-        photo.setLongClickable(targetId != null);
+    public static void bindPhotoReportFlag(MainActivity activity, View flag, @Nullable String targetId) {
+        flag.setVisibility(targetId == null ? View.GONE : View.VISIBLE);
+        flag.setOnClickListener(targetId == null ? null : view ->
+                activity.openProtectedFragment(ReportFormFragment.newForTarget(targetId)));
     }
 
     static void showImage(ImageView image, @Nullable ReportTarget target) {

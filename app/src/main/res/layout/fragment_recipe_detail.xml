@@ -112,6 +112,8 @@
                                 app:icon="@drawable/ic_cooking_play"
                                 android:contentDescription="@string/recipe_detail_watch_video"
                                 android:visibility="gone" />
+
+                            <include layout="@layout/view_photo_report_flag" />
                         </FrameLayout>
                     </com.google.android.material.card.MaterialCardView>
                     <HorizontalScrollView

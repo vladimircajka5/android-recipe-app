@@ -12,13 +12,5 @@
         android:contentDescription="@string/recipe_comment_photo_description"
         android:scaleType="fitCenter" />
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/recipe_reportable_photo_flag"
-        style="@style/ReportFlagButton"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:layout_gravity="top|end"
-        android:layout_margin="8dp"
-        android:contentDescription="@string/report_photo_action"
-        android:visibility="gone" />
+    <include layout="@layout/view_photo_report_flag" />
 </FrameLayout>
