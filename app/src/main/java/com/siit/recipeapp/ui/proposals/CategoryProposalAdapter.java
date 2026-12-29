@@ -93,7 +93,7 @@ public final class CategoryProposalAdapter extends
 
         View view = LayoutInflater.from(parent.getContext())
                 .inflate(
-                        R.layout.item_category_proposal,
+                        R.layout.item_review_summary,
                         parent,
                         false);
 

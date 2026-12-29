@@ -3,75 +3,58 @@ package com.siit.recipeapp.ui.report;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.DiffUtil;
+import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.report.ContentReport;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Objects;
+import java.util.function.Consumer;
 
-final class ReportListAdapter extends RecyclerView.Adapter<ReportListAdapter.ReportHolder> {
-    interface OnReportClickListener {
-        void onReportClick(ContentReport report);
-    }
+final class ReportListAdapter extends ListAdapter<ContentReport, ReportListAdapter.ReportHolder> {
+    private final Consumer<ContentReport> openReport;
 
-    private final List<ContentReport> reports = new ArrayList<>();
-    private final OnReportClickListener listener;
+    ReportListAdapter(Consumer<ContentReport> openReport) {
+        super(new DiffUtil.ItemCallback<ContentReport>() {
+            @Override
+            public boolean areItemsTheSame(@NonNull ContentReport oldReport, @NonNull ContentReport newReport) {
+                return oldReport.id.equals(newReport.id);
+            }
 
-    ReportListAdapter(OnReportClickListener listener) {
-        this.listener = listener;
-    }
-
-    void showReports(List<ContentReport> visibleReports) {
-        int previousCount = reports.size();
-        reports.clear();
-        notifyItemRangeRemoved(0, previousCount);
-        reports.addAll(visibleReports);
-        notifyItemRangeInserted(0, reports.size());
+            @Override
+            public boolean areContentsTheSame(@NonNull ContentReport oldReport, @NonNull ContentReport newReport) {
+                return oldReport.status == newReport.status
+                        && Objects.equals(oldReport.target.title, newReport.target.title)
+                        && Objects.equals(oldReport.reason, newReport.reason)
+                        && Objects.equals(oldReport.reporterName, newReport.reporterName)
+                        && Objects.equals(oldReport.submittedAt, newReport.submittedAt);
+            }
+        });
+        this.openReport = openReport;
+        setStateRestorationPolicy(StateRestorationPolicy.PREVENT_WHEN_EMPTY);
     }
 
     @NonNull
     @Override
     public ReportHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        View row = LayoutInflater.from(parent.getContext())
-                .inflate(R.layout.item_report, parent, false);
+        View row = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_review_summary, parent, false);
         return new ReportHolder(row);
     }
 
     @Override
     public void onBindViewHolder(@NonNull ReportHolder holder, int position) {
-        ContentReport report = reports.get(position);
-        holder.title.setText(report.target.title);
-        holder.type.setText(ReportUi.typeLabel(report.target.type));
-        holder.status.setText(ReportUi.statusLabel(report.status));
-        holder.reason.setText(report.reason);
-        holder.date.setText(ReportUi.date(report.submittedAt));
-        holder.itemView.setOnClickListener(view -> listener.onReportClick(report));
-    }
-
-    @Override
-    public int getItemCount() {
-        return reports.size();
+        ContentReport report = getItem(position);
+        ReportUi.bindSummary(holder.itemView, report, report.reason);
+        holder.itemView.setOnClickListener(view -> openReport.accept(report));
     }
 
     static final class ReportHolder extends RecyclerView.ViewHolder {
-        final TextView title;
-        final TextView type;
-        final TextView status;
-        final TextView reason;
-        final TextView date;
-
         ReportHolder(View row) {
             super(row);
-            title = row.findViewById(R.id.report_row_title);
-            type = row.findViewById(R.id.report_row_type);
-            status = row.findViewById(R.id.report_row_status);
-            reason = row.findViewById(R.id.report_row_reason);
-            date = row.findViewById(R.id.report_row_date);
         }
     }
 }

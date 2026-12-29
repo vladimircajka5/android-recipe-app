@@ -1,25 +1,30 @@
 package com.siit.recipeapp.ui.report;
 
+import android.app.Dialog;
 import android.os.Bundle;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.fragment.app.Fragment;
+import androidx.fragment.app.DialogFragment;
+import androidx.fragment.app.FragmentManager;
 
 import com.google.android.gms.tasks.Task;
-import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.report.ContentReport;
 import com.siit.recipeapp.data.model.report.ContentReport.Status;
 import com.siit.recipeapp.data.model.report.ReportTarget;
 import com.siit.recipeapp.data.repository.ReportRepository;
 import com.siit.recipeapp.domain.service.ReportService;
+import com.siit.recipeapp.ui.ReviewSummaryUi;
 
 import java.util.Objects;
 
-public final class ReportDetailFragment extends Fragment {
+public final class ReportDetailDialogFragment extends DialogFragment {
+    private static final String TAG = "report_details";
     private static final String ARG_REPORT_ID = "report_id";
     private static final String ARG_ADMIN = "admin";
     private ContentReport report;
@@ -30,54 +35,77 @@ public final class ReportDetailFragment extends Fragment {
     private boolean targetAvailable;
     private ReportService service;
 
-    public ReportDetailFragment() {
-        super(R.layout.fragment_report_detail);
-    }
+    private View content;
 
-    public static ReportDetailFragment newInstance(String reportId, boolean admin) {
-        ReportDetailFragment fragment = new ReportDetailFragment();
+    static void showReport(FragmentManager manager, String reportId, boolean admin) {
+        if (manager.isStateSaved() || manager.findFragmentByTag(TAG) != null) {
+            return;
+        }
+        ReportDetailDialogFragment fragment = new ReportDetailDialogFragment();
         Bundle arguments = new Bundle();
         arguments.putString(ARG_REPORT_ID, reportId);
         arguments.putBoolean(ARG_ADMIN, admin);
         fragment.setArguments(arguments);
-        return fragment;
+        fragment.show(manager, TAG);
     }
 
     @Override
-    public void onViewCreated(@NonNull View root, @Nullable Bundle state) {
-        report = null;
-        service = ReportUi.service(requireContext());
-        MaterialToolbar toolbar = root.findViewById(R.id.report_detail_toolbar);
-        toolbar.setNavigationOnClickListener(view -> getParentFragmentManager().popBackStack());
-        setNotice(root, R.string.report_loading);
-        bindActions(root);
+    public void onCreate(@Nullable Bundle state) {
+        super.onCreate(state);
         getChildFragmentManager().setFragmentResultListener(ReportActionDialogFragment.RESULT,
-                getViewLifecycleOwner(), (key, result) -> perform(root,
-                        result.getString(ReportActionDialogFragment.ACTION),
-                        result.getString(ReportActionDialogFragment.REASON, "")));
+                this, (key, result) -> {
+                    if (content != null) {
+                        perform(content, result.getString(ReportActionDialogFragment.ACTION),
+                                result.getString(ReportActionDialogFragment.REASON, ""));
+                    }
+                });
+    }
+
+    @NonNull
+    @Override
+    public Dialog onCreateDialog(@Nullable Bundle state) {
+        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(requireContext(), R.style.AppDialogTheme);
+        content = LayoutInflater.from(builder.getContext()).inflate(R.layout.dialog_report_detail, null);
+        service = ReportUi.service(requireContext());
+        report = null;
+        ReviewSummaryUi.showFullText(text(content, R.id.review_summary_title));
+        setupActions(content);
+        renderActions(content);
+        return builder.setTitle(R.string.report_detail_title)
+                .setView(content)
+                .setNegativeButton(R.string.report_close, null)
+                .create();
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        View root = content;
+        renderActions(root);
         stopReport = service.observeReport(requireArguments().getString(ARG_REPORT_ID),
                 new ReportRepository.Observer<ContentReport>() {
                     @Override public void onData(ContentReport result) {
-                        if (getView() != root) {
+                        if (content != root) {
                             return;
                         }
                         report = result;
-                        observeAdminTarget(root, result == null ? null : result.target.id);
+                        observeAdminTarget(root, result != null && result.status == Status.ACCEPTED
+                                ? result.target.id : null);
                         if (report == null) {
                             setNotice(root, R.string.report_unavailable);
                         } else {
                             bindReport(root, report);
                         }
-                        bindActions(root);
+                        renderActions(root);
                     }
 
                     @Override public void onError(Exception error) {
-                        if (getView() != root || busy) {
+                        if (content != root || busy) {
                             return;
                         }
                         report = null;
                         observeAdminTarget(root, null);
-                        bindActions(root);
+                        renderActions(root);
                         setNotice(root, R.string.report_load_failed);
                     }
                 });
@@ -102,9 +130,9 @@ public final class ReportDetailFragment extends Fragment {
             }
 
             private void updateAvailability(boolean available) {
-                if (getView() == root && targetId.equals(observedTargetId)) {
+                if (content == root && targetId.equals(observedTargetId)) {
                     targetAvailable = available;
-                    bindActions(root);
+                    renderActions(root);
                 }
             }
         });
@@ -121,12 +149,8 @@ public final class ReportDetailFragment extends Fragment {
 
     private void bindReport(View root, ContentReport report) {
         root.findViewById(R.id.report_detail_notice).setVisibility(View.GONE);
-        text(root, R.id.report_detail_title).setText(report.target.title);
-        text(root, R.id.report_detail_type).setText(ReportUi.typeLabel(report.target.type));
+        ReportUi.bindSummary(root, report, getString(ReportUi.typeLabel(report.target.type)));
         text(root, R.id.report_detail_content).setText(report.target.content);
-        text(root, R.id.report_detail_status).setText(ReportUi.statusLabel(report.status));
-        text(root, R.id.report_detail_reporter).setText(report.reporterName);
-        text(root, R.id.report_detail_date).setText(ReportUi.date(report.submittedAt));
         text(root, R.id.report_detail_reason).setText(report.reason);
         ReportUi.showImage(root.findViewById(R.id.report_detail_photo), report.target);
 
@@ -139,26 +163,38 @@ public final class ReportDetailFragment extends Fragment {
             } else {
                 reason.setText(report.decisionReason);
             }
-            text(root, R.id.report_detail_resolved).setText(ReportUi.date(report.resolvedAt));
+            text(root, R.id.report_detail_resolved).setText(
+                    getString(R.string.report_decision_date, ReportUi.date(report.resolvedAt)));
         }
     }
 
-    private void bindActions(View root) {
-        root.findViewById(R.id.report_detail_body).setVisibility(report == null ? View.GONE : View.VISIBLE);
-        boolean open = report != null && report.status == Status.NEW;
-        bindAction(root, R.id.report_withdraw, !admin() && open, ReportActionDialogFragment.WITHDRAW);
-        bindAction(root, R.id.report_accept, admin() && open, ReportActionDialogFragment.ACCEPT);
-        bindAction(root, R.id.report_reject, admin() && open, ReportActionDialogFragment.REJECT);
-        bindAction(root, R.id.report_remove,
-                admin() && report != null && report.status == Status.ACCEPTED && targetAvailable,
-                ReportActionDialogFragment.REMOVE);
+    private void setupActions(View root) {
+        bindAction(root, R.id.report_withdraw, ReportActionDialogFragment.WITHDRAW);
+        bindAction(root, R.id.report_accept, ReportActionDialogFragment.ACCEPT);
+        bindAction(root, R.id.report_reject, ReportActionDialogFragment.REJECT);
+        bindAction(root, R.id.report_remove, ReportActionDialogFragment.REMOVE);
     }
 
-    private void bindAction(View root, int id, boolean visible, String action) {
+    private void bindAction(View root, int id, String action) {
+        root.findViewById(id).setOnClickListener(view ->
+                ReportActionDialogFragment.showAction(getChildFragmentManager(), action));
+    }
+
+    private void renderActions(View root) {
+        root.findViewById(R.id.report_detail_body).setVisibility(report == null ? View.GONE : View.VISIBLE);
+        boolean admin = admin();
+        boolean open = report != null && report.status == Status.NEW;
+        renderAction(root, R.id.report_withdraw, !admin && open);
+        renderAction(root, R.id.report_accept, admin && open);
+        renderAction(root, R.id.report_reject, admin && open);
+        renderAction(root, R.id.report_remove,
+                admin && report != null && report.status == Status.ACCEPTED && targetAvailable);
+    }
+
+    private void renderAction(View root, int id, boolean visible) {
         View button = root.findViewById(id);
         button.setVisibility(visible ? View.VISIBLE : View.GONE);
         button.setEnabled(!busy);
-        button.setOnClickListener(view -> ReportActionDialogFragment.showAction(getChildFragmentManager(), action));
     }
 
     private void perform(View root, String action, String reason) {
@@ -175,19 +211,17 @@ public final class ReportDetailFragment extends Fragment {
             default: return;
         }
         busy = true;
-        bindActions(root);
+        renderActions(root);
         operation.addOnCompleteListener(result -> {
             busy = false;
-            if (getView() != root) {
+            if (content != root) {
                 return;
             }
-            bindActions(root);
+            renderActions(root);
             if (!result.isSuccessful()) {
                 setNotice(root, R.string.report_action_failed);
             } else if (ReportActionDialogFragment.WITHDRAW.equals(action)) {
-                if (!getParentFragmentManager().isStateSaved()) {
-                    getParentFragmentManager().popBackStack();
-                }
+                dismissAllowingStateLoss();
             }
         });
     }
@@ -207,12 +241,21 @@ public final class ReportDetailFragment extends Fragment {
     }
 
     @Override
-    public void onDestroyView() {
+    public void onStop() {
         if (stopReport != null) {
             stopReport.run();
+            stopReport = null;
         }
         stopObservingTarget();
-        stopReport = null;
+        super.onStop();
+    }
+
+    @Override
+    public void onDestroyView() {
+        if (content != null) {
+            ReportUi.showImage(content.findViewById(R.id.report_detail_photo), null);
+            content = null;
+        }
         super.onDestroyView();
     }
 }

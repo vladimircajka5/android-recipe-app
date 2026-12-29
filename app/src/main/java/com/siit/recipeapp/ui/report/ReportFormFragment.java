@@ -113,11 +113,7 @@ public final class ReportFormFragment extends Fragment {
                 return;
             }
             getParentFragmentManager().popBackStack();
-            getParentFragmentManager().beginTransaction()
-                    .setReorderingAllowed(true)
-                    .replace(R.id.fragment_container, ReportDetailFragment.newInstance(id, false))
-                    .addToBackStack(null)
-                    .commit();
+            ReportDetailDialogFragment.showReport(getParentFragmentManager(), id, false);
         }).addOnFailureListener(error -> {
             submitting = false;
             if (getView() != root) {

@@ -7,7 +7,7 @@
     android:orientation="vertical">
 
     <TextView
-        android:id="@+id/tv_proposal_status"
+        android:id="@+id/review_summary_status"
         style="@style/AppStatusBadge"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -16,7 +16,7 @@
         tools:textColor="@color/status_accepted" />
 
     <TextView
-        android:id="@+id/tv_proposal_category"
+        android:id="@+id/review_summary_title"
         style="@style/AppCardTitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -24,7 +24,7 @@
         tools:text="Plant-based drinks" />
 
     <TextView
-        android:id="@+id/tv_proposal_ingredient"
+        android:id="@+id/review_summary_subtitle"
         style="@style/AppCardDescription"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -32,7 +32,7 @@
         tools:text="Ingredient: Oat Milk" />
 
     <TextView
-        android:id="@+id/tv_proposal_meta"
+        android:id="@+id/review_summary_meta"
         style="@style/AppCardCaption"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
