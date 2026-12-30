@@ -8,7 +8,10 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -22,7 +25,6 @@ import com.siit.recipeapp.data.model.report.ReportTarget;
 import com.siit.recipeapp.data.remote.UserDataSession;
 import com.siit.recipeapp.data.repository.firebase.FirebaseCommentRepository;
 import com.siit.recipeapp.data.repository.supabase.SupabaseCommentPhotos;
-import com.siit.recipeapp.ui.recipe.RecipeDetailFragment;
 import com.siit.recipeapp.ui.report.ReportFormFragment;
 
 import java.util.ArrayDeque;
@@ -37,10 +39,11 @@ import java.util.Set;
 
 public final class RecipeDiscussion implements CommentAdapter.Actions {
     private static final String TAG = "RecipeDiscussion";
+    private static final int MAX_VISIBLE_LEVELS = 3;
     private static final Comparator<RecipeComment> OLDEST_FIRST =
             Comparator.comparing((RecipeComment comment) -> comment.createdAt).thenComparing(comment -> comment.id);
 
-    private final RecipeDetailFragment fragment;
+    private final Fragment fragment;
     private final View root;
     private final String recipeId;
     private final MainActivity activity;
@@ -50,18 +53,33 @@ public final class RecipeDiscussion implements CommentAdapter.Actions {
     private final RecyclerView list;
     private final TextView message;
     private final Spinner sort;
-    private final Set<String> expandedReplies;
+    private final Set<String> toggledReplies;
+    @Nullable private final String focusedCommentId;
+    @Nullable private final Runnable onRowsShown;
     private List<RecipeComment> comments = Collections.emptyList();
     private ListenerRegistration listener;
     private AlertDialog deletionDialog;
     private boolean loaded;
+    private boolean openingThread;
 
-    public RecipeDiscussion(RecipeDetailFragment fragment, View root, String recipeId,
-                            Set<String> expandedReplies) {
+    public RecipeDiscussion(Fragment fragment, View root, String recipeId, Set<String> expandedReplies,
+                            Runnable onRowsShown) {
+        this(fragment, root, recipeId, expandedReplies, null, onRowsShown);
+    }
+
+    RecipeDiscussion(Fragment fragment, View root, String recipeId, Set<String> collapsedReplies,
+                     String focusedCommentId) {
+        this(fragment, root, recipeId, collapsedReplies, focusedCommentId, null);
+    }
+
+    private RecipeDiscussion(Fragment fragment, View root, String recipeId, Set<String> toggledReplies,
+                             @Nullable String focusedCommentId, @Nullable Runnable onRowsShown) {
         this.fragment = fragment;
         this.root = root;
         this.recipeId = recipeId;
-        this.expandedReplies = expandedReplies;
+        this.toggledReplies = toggledReplies;
+        this.focusedCommentId = focusedCommentId;
+        this.onRowsShown = onRowsShown;
         activity = (MainActivity) fragment.requireActivity();
         ownerId = UserDataSession.currentOwnerId(activity);
         repository = ownerId == null ? null : new FirebaseCommentRepository(recipeId, ownerId);
@@ -74,18 +92,9 @@ public final class RecipeDiscussion implements CommentAdapter.Actions {
     public void start() {
         list.setLayoutManager(new LinearLayoutManager(activity));
         list.setAdapter(adapter);
-        root.findViewById(R.id.recipe_add_comment).setOnClickListener(view -> openEditor(null, false));
-        sort.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                if (loaded) {
-                    render();
-                }
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {}
-        });
+        if (sort != null) {
+            bindDiscussionControls();
+        }
         if (repository == null) {
             message.setText(R.string.recipe_discussion_sign_in);
             return;
@@ -94,8 +103,8 @@ public final class RecipeDiscussion implements CommentAdapter.Actions {
         fragment.getChildFragmentManager().setFragmentResultListener(
                 RecipeFeedbackDialogFragment.REPLY_POSTED, fragment.getViewLifecycleOwner(), (key, result) -> {
                     String parentId = result.getString(RecipeFeedbackDialogFragment.PARENT_ID);
-                    if (parentId != null && expandedReplies.add(parentId) && loaded) {
-                        render();
+                    if (parentId != null && !areRepliesExpanded(parentId)) {
+                        toggleReplies(parentId);
                     }
                 });
         listener = repository.observe(new FirebaseCommentRepository.Observer() {
@@ -122,6 +131,21 @@ public final class RecipeDiscussion implements CommentAdapter.Actions {
         });
     }
 
+    private void bindDiscussionControls() {
+        root.findViewById(R.id.recipe_add_comment).setOnClickListener(view -> openEditor(null, false));
+        sort.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                if (loaded) {
+                    render();
+                }
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {}
+        });
+    }
+
     private void render() {
         Map<String, List<RecipeComment>> children = new HashMap<>();
         for (RecipeComment comment : comments) {
@@ -130,11 +154,7 @@ public final class RecipeDiscussion implements CommentAdapter.Actions {
         for (List<RecipeComment> siblings : children.values()) {
             siblings.sort(OLDEST_FIRST);
         }
-        List<RecipeComment> roots = children.getOrDefault("", Collections.emptyList());
-        if (sort.getSelectedItemPosition() == 0) {
-            Collections.reverse(roots);
-        }
-
+        List<RecipeComment> roots = visibleRoots(children);
         List<CommentAdapter.Row> rows = new ArrayList<>();
         Deque<CommentAdapter.Row> pending = new ArrayDeque<>();
         pushRows(pending, roots, 0, children);
@@ -145,10 +165,42 @@ public final class RecipeDiscussion implements CommentAdapter.Actions {
                 pushRows(pending, children.get(row.comment.id), row.depth + 1, children);
             }
         }
-        adapter.submitList(rows);
         list.setVisibility(rows.isEmpty() ? View.GONE : View.VISIBLE);
         message.setVisibility(rows.isEmpty() ? View.VISIBLE : View.GONE);
-        message.setText(R.string.recipe_discussion_empty);
+        message.setText(focusedCommentId == null
+                ? R.string.recipe_discussion_empty : R.string.recipe_comment_thread_unavailable);
+        adapter.submitList(rows, rows.isEmpty() ? null : onRowsShown);
+    }
+
+    private List<RecipeComment> visibleRoots(Map<String, List<RecipeComment>> children) {
+        if (focusedCommentId != null) {
+            RecipeComment focused = findVisibleThreadRoot(focusedCommentId);
+            return focused == null ? List.of() : List.of(focused);
+        }
+
+        List<RecipeComment> roots = children.getOrDefault("", Collections.emptyList());
+        if (sort.getSelectedItemPosition() == 0) {
+            Collections.reverse(roots);
+        }
+        return roots;
+    }
+
+    @Nullable
+    private RecipeComment findVisibleThreadRoot(String commentId) {
+        Map<String, RecipeComment> byId = new HashMap<>();
+        for (RecipeComment comment : comments) {
+            byId.put(comment.id, comment);
+        }
+
+        RecipeComment focused = byId.get(commentId);
+        RecipeComment ancestor = focused;
+        for (int i = 0; ancestor != null && i < byId.size(); i++) {
+            if (ancestor.parentId.isEmpty()) {
+                return focused;
+            }
+            ancestor = byId.get(ancestor.parentId);
+        }
+        return null;
     }
 
     private void pushRows(Deque<CommentAdapter.Row> pending, List<RecipeComment> siblings, int depth,
@@ -158,17 +210,39 @@ public final class RecipeDiscussion implements CommentAdapter.Actions {
             List<Uri> attachments = SupabaseCommentPhotos.downloadUris(comment.authorId, recipeId,
                     comment.id, comment.photoIds);
             int replyCount = children.getOrDefault(comment.id, Collections.emptyList()).size();
-            boolean repliesExpanded = replyCount > 0 && expandedReplies.contains(comment.id);
-            pending.push(new CommentAdapter.Row(comment, depth, attachments, replyCount, repliesExpanded));
+            boolean canContinue = replyCount > 0 && depth == MAX_VISIBLE_LEVELS - 1;
+            boolean repliesExpanded = replyCount > 0 && !canContinue && areRepliesExpanded(comment.id);
+            pending.push(new CommentAdapter.Row(comment, depth, attachments, replyCount,
+                    repliesExpanded, canContinue));
         }
+    }
+
+    private boolean areRepliesExpanded(String commentId) {
+        return focusedCommentId == null ? toggledReplies.contains(commentId) : !toggledReplies.contains(commentId);
     }
 
     @Override
     public void toggleReplies(String commentId) {
-        if (!expandedReplies.remove(commentId)) {
-            expandedReplies.add(commentId);
+        if (!toggledReplies.remove(commentId)) {
+            toggledReplies.add(commentId);
         }
-        render();
+        if (loaded) {
+            render();
+        }
+    }
+
+    @Override
+    public void continueThread(String commentId) {
+        FragmentManager manager = fragment.getParentFragmentManager();
+        if (openingThread || manager.isStateSaved()) {
+            return;
+        }
+        openingThread = true;
+        manager.beginTransaction()
+                .setReorderingAllowed(true)
+                .replace(R.id.fragment_container, CommentThreadFragment.newInstance(recipeId, commentId))
+                .addToBackStack(null)
+                .commit();
     }
 
     private void openEditor(RecipeComment comment, boolean editing) {
