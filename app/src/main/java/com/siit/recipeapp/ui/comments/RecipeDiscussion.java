@@ -12,18 +12,17 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
+import androidx.lifecycle.Observer;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.firebase.firestore.FirebaseFirestoreException;
-import com.google.firebase.firestore.ListenerRegistration;
 import com.siit.recipeapp.MainActivity;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.recipe.RecipeComment;
 import com.siit.recipeapp.data.model.report.ReportTarget;
 import com.siit.recipeapp.data.remote.UserDataSession;
-import com.siit.recipeapp.data.repository.firebase.FirebaseCommentRepository;
 import com.siit.recipeapp.data.repository.supabase.SupabaseCommentPhotos;
 import com.siit.recipeapp.ui.report.ReportFormFragment;
 
@@ -48,7 +47,7 @@ public final class RecipeDiscussion implements CommentAdapter.Actions {
     private final View root;
     private final String recipeId;
     private final MainActivity activity;
-    private final FirebaseCommentRepository repository;
+    private final RecipeDiscussionViewModel viewModel;
     private final CommentAdapter adapter;
     private final String ownerId;
     private final RecyclerView list;
@@ -57,10 +56,8 @@ public final class RecipeDiscussion implements CommentAdapter.Actions {
     private final Set<String> toggledReplies;
     @Nullable private final String focusedCommentId;
     @Nullable private final Runnable onRowsShown;
-    private List<RecipeComment> comments = Collections.emptyList();
-    private ListenerRegistration listener;
+    private final Observer<RecipeDiscussionViewModel.State> stateObserver = this::renderState;
     private AlertDialog deletionDialog;
-    private boolean loaded;
     private boolean openingThread;
 
     public RecipeDiscussion(Fragment fragment, View root, String recipeId, Set<String> expandedReplies,
@@ -83,7 +80,7 @@ public final class RecipeDiscussion implements CommentAdapter.Actions {
         this.onRowsShown = onRowsShown;
         activity = (MainActivity) fragment.requireActivity();
         ownerId = UserDataSession.currentOwnerId(activity);
-        repository = ownerId == null ? null : new FirebaseCommentRepository(recipeId, ownerId);
+        viewModel = new ViewModelProvider(fragment).get(RecipeDiscussionViewModel.class);
         adapter = new CommentAdapter(ownerId, this);
         list = root.findViewById(R.id.recipe_comment_list);
         message = root.findViewById(R.id.recipe_discussion_empty);
@@ -98,27 +95,24 @@ public final class RecipeDiscussion implements CommentAdapter.Actions {
         if (sort != null) {
             bindDiscussionControls();
         }
-        if (repository == null) {
-            message.setText(R.string.recipe_discussion_sign_in);
-            return;
+        if (ownerId != null) {
+            observePostedReplies();
         }
-        message.setText(R.string.recipe_discussion_loading);
-        observePostedReplies();
-        observeComments();
+        viewModel.start(recipeId, ownerId);
+        viewModel.state().observe(fragment.getViewLifecycleOwner(), stateObserver);
     }
 
     public void stop() {
         fragment.getChildFragmentManager().clearFragmentResultListener(CommentEditorDialogFragment.REPLY_POSTED);
-        if (listener != null) {
-            listener.remove();
-        }
+        viewModel.state().removeObserver(stateObserver);
+        viewModel.stop();
         if (deletionDialog != null) {
             deletionDialog.dismiss();
         }
         list.setAdapter(null);
     }
 
-    // ===== Pracenje objavljenih odgovora i promena komentara =====
+    // ===== Kontrole i objavljeni odgovori =====
 
     private void observePostedReplies() {
         fragment.getChildFragmentManager().setFragmentResultListener(
@@ -130,39 +124,12 @@ public final class RecipeDiscussion implements CommentAdapter.Actions {
                 });
     }
 
-    private void observeComments() {
-        listener = repository.observe(new FirebaseCommentRepository.Observer() {
-            @Override
-            public void onComments(List<RecipeComment> updated) {
-                if (fragment.getView() != root) {
-                    return;
-                }
-                comments = updated;
-                loaded = true;
-                render();
-            }
-
-            @Override
-            public void onError(FirebaseFirestoreException error) {
-                Log.w(TAG, "Could not load recipe comments", error);
-                if (fragment.getView() != root) {
-                    return;
-                }
-                loaded = false;
-                message.setText(R.string.recipe_discussion_load_failed);
-                message.setVisibility(View.VISIBLE);
-            }
-        });
-    }
-
     private void bindDiscussionControls() {
         root.findViewById(R.id.recipe_add_comment).setOnClickListener(view -> openEditor(null, false));
         sort.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                if (loaded) {
-                    render();
-                }
+                render();
             }
 
             @Override
@@ -172,8 +139,30 @@ public final class RecipeDiscussion implements CommentAdapter.Actions {
 
     // ===== Prikaz diskusije i niti odgovora =====
 
+    private void renderState(RecipeDiscussionViewModel.State state) {
+        switch (state.status) {
+            case READY:
+                render();
+                return;
+            case LOADING:
+                message.setText(R.string.recipe_discussion_loading);
+                break;
+            case ERROR:
+                message.setText(R.string.recipe_discussion_load_failed);
+                break;
+            case SIGN_IN_REQUIRED:
+                message.setText(R.string.recipe_discussion_sign_in);
+                break;
+        }
+        message.setVisibility(View.VISIBLE);
+    }
+
     private void render() {
-        List<CommentAdapter.Row> rows = buildRows();
+        RecipeDiscussionViewModel.State state = viewModel.currentState();
+        if (state.status != RecipeDiscussionViewModel.Status.READY) {
+            return;
+        }
+        List<CommentAdapter.Row> rows = buildRows(state.comments);
         list.setVisibility(rows.isEmpty() ? View.GONE : View.VISIBLE);
         message.setVisibility(rows.isEmpty() ? View.VISIBLE : View.GONE);
         message.setText(focusedCommentId == null
@@ -181,7 +170,7 @@ public final class RecipeDiscussion implements CommentAdapter.Actions {
         adapter.submitList(rows, rows.isEmpty() ? null : onRowsShown);
     }
 
-    private List<CommentAdapter.Row> buildRows() {
+    private List<CommentAdapter.Row> buildRows(List<RecipeComment> comments) {
         Map<String, List<RecipeComment>> children = new HashMap<>();
         for (RecipeComment comment : comments) {
             children.computeIfAbsent(comment.parentId, key -> new ArrayList<>()).add(comment);
@@ -189,7 +178,7 @@ public final class RecipeDiscussion implements CommentAdapter.Actions {
         for (List<RecipeComment> siblings : children.values()) {
             siblings.sort(OLDEST_FIRST);
         }
-        List<RecipeComment> roots = visibleRoots(children);
+        List<RecipeComment> roots = visibleRoots(comments, children);
         List<CommentAdapter.Row> rows = new ArrayList<>();
         Deque<CommentAdapter.Row> pending = new ArrayDeque<>();
         pushRows(pending, roots, 0, children);
@@ -203,9 +192,9 @@ public final class RecipeDiscussion implements CommentAdapter.Actions {
         return rows;
     }
 
-    private List<RecipeComment> visibleRoots(Map<String, List<RecipeComment>> children) {
+    private List<RecipeComment> visibleRoots(List<RecipeComment> comments, Map<String, List<RecipeComment>> children) {
         if (focusedCommentId != null) {
-            RecipeComment focused = findVisibleThreadRoot(focusedCommentId);
+            RecipeComment focused = findVisibleThreadRoot(focusedCommentId, comments);
             return focused == null ? List.of() : List.of(focused);
         }
 
@@ -217,7 +206,7 @@ public final class RecipeDiscussion implements CommentAdapter.Actions {
     }
 
     @Nullable
-    private RecipeComment findVisibleThreadRoot(String commentId) {
+    private RecipeComment findVisibleThreadRoot(String commentId, List<RecipeComment> comments) {
         Map<String, RecipeComment> byId = new HashMap<>();
         for (RecipeComment comment : comments) {
             byId.put(comment.id, comment);
@@ -257,9 +246,7 @@ public final class RecipeDiscussion implements CommentAdapter.Actions {
         if (!toggledReplies.remove(commentId)) {
             toggledReplies.add(commentId);
         }
-        if (loaded) {
-            render();
-        }
+        render();
     }
 
     @Override
@@ -279,7 +266,7 @@ public final class RecipeDiscussion implements CommentAdapter.Actions {
     // ===== Pisanje i prijavljivanje komentara =====
 
     private void openEditor(RecipeComment comment, boolean editing) {
-        if (!activity.requireVerifiedSession() || repository == null) {
+        if (!activity.requireVerifiedSession() || ownerId == null) {
             return;
         }
         CommentEditorDialogFragment.showComment(fragment.getChildFragmentManager(), recipeId, comment, editing);
@@ -313,7 +300,7 @@ public final class RecipeDiscussion implements CommentAdapter.Actions {
 
     @Override
     public void delete(RecipeComment comment) {
-        if (repository == null || deletionDialog != null) {
+        if (ownerId == null || deletionDialog != null) {
             return;
         }
         deletionDialog = new MaterialAlertDialogBuilder(activity)
@@ -327,9 +314,9 @@ public final class RecipeDiscussion implements CommentAdapter.Actions {
     }
 
     private void deleteThread(RecipeComment comment) {
-        List<String> removed = subtreeIds(comment.id);
-        List<RecipeComment> snapshot = comments;
-        repository.delete(comment.id)
+        List<RecipeComment> snapshot = viewModel.currentState().comments;
+        List<String> removed = subtreeIds(comment.id, snapshot);
+        viewModel.deleteComment(comment.id)
                 .addOnSuccessListener(result ->
                         SupabaseCommentPhotos.runOnIo(() -> removePhotos(removed, snapshot)))
                 .addOnFailureListener(error -> {
@@ -359,7 +346,7 @@ public final class RecipeDiscussion implements CommentAdapter.Actions {
         }
     }
 
-    private List<String> subtreeIds(String commentId) {
+    private List<String> subtreeIds(String commentId, List<RecipeComment> comments) {
         Map<String, List<String>> children = new HashMap<>();
         for (RecipeComment comment : comments) {
             children.computeIfAbsent(comment.parentId, key -> new ArrayList<>()).add(comment.id);
