@@ -129,7 +129,7 @@ public final class RecipeIngredientAvailability {
                 continue;
             }
             if (quantity == null) {
-                // A recipe with no quantity only needs the ingredient to be present.
+                // Za sastojak bez navedene kolicine dovoljno je da postoji u ostavi
                 continue;
             }
             if (unit == null || unit.getId() == null || unit.getId().isBlank()

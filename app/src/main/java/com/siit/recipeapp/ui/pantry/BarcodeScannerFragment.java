@@ -75,7 +75,7 @@ public final class BarcodeScannerFragment extends Fragment {
                 PantryViewModelFactory.key(requireContext()),
                 PantryViewModel.class
         );
-        // Returning from product review creates a new view on the same fragment.
+        // Povratak sa pregleda proizvoda ponovo kreira prikaz istog fragmenta
         handled = new AtomicBoolean();
         previewView = root.findViewById(R.id.barcode_preview);
         status = root.findViewById(R.id.barcode_status);

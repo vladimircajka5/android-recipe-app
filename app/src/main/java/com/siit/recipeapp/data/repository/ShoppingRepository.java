@@ -7,7 +7,6 @@ import java.util.List;
 
 public interface ShoppingRepository {
     List<ShoppingList> getLists();
-    List<ShoppingListItem> getItems();
     ShoppingList findList(String id);
     ShoppingListItem findItem(String id);
     List<ShoppingListItem> itemsFor(String listId);
