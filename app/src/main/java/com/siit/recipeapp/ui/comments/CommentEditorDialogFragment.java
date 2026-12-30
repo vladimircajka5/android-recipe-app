@@ -30,7 +30,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-public final class RecipeFeedbackDialogFragment extends DialogFragment {
+public final class CommentEditorDialogFragment extends DialogFragment {
     private static final String TAG = "recipe_feedback";
     private static final String RECIPE_ID = "recipeId";
     private static final String COMMENT_ID = "commentId";
@@ -105,7 +105,7 @@ public final class RecipeFeedbackDialogFragment extends DialogFragment {
         args.putString(BODY, editing ? comment.body : "");
         args.putBoolean(EDITING, editing);
         args.putStringArrayList(PHOTO_IDS, editing ? new ArrayList<>(comment.photoIds) : new ArrayList<>());
-        RecipeFeedbackDialogFragment editor = new RecipeFeedbackDialogFragment();
+        CommentEditorDialogFragment editor = new CommentEditorDialogFragment();
         editor.setArguments(args);
         editor.showNow(manager, TAG);
     }

@@ -101,8 +101,8 @@ public final class RecipeDiscussion implements CommentAdapter.Actions {
         }
         message.setText(R.string.recipe_discussion_loading);
         fragment.getChildFragmentManager().setFragmentResultListener(
-                RecipeFeedbackDialogFragment.REPLY_POSTED, fragment.getViewLifecycleOwner(), (key, result) -> {
-                    String parentId = result.getString(RecipeFeedbackDialogFragment.PARENT_ID);
+                CommentEditorDialogFragment.REPLY_POSTED, fragment.getViewLifecycleOwner(), (key, result) -> {
+                    String parentId = result.getString(CommentEditorDialogFragment.PARENT_ID);
                     if (parentId != null && !areRepliesExpanded(parentId)) {
                         toggleReplies(parentId);
                     }
@@ -249,7 +249,7 @@ public final class RecipeDiscussion implements CommentAdapter.Actions {
         if (!activity.requireVerifiedSession() || repository == null) {
             return;
         }
-        RecipeFeedbackDialogFragment.showComment(fragment.getChildFragmentManager(), recipeId, comment, editing);
+        CommentEditorDialogFragment.showComment(fragment.getChildFragmentManager(), recipeId, comment, editing);
     }
 
     @Override
@@ -334,7 +334,7 @@ public final class RecipeDiscussion implements CommentAdapter.Actions {
     }
 
     public void stop() {
-        fragment.getChildFragmentManager().clearFragmentResultListener(RecipeFeedbackDialogFragment.REPLY_POSTED);
+        fragment.getChildFragmentManager().clearFragmentResultListener(CommentEditorDialogFragment.REPLY_POSTED);
         if (listener != null) {
             listener.remove();
         }
