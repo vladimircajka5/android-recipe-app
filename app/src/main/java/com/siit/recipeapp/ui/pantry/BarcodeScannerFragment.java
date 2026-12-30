@@ -54,8 +54,9 @@ public final class BarcodeScannerFragment extends Fragment {
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
                 if (granted) {
                     startCamera();
+                } else {
+                    showManualOnly();
                 }
-                else showManualOnly();
             });
 
     public BarcodeScannerFragment() {

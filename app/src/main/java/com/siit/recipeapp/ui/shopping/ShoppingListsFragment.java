@@ -60,7 +60,9 @@ public final class ShoppingListsFragment extends Fragment {
         if (isPicker()) {
             setupPickerControls(root);
         } else {
-            if (state != null) showingArchived = state.getBoolean(STATE_SHOWING_ARCHIVED);
+            if (state != null) {
+                showingArchived = state.getBoolean(STATE_SHOWING_ARCHIVED);
+            }
             MaterialButtonToggleGroup mode = root.findViewById(R.id.shopping_list_mode);
             mode.check(showingArchived ? R.id.shopping_mode_archived : R.id.shopping_mode_active);
             mode.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
@@ -182,14 +184,15 @@ public final class ShoppingListsFragment extends Fragment {
             ((TextView) row.findViewById(R.id.shopping_list_created)).setText(
                     getString(R.string.shopping_created_value, ShoppingScreenHelper.date(list.getCreatedAt())));
             List<ShoppingListItem> entries = viewModel.itemsFor(list.getId());
-            int purchased = 0;
-            for (ShoppingListItem item : entries) if (item.isPurchased()) purchased++;
+            int purchased = ShoppingScreenHelper.countPurchased(entries);
             ((TextView) row.findViewById(R.id.shopping_list_progress)).setText(
                     getString(R.string.shopping_progress, purchased, entries.size()));
             TextView planned = row.findViewById(R.id.shopping_list_planned);
             planned.setVisibility(list.getPlannedPurchaseAt() == null ? View.GONE : View.VISIBLE);
-            if (list.getPlannedPurchaseAt() != null) planned.setText(getString(R.string.shopping_planned_value,
-                    ShoppingScreenHelper.date(list.getPlannedPurchaseAt())));
+            if (list.getPlannedPurchaseAt() != null) {
+                planned.setText(getString(R.string.shopping_planned_value,
+                        ShoppingScreenHelper.date(list.getPlannedPurchaseAt())));
+            }
             return row;
         }
     }

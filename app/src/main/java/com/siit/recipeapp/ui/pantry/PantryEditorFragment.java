@@ -46,7 +46,11 @@ public final class PantryEditorFragment extends Fragment {
         if (viewModel == null) {
             return null;
         }
-        for (PantryItem item : viewModel.getItems()) if (itemId.equals(item.getId())) return item.getProductId();
+        for (PantryItem item : viewModel.getItems()) {
+            if (itemId.equals(item.getId())) {
+                return item.getProductId();
+            }
+        }
         return null;
     }
 
@@ -329,7 +333,11 @@ public final class PantryEditorFragment extends Fragment {
 
     private void setUnit(Spinner spinner, String unitId) {
         spinner.setSelection(0);
-        for (int i = 0; i < units.size(); i++) if (units.get(i).getId().equals(unitId)) spinner.setSelection(i + 1);
+        for (int i = 0; i < units.size(); i++) {
+            if (units.get(i).getId().equals(unitId)) {
+                spinner.setSelection(i + 1);
+            }
+        }
     }
 
     private void error(View root, int text) {
