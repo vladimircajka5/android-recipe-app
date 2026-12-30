@@ -4,5 +4,6 @@
     <item
         android:id="@+id/recipe_search_reset"
         android:title="@string/search_reset"
+        app:actionLayout="@layout/view_recipe_search_reset"
         app:showAsAction="always" />
 </menu>

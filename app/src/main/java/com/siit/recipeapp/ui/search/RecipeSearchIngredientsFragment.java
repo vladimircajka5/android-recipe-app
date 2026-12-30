@@ -68,10 +68,9 @@ public final class RecipeSearchIngredientsFragment extends Fragment {
     private void setupToolbar(View root) {
         MaterialToolbar toolbar = root.findViewById(R.id.search_ingredients_toolbar);
         toolbar.setNavigationOnClickListener(view -> getParentFragmentManager().popBackStack());
-        toolbar.getMenu().findItem(R.id.recipe_search_reset).setOnMenuItemClickListener(item -> {
-            publish(new Bundle());
-            return true;
-        });
+        View resetAction = toolbar.getMenu().findItem(R.id.recipe_search_reset).getActionView();
+        resetAction.findViewById(R.id.recipe_search_reset_button)
+                .setOnClickListener(view -> publish(new Bundle()));
     }
 
     private void setupFields(View root) {
