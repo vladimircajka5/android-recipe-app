@@ -59,10 +59,9 @@ public final class RecipeSearchFiltersFragment extends Fragment {
                         saveDraftAndClose(root);
                     }
                 });
-        toolbar.getMenu().findItem(R.id.recipe_search_reset).setOnMenuItemClickListener(item -> {
-            publish(new Bundle());
-            return true;
-        });
+        View resetAction = toolbar.getMenu().findItem(R.id.recipe_search_reset).getActionView();
+        resetAction.findViewById(R.id.recipe_search_reset_button)
+                .setOnClickListener(view -> publish(new Bundle()));
 
         Bundle draft = state == null ? requireArguments() : state.getBundle(STATE_DRAFT);
         if (draft == null) {
