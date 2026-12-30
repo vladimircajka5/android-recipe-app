@@ -7,24 +7,53 @@
 
     <include layout="@layout/bg_food_icons" />
 
-    <ScrollView android:layout_width="0dp" android:layout_height="0dp" android:fillViewport="true"
+    <ScrollView
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:fillViewport="true"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="24dp">
-            <TextView android:id="@+id/shopping_editor_title" android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/AppTitle" android:accessibilityHeading="true"/>
-            <com.google.android.material.textfield.TextInputLayout android:id="@+id/shopping_name_input" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" style="@style/AppInput" android:hint="@string/shopping_name">
-                <com.google.android.material.textfield.TextInputEditText android:id="@+id/shopping_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true" android:inputType="textCapSentences" android:importantForAutofill="no" style="@style/AppEditText"/>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="24dp">
+            <TextView
+                android:id="@+id/shopping_editor_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                style="@style/AppTitle"
+                android:accessibilityHeading="true" />
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/shopping_name_input"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                style="@style/AppInput"
+                android:hint="@string/shopping_name">
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/shopping_name"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:singleLine="true"
+                    android:inputType="textCapSentences"
+                    android:importantForAutofill="no"
+                    style="@style/AppEditText" />
             </com.google.android.material.textfield.TextInputLayout>
             <com.google.android.material.materialswitch.MaterialSwitch
                 android:id="@+id/shopping_permanent"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="@dimen/spacing_medium"
                 android:minHeight="48dp"
                 android:text="@string/shopping_permanent_label" />
-            <TextView android:text="@string/shopping_date_label" android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/AppText"/>
+            <TextView
+                android:text="@string/shopping_date_label"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                style="@style/AppText" />
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -41,8 +70,8 @@
 
                 <androidx.appcompat.widget.AppCompatImageButton
                     android:id="@+id/shopping_clear_date"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
+                    android:layout_width="@dimen/min_touch_target"
+                    android:layout_height="@dimen/min_touch_target"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/shopping_clear_date"
                     android:tooltipText="@string/shopping_clear_date"
@@ -57,9 +86,25 @@
                 android:layout_height="wrap_content"
                 android:text="@string/shopping_reminder_notice"
                 android:visibility="gone" />
-            <TextView android:id="@+id/shopping_editor_error" android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/AppText" android:visibility="gone" android:accessibilityLiveRegion="polite"/>
-            <com.google.android.material.button.MaterialButton android:id="@+id/shopping_save" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/shopping_save" style="@style/PrimaryButton"/>
-            <com.google.android.material.button.MaterialButton android:id="@+id/shopping_cancel" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/shopping_cancel" style="@style/SecondaryButton"/>
+            <TextView
+                android:id="@+id/shopping_editor_error"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                style="@style/AppText"
+                android:visibility="gone"
+                android:accessibilityLiveRegion="polite" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/shopping_save"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/shopping_save"
+                style="@style/PrimaryButton" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/shopping_cancel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/shopping_cancel"
+                style="@style/SecondaryButton" />
         </LinearLayout>
     </ScrollView>
 </androidx.constraintlayout.widget.ConstraintLayout>

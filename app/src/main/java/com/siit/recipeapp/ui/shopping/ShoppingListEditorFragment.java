@@ -29,6 +29,7 @@ import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.UUID;
 
+// S2 Uredjuje listu i vreme planirane kupovine
 public final class ShoppingListEditorFragment extends Fragment {
     private ShoppingViewModel viewModel;
     private String listId;
@@ -43,6 +44,8 @@ public final class ShoppingListEditorFragment extends Fragment {
     public ShoppingListEditorFragment() {
         super(R.layout.fragment_shopping_list_editor);
     }
+
+    // ===== Zivotni ciklus =====
 
     @Override
     public void onViewCreated(@NonNull View root, @Nullable Bundle state) {
@@ -83,6 +86,28 @@ public final class ShoppingListEditorFragment extends Fragment {
         root.findViewById(R.id.shopping_save).setOnClickListener(v -> saveList(root));
     }
 
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putString("draft_id", listId);
+        out.putString("planned", planned == null ? null : planned.toString());
+    }
+
+    @Override
+    public void onDestroyView() {
+        if (dateDialog != null) {
+            dateDialog.dismiss();
+        }
+        if (timeDialog != null) {
+            timeDialog.dismiss();
+        }
+        dateDialog = null;
+        timeDialog = null;
+        super.onDestroyView();
+    }
+
+    // ===== Termin kupovine =====
+
     private void choosePlannedDate(View root) {
         LocalDateTime initial = planned == null ? LocalDateTime.now().withSecond(0).withNano(0) : planned;
         dateDialog = new DatePickerDialog(requireContext(), (picker, year, month, day) -> {
@@ -94,6 +119,16 @@ public final class ShoppingListEditorFragment extends Fragment {
             }, initial.getYear(), initial.getMonthValue() - 1, initial.getDayOfMonth());
         dateDialog.show();
     }
+
+    private void updateDate(View root) {
+        ((MaterialButton) root.findViewById(R.id.shopping_date)).setText(planned == null
+                ? getString(R.string.shopping_choose_date) : ShoppingScreenHelper.date(planned));
+        int dateVisibility = planned == null ? View.GONE : View.VISIBLE;
+        root.findViewById(R.id.shopping_clear_date).setVisibility(dateVisibility);
+        root.findViewById(R.id.shopping_reminder_notice).setVisibility(dateVisibility);
+    }
+
+    // ===== Cuvanje liste i podsetnik =====
 
     private void saveList(View root) {
         String name = ((EditText) root.findViewById(R.id.shopping_name)).getText().toString().trim();
@@ -129,33 +164,5 @@ public final class ShoppingListEditorFragment extends Fragment {
         } else {
             getParentFragmentManager().popBackStack();
         }
-    }
-
-    private void updateDate(View root) {
-        ((MaterialButton) root.findViewById(R.id.shopping_date)).setText(planned == null
-                ? getString(R.string.shopping_choose_date) : ShoppingScreenHelper.date(planned));
-        int dateVisibility = planned == null ? View.GONE : View.VISIBLE;
-        root.findViewById(R.id.shopping_clear_date).setVisibility(dateVisibility);
-        root.findViewById(R.id.shopping_reminder_notice).setVisibility(dateVisibility);
-    }
-
-    @Override
-    public void onSaveInstanceState(@NonNull Bundle out) {
-        super.onSaveInstanceState(out);
-        out.putString("draft_id", listId);
-        out.putString("planned", planned == null ? null : planned.toString());
-    }
-
-    @Override
-    public void onDestroyView() {
-        if (dateDialog != null) {
-            dateDialog.dismiss();
-        }
-        if (timeDialog != null) {
-            timeDialog.dismiss();
-        }
-        dateDialog = null;
-        timeDialog = null;
-        super.onDestroyView();
     }
 }

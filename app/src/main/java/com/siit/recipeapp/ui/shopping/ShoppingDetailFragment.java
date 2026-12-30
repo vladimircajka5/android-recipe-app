@@ -24,6 +24,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+// S2 Prikazuje stavke liste, napredak kupovine i akcije arhive
 public final class ShoppingDetailFragment extends Fragment {
     private final List<ShoppingListItem> items = new ArrayList<>();
     private final Map<String, String> ingredientNames = new HashMap<>();
@@ -34,6 +35,8 @@ public final class ShoppingDetailFragment extends Fragment {
     public ShoppingDetailFragment() {
         super(R.layout.fragment_shopping_detail);
     }
+
+    // ===== Zivotni ciklus =====
 
     @Override
     public void onViewCreated(@NonNull View root, @Nullable Bundle state) {
@@ -50,6 +53,18 @@ public final class ShoppingDetailFragment extends Fragment {
         setupListActions(root);
 
     }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        ingredientNames.clear();
+        for (Ingredient ingredient : viewModel.getIngredients()) {
+            ingredientNames.put(ingredient.getId(), ingredient.getName());
+        }
+        refresh(requireView());
+    }
+
+    // ===== Akcije nad listom i stavkama =====
 
     private void setupListActions(View root) {
         root.findViewById(R.id.shopping_add_item).setOnClickListener(v ->
@@ -95,15 +110,7 @@ public final class ShoppingDetailFragment extends Fragment {
                 .show();
     }
 
-    @Override
-    public void onResume() {
-        super.onResume();
-        ingredientNames.clear();
-        for (Ingredient ingredient : viewModel.getIngredients()) {
-            ingredientNames.put(ingredient.getId(), ingredient.getName());
-        }
-        refresh(requireView());
-    }
+    // ===== Prikaz sadrzaja liste =====
 
     private void refresh(View root) {
         ShoppingList list = viewModel.findList(listId);
@@ -133,6 +140,8 @@ public final class ShoppingDetailFragment extends Fragment {
         root.findViewById(R.id.shopping_list_actions).setVisibility(archived ? View.VISIBLE : View.GONE);
         root.findViewById(R.id.shopping_reactivate_list).setVisibility(archived ? View.VISIBLE : View.GONE);
     }
+
+    // ===== Adapter stavki =====
 
     private final class ItemAdapter extends BaseAdapter {
         @Override

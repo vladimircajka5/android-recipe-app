@@ -10,6 +10,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 
+// S2 Deli navigaciju i formatiranje podataka izmedju ekrana kupovine
 final class ShoppingScreenHelper {
     static final String LIST_ID = "shopping_list_id";
     static final String ITEM_ID = "shopping_item_id";
