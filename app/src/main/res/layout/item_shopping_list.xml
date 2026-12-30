@@ -5,7 +5,7 @@
     android:layout_height="wrap_content"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:padding="12dp">
+    android:padding="@dimen/spacing_medium">
 
     <LinearLayout
         android:layout_width="0dp"
@@ -13,10 +13,26 @@
         android:layout_weight="1"
         android:orientation="vertical">
 
-        <TextView android:id="@+id/shopping_list_name" android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/AppSubtitle"/>
-        <TextView android:id="@+id/shopping_list_progress" android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/AppText"/>
-        <TextView android:id="@+id/shopping_list_planned" android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/AppTextSecondary"/>
-        <TextView android:id="@+id/shopping_list_created" android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/AppTextSecondary"/>
+        <TextView
+            android:id="@+id/shopping_list_name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            style="@style/AppSubtitle" />
+        <TextView
+            android:id="@+id/shopping_list_progress"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            style="@style/AppText" />
+        <TextView
+            android:id="@+id/shopping_list_planned"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            style="@style/AppTextSecondary" />
+        <TextView
+            android:id="@+id/shopping_list_created"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            style="@style/AppTextSecondary" />
     </LinearLayout>
 
     <LinearLayout

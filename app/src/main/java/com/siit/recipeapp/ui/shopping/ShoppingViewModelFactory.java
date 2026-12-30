@@ -18,6 +18,7 @@ import com.siit.recipeapp.domain.service.ProductService;
 import com.siit.recipeapp.domain.shopping.ShoppingService;
 import com.siit.recipeapp.data.remote.UserDataSession;
 
+// S2 Povezuje model kupovine sa skladistem aktivnog korisnika
 public final class ShoppingViewModelFactory implements ViewModelProvider.Factory {
     private final Context context;
 

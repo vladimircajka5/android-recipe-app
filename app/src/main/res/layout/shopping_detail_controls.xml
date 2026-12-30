@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -17,8 +21,8 @@
 
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/shopping_list_actions"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="@dimen/min_touch_target"
+            android:layout_height="@dimen/min_touch_target"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/shopping_list_actions"
             android:tooltipText="@string/shopping_list_actions"
@@ -26,8 +30,16 @@
             app:srcCompat="@drawable/ic_action_more"
             app:tint="?attr/colorOnSurface" />
     </LinearLayout>
-    <TextView android:id="@+id/shopping_detail_progress" android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/AppTextSecondary"/>
-    <TextView android:text="@string/shopping_archive_notice" android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/AppTextSecondary"/>
+    <TextView
+        android:id="@+id/shopping_detail_progress"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        style="@style/AppTextSecondary" />
+    <TextView
+        android:text="@string/shopping_archive_notice"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        style="@style/AppTextSecondary" />
     <com.google.android.material.button.MaterialButton
         android:id="@+id/shopping_mark_all"
         style="@style/SecondaryButton"
@@ -35,6 +47,17 @@
         android:layout_height="wrap_content"
         android:text="@string/shopping_mark_all"
         android:visibility="gone" />
-    <com.google.android.material.button.MaterialButton android:id="@+id/shopping_reactivate_list" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/shopping_reactivate_action" style="@style/PrimaryButton" android:visibility="gone"/>
-    <com.google.android.material.button.MaterialButton android:id="@+id/shopping_back" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/shopping_back" style="@style/Widget.Material3.Button.TextButton"/>
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/shopping_reactivate_list"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/shopping_reactivate_action"
+        style="@style/PrimaryButton"
+        android:visibility="gone" />
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/shopping_back"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/shopping_back"
+        style="@style/Widget.Material3.Button.TextButton" />
 </LinearLayout>

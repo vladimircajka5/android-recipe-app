@@ -36,6 +36,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+// S2 Prenosi odabrane sastojke recepta na listu za kupovinu
 public final class RecipeIngredientsToListFragment extends Fragment {
     private static final String ARG_RECIPE_NAME = "recipe_name";
     private static final String ARG_SERVINGS = "servings";
@@ -66,6 +67,8 @@ public final class RecipeIngredientsToListFragment extends Fragment {
         fragment.setArguments(arguments);
         return fragment;
     }
+
+    // ===== Zivotni ciklus =====
 
     @Override
     public void onCreate(@Nullable Bundle state) {
@@ -105,6 +108,25 @@ public final class RecipeIngredientsToListFragment extends Fragment {
         showIngredientMode(requireView());
         showDestination(requireView());
     }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle state) {
+        state.putBooleanArray(STATE_CHECKED, checkedIngredients);
+        state.putInt(STATE_MODE, ingredientMode);
+        state.putString(STATE_DESTINATION, destinationId);
+        super.onSaveInstanceState(state);
+    }
+
+    @Override
+    public void onDestroyView() {
+        if (amountDialog != null) {
+            amountDialog.dismiss();
+            amountDialog = null;
+        }
+        super.onDestroyView();
+    }
+
+    // ===== Izbor sastojaka =====
 
     private void setupIngredientSelection(View root) {
         LinearLayout choices = root.findViewById(R.id.recipe_shopping_ingredient_choices);
@@ -176,6 +198,8 @@ public final class RecipeIngredientsToListFragment extends Fragment {
                 format.format(row.getQuantity()) + " " + row.getUnit().getAbbreviation());
     }
 
+    // ===== Izbor liste =====
+
     private void setupDestination(View root) {
         root.findViewById(R.id.recipe_shopping_choose_list).setOnClickListener(view ->
                 getParentFragmentManager().beginTransaction()
@@ -206,6 +230,8 @@ public final class RecipeIngredientsToListFragment extends Fragment {
         root.findViewById(R.id.recipe_shopping_add)
                 .setEnabled(destinationId != null && !chosenIngredients().isEmpty());
     }
+
+    // ===== Dopuna kolicina i cuvanje =====
 
     private void addIngredients(View root) {
         showDestination(root);
@@ -307,22 +333,5 @@ public final class RecipeIngredientsToListFragment extends Fragment {
         Toast.makeText(requireContext(), R.string.recipe_shopping_added, Toast.LENGTH_SHORT).show();
         getParentFragmentManager().popBackStack();
         return true;
-    }
-
-    @Override
-    public void onSaveInstanceState(@NonNull Bundle state) {
-        state.putBooleanArray(STATE_CHECKED, checkedIngredients);
-        state.putInt(STATE_MODE, ingredientMode);
-        state.putString(STATE_DESTINATION, destinationId);
-        super.onSaveInstanceState(state);
-    }
-
-    @Override
-    public void onDestroyView() {
-        if (amountDialog != null) {
-            amountDialog.dismiss();
-            amountDialog = null;
-        }
-        super.onDestroyView();
     }
 }

@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+// S2 Uredjuje namirnicu, kolicinu i jedinicu na listi
 public final class ShoppingItemEditorFragment extends Fragment {
 
     private final List<Ingredient> ingredients = new ArrayList<>();
@@ -36,6 +37,8 @@ public final class ShoppingItemEditorFragment extends Fragment {
     public ShoppingItemEditorFragment() {
         super(R.layout.fragment_shopping_item_editor);
     }
+
+    // ===== Zivotni ciklus =====
 
     @Override
     public void onViewCreated(@NonNull View root, @Nullable Bundle state) {
@@ -73,12 +76,6 @@ public final class ShoppingItemEditorFragment extends Fragment {
         loaded = true;
     }
 
-    private void setupEditorActions(View root) {
-        ((TextView) root.findViewById(R.id.shopping_item_editor_title)).setText(editing ? R.string.shopping_item_edit_title : R.string.shopping_item_add_title);
-        root.findViewById(R.id.shopping_item_cancel).setOnClickListener(v -> getParentFragmentManager().popBackStack());
-        root.findViewById(R.id.shopping_item_save).setOnClickListener(v -> save());
-    }
-
     @Override
     public void onViewStateRestored(@Nullable Bundle state) {
         super.onViewStateRestored(state);
@@ -93,6 +90,37 @@ public final class ShoppingItemEditorFragment extends Fragment {
                 selectedIngredientId = boundIngredientId;
             }
         }
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle out) {
+        super.onSaveInstanceState(out);
+        View root = getView();
+        out.putString("draft_id", itemId);
+        if (root == null || !loaded) {
+            return;
+        }
+        out.putBoolean("draft_ready", true);
+        out.putString("ingredient_id", selectedIngredientId);
+        out.putString("ingredient_text", ((EditText) root.findViewById(R.id.shopping_item_ingredient)).getText().toString());
+        Spinner unitSpinner = root.findViewById(R.id.shopping_item_unit);
+        MeasurementUnit unit = ShoppingAmountFields.selectedUnit(unitSpinner);
+        out.putString("unit_id", unit == null ? null : unit.getId());
+        out.putString("quantity", ((EditText) root.findViewById(R.id.shopping_item_quantity)).getText().toString());
+    }
+
+    @Override
+    public void onDestroyView() {
+        loaded = false;
+        super.onDestroyView();
+    }
+
+    // ===== Kontrole i obnavljanje unosa =====
+
+    private void setupEditorActions(View root) {
+        ((TextView) root.findViewById(R.id.shopping_item_editor_title)).setText(editing ? R.string.shopping_item_edit_title : R.string.shopping_item_add_title);
+        root.findViewById(R.id.shopping_item_cancel).setOnClickListener(v -> getParentFragmentManager().popBackStack());
+        root.findViewById(R.id.shopping_item_save).setOnClickListener(v -> save());
     }
 
     private void bind(View root, ShoppingListItem item, Bundle state) {
@@ -169,6 +197,8 @@ public final class ShoppingItemEditorFragment extends Fragment {
         });
     }
 
+    // ===== Validacija i cuvanje stavke =====
+
     private void save() {
         View root = getView();
         if (root == null || !loaded) {
@@ -213,28 +243,5 @@ public final class ShoppingItemEditorFragment extends Fragment {
         TextView error = root.findViewById(R.id.shopping_item_editor_error);
         error.setText(text);
         error.setVisibility(View.VISIBLE);
-    }
-
-    @Override
-    public void onSaveInstanceState(@NonNull Bundle out) {
-        super.onSaveInstanceState(out);
-        View root = getView();
-        out.putString("draft_id", itemId);
-        if (root == null || !loaded) {
-            return;
-        }
-        out.putBoolean("draft_ready", true);
-        out.putString("ingredient_id", selectedIngredientId);
-        out.putString("ingredient_text", ((EditText) root.findViewById(R.id.shopping_item_ingredient)).getText().toString());
-        Spinner unitSpinner = root.findViewById(R.id.shopping_item_unit);
-        MeasurementUnit unit = ShoppingAmountFields.selectedUnit(unitSpinner);
-        out.putString("unit_id", unit == null ? null : unit.getId());
-        out.putString("quantity", ((EditText) root.findViewById(R.id.shopping_item_quantity)).getText().toString());
-    }
-
-    @Override
-    public void onDestroyView() {
-        loaded = false;
-        super.onDestroyView();
     }
 }

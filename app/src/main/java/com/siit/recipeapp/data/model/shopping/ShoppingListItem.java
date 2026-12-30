@@ -1,6 +1,7 @@
 package com.siit.recipeapp.data.model.shopping;
 
 /** A shopping line requires an explicit positive quantity and a unit. */
+// S2 Stavka liste sa kolicinom i oznakom kupovine
 public final class ShoppingListItem {
     private final String id;
     private final String shoppingListId;
@@ -25,10 +26,27 @@ public final class ShoppingListItem {
         this.purchased = purchased;
     }
 
-    public String getId() { return id; }
-    public String getShoppingListId() { return shoppingListId; }
-    public String getIngredientId() { return ingredientId; }
-    public double getQuantity() { return quantity; }
-    public String getUnitId() { return unitId; }
-    public boolean isPurchased() { return purchased; }
+    public String getId() {
+        return id;
+    }
+
+    public String getShoppingListId() {
+        return shoppingListId;
+    }
+
+    public String getIngredientId() {
+        return ingredientId;
+    }
+
+    public double getQuantity() {
+        return quantity;
+    }
+
+    public String getUnitId() {
+        return unitId;
+    }
+
+    public boolean isPurchased() {
+        return purchased;
+    }
 }

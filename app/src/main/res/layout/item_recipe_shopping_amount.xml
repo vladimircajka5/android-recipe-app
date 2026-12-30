@@ -3,7 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:paddingBottom="12dp">
+    android:paddingBottom="@dimen/spacing_medium">
 
     <TextView
         android:id="@+id/recipe_shopping_amount_name"
@@ -16,7 +16,7 @@
         style="@style/AppInput"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="@dimen/spacing_small"
         android:hint="@string/shopping_item_quantity_hint">
 
         <com.google.android.material.textfield.TextInputEditText
@@ -34,7 +34,7 @@
         android:id="@+id/recipe_shopping_amount_unit"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="@dimen/spacing_small"
         android:contentDescription="@string/pantry_unit_label" />
 
 </LinearLayout>

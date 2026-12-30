@@ -2,6 +2,7 @@ package com.siit.recipeapp.data.model.shopping;
 
 import java.time.LocalDateTime;
 
+// S2 Lista za kupovinu sa planiranim terminom i statusom
 public final class ShoppingList {
     private final String id;
     private final String ownerId;
@@ -22,11 +23,31 @@ public final class ShoppingList {
         this.status = status;
     }
 
-    public String getId() { return id; }
-    public String getOwnerId() { return ownerId; }
-    public String getName() { return name; }
-    public LocalDateTime getCreatedAt() { return createdAt; }
-    public LocalDateTime getPlannedPurchaseAt() { return plannedPurchaseAt; }
-    public boolean isPermanent() { return permanent; }
-    public ShoppingListStatus getStatus() { return status; }
+    public String getId() {
+        return id;
+    }
+
+    public String getOwnerId() {
+        return ownerId;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public LocalDateTime getPlannedPurchaseAt() {
+        return plannedPurchaseAt;
+    }
+
+    public boolean isPermanent() {
+        return permanent;
+    }
+
+    public ShoppingListStatus getStatus() {
+        return status;
+    }
 }

@@ -12,6 +12,7 @@ import com.siit.recipeapp.data.model.ingredient.MeasurementUnit;
 import java.util.ArrayList;
 import java.util.List;
 
+// S2 Priprema merne jedinice i proverava unos kolicine
 final class ShoppingAmountFields {
     private static final List<MeasurementUnit> UNITS = MeasurementUnit.STANDARD_UNITS;
 

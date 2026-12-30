@@ -21,6 +21,7 @@ import com.siit.recipeapp.data.model.shopping.ShoppingListStatus;
 import java.util.ArrayList;
 import java.util.List;
 
+// S2 Prikazuje aktivne i arhivirane liste i omogucava odabir liste
 public final class ShoppingListsFragment extends Fragment {
     static final String PICK_RESULT = "recipe_shopping_list_picked";
     static final String PICKED_LIST_ID = "list_id";
@@ -43,6 +44,8 @@ public final class ShoppingListsFragment extends Fragment {
         fragment.setArguments(arguments);
         return fragment;
     }
+
+    // ===== Zivotni ciklus =====
 
     @Override
     public void onViewCreated(@NonNull View root, @Nullable Bundle state) {
@@ -75,6 +78,20 @@ public final class ShoppingListsFragment extends Fragment {
         }
     }
 
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putBoolean(STATE_SHOWING_ARCHIVED, showingArchived);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        refresh();
+    }
+
+    // ===== Odabir i otvaranje liste =====
+
     private boolean isPicker() {
         Bundle arguments = getArguments();
         return arguments != null && arguments.getBoolean(ARG_PICK_LIST);
@@ -99,17 +116,7 @@ public final class ShoppingListsFragment extends Fragment {
         getParentFragmentManager().popBackStack();
     }
 
-    @Override
-    public void onSaveInstanceState(@NonNull Bundle state) {
-        super.onSaveInstanceState(state);
-        state.putBoolean(STATE_SHOWING_ARCHIVED, showingArchived);
-    }
-
-    @Override
-    public void onResume() {
-        super.onResume();
-        refresh();
-    }
+    // ===== Prikaz aktivnih i arhiviranih lista =====
 
     private void refresh() {
         View root = requireView();
@@ -139,6 +146,8 @@ public final class ShoppingListsFragment extends Fragment {
         }
     }
 
+    // ===== Brisanje liste =====
+
     private void confirmDeleteList(String listId) {
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.shopping_delete_list)
@@ -150,6 +159,8 @@ public final class ShoppingListsFragment extends Fragment {
                 })
                 .show();
     }
+
+    // ===== Adapter lista =====
 
     private final class ShoppingAdapter extends BaseAdapter {
         @Override
