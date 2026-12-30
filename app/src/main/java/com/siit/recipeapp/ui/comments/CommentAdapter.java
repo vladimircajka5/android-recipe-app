@@ -22,6 +22,7 @@ final class CommentAdapter extends ListAdapter<CommentAdapter.Row, CommentAdapte
     interface Actions {
         void reply(RecipeComment comment);
         void toggleReplies(String commentId);
+        void continueThread(String commentId);
         void edit(RecipeComment comment);
         void delete(RecipeComment comment);
         void reportComment(RecipeComment comment);
@@ -34,13 +35,16 @@ final class CommentAdapter extends ListAdapter<CommentAdapter.Row, CommentAdapte
         final List<Uri> photos;
         final int replyCount;
         final boolean repliesExpanded;
+        final boolean canContinue;
 
-        Row(RecipeComment comment, int depth, List<Uri> photos, int replyCount, boolean repliesExpanded) {
+        Row(RecipeComment comment, int depth, List<Uri> photos, int replyCount,
+            boolean repliesExpanded, boolean canContinue) {
             this.comment = comment;
             this.depth = depth;
             this.photos = photos;
             this.replyCount = replyCount;
             this.repliesExpanded = repliesExpanded;
+            this.canContinue = canContinue;
         }
     }
 
@@ -57,6 +61,7 @@ final class CommentAdapter extends ListAdapter<CommentAdapter.Row, CommentAdapte
             return before.depth == after.depth
                     && before.replyCount == after.replyCount
                     && before.repliesExpanded == after.repliesExpanded
+                    && before.canContinue == after.canContinue
                     && oldComment.authorId.equals(newComment.authorId)
                     && oldComment.authorName.equals(newComment.authorName)
                     && oldComment.body.equals(newComment.body)
@@ -72,6 +77,7 @@ final class CommentAdapter extends ListAdapter<CommentAdapter.Row, CommentAdapte
 
     CommentAdapter(String ownerId, Actions actions) {
         super(DIFF);
+        setStateRestorationPolicy(StateRestorationPolicy.PREVENT_WHEN_EMPTY);
         this.ownerId = ownerId;
         this.actions = actions;
     }
@@ -94,7 +100,7 @@ final class CommentAdapter extends ListAdapter<CommentAdapter.Row, CommentAdapte
                 photo -> actions.previewPhoto(comment, photo));
 
         ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) holder.itemView.getLayoutParams();
-        int indentation = Math.round(Math.min(row.depth, 4) * 12 * holder.itemView.getResources().getDisplayMetrics().density);
+        int indentation = Math.round(row.depth * 12 * holder.itemView.getResources().getDisplayMetrics().density);
         params.setMarginStart(indentation);
         holder.itemView.setLayoutParams(params);
 
@@ -115,6 +121,12 @@ final class CommentAdapter extends ListAdapter<CommentAdapter.Row, CommentAdapte
             return;
         }
 
+        if (row.canContinue) {
+            button.setText(R.string.recipe_comment_continue_thread);
+            button.setVisibility(View.VISIBLE);
+            button.setOnClickListener(view -> actions.continueThread(row.comment.id));
+            return;
+        }
         if (row.repliesExpanded) {
             button.setText(R.string.recipe_comment_hide_replies);
         } else {

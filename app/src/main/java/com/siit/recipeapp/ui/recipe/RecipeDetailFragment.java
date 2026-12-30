@@ -12,12 +12,14 @@ import android.view.ViewGroup;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.OneShotPreDrawListener;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -61,6 +63,11 @@ public class RecipeDetailFragment extends Fragment {
     private static final String ARG_PUBLIC_ID = "public_recipe_id";
     private static final String STATE_SERVINGS = "selected_servings";
     private static final String STATE_EXPANDED_REPLIES = "expanded_comment_replies";
+    private static final String STATE_DISCUSSION_SCROLL = "discussion_scroll";
+    private static final int[] DETAIL_SECTIONS = {
+            R.id.content_ingredients, R.id.content_allergens, R.id.content_info, R.id.content_steps,
+            R.id.content_manage, R.id.content_modifications, R.id.content_discussion
+    };
 
     // Svojstva
 
@@ -71,6 +78,8 @@ public class RecipeDetailFragment extends Fragment {
     private RecipeRatings ratings;
     private RecipeDiscussion discussion;
     private final Set<String> expandedReplies = new HashSet<>();
+    private final Set<Integer> expandedSections = new HashSet<>();
+    private int pendingDiscussionScroll = -1;
 
     private String favoriteRecipeId;
     private boolean favorite;
@@ -129,6 +138,12 @@ public class RecipeDetailFragment extends Fragment {
     public void onCreate(@Nullable Bundle state) {
         super.onCreate(state);
         if (state != null) {
+            pendingDiscussionScroll = state.getInt(STATE_DISCUSSION_SCROLL, -1);
+            for (int id : DETAIL_SECTIONS) {
+                if (state.getBoolean("section_" + id)) {
+                    expandedSections.add(id);
+                }
+            }
             ArrayList<String> restored = state.getStringArrayList(STATE_EXPANDED_REPLIES);
             if (restored != null) {
                 expandedReplies.addAll(restored);
@@ -155,13 +170,13 @@ public class RecipeDetailFragment extends Fragment {
         root.findViewById(R.id.recipe_rating_stars).setEnabled(false);
         root.findViewById(R.id.recipe_add_comment).setEnabled(false);
 
-        bindSection(root, R.id.header_ingredients, R.id.content_ingredients, R.id.arrow_ingredients, state);
-        bindSection(root, R.id.header_allergens, R.id.content_allergens, R.id.arrow_allergens, state);
-        bindSection(root, R.id.header_info, R.id.content_info, R.id.arrow_info, state);
-        bindSection(root, R.id.header_steps, R.id.content_steps, R.id.arrow_steps, state);
-        bindSection(root, R.id.header_manage, R.id.content_manage, R.id.arrow_manage, state);
-        bindSection(root, R.id.header_modifications, R.id.content_modifications, R.id.arrow_modifications, state);
-        bindSection(root, R.id.header_discussion, R.id.content_discussion, R.id.arrow_discussion, state);
+        bindSection(root, R.id.header_ingredients, R.id.content_ingredients, R.id.arrow_ingredients);
+        bindSection(root, R.id.header_allergens, R.id.content_allergens, R.id.arrow_allergens);
+        bindSection(root, R.id.header_info, R.id.content_info, R.id.arrow_info);
+        bindSection(root, R.id.header_steps, R.id.content_steps, R.id.arrow_steps);
+        bindSection(root, R.id.header_manage, R.id.content_manage, R.id.arrow_manage);
+        bindSection(root, R.id.header_modifications, R.id.content_modifications, R.id.arrow_modifications);
+        bindSection(root, R.id.header_discussion, R.id.content_discussion, R.id.arrow_discussion);
         hidePlaceholderControls(root);
 
         root.findViewById(R.id.recipe_detail_scroll).setVisibility(View.GONE);
@@ -195,18 +210,15 @@ public class RecipeDetailFragment extends Fragment {
         super.onSaveInstanceState(outState);
         outState.putInt(STATE_SERVINGS, selectedServings);
         outState.putStringArrayList(STATE_EXPANDED_REPLIES, new ArrayList<>(expandedReplies));
-        if (getView() != null) {
-            int[] sections = {
-                    R.id.content_ingredients, R.id.content_allergens, R.id.content_info, R.id.content_steps,
-                    R.id.content_manage, R.id.content_modifications, R.id.content_discussion};
-            for (int id : sections) {
-                outState.putBoolean("section_" + id, requireView().findViewById(id).getVisibility() == View.VISIBLE);
-            }
+        outState.putInt(STATE_DISCUSSION_SCROLL, discussionScrollPosition());
+        for (int id : expandedSections) {
+            outState.putBoolean("section_" + id, true);
         }
     }
 
     @Override
     public void onDestroyView() {
+        pendingDiscussionScroll = discussionScrollPosition();
         FavoriteMotion.reset(requireView().findViewById(R.id.btn_recipe_detail_favorite));
         stopObservingFavorites();
         stopObservingModifications();
@@ -892,14 +904,19 @@ public class RecipeDetailFragment extends Fragment {
     }
 
     // Prosirivanje i skupljanje odeljaka
-    private void bindSection(View root, int headerId, int contentId, int arrowId, Bundle state) {
+    private void bindSection(View root, int headerId, int contentId, int arrowId) {
         View header = root.findViewById(headerId);
         View content = root.findViewById(contentId);
         View arrow = root.findViewById(arrowId);
-        if (state != null && state.getBoolean("section_" + contentId)) content.setVisibility(View.VISIBLE);
+        content.setVisibility(expandedSections.contains(contentId) ? View.VISIBLE : View.GONE);
         updateSection(header, content, arrow);
         View.OnClickListener toggle = v -> {
-            content.setVisibility(content.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
+            if (expandedSections.remove(contentId)) {
+                content.setVisibility(View.GONE);
+            } else {
+                expandedSections.add(contentId);
+                content.setVisibility(View.VISIBLE);
+            }
             updateSection(header, content, arrow);
         };
         header.setOnClickListener(toggle);
@@ -929,8 +946,31 @@ public class RecipeDetailFragment extends Fragment {
         ratings = new RecipeRatings(this, root, recipeId);
         ratings.start();
         root.findViewById(R.id.recipe_add_comment).setEnabled(true);
-        discussion = new RecipeDiscussion(this, root, recipeId, expandedReplies);
+        discussion = new RecipeDiscussion(this, root, recipeId, expandedReplies,
+                () -> restoreDiscussionScroll(root));
         discussion.start();
+    }
+
+    private int discussionScrollPosition() {
+        View root = getView();
+        if (pendingDiscussionScroll >= 0 || root == null || !expandedSections.contains(R.id.content_discussion)) {
+            return pendingDiscussionScroll;
+        }
+        ScrollView scroll = root.findViewById(R.id.recipe_detail_scroll);
+        return scroll.getVisibility() == View.VISIBLE ? scroll.getScrollY() : -1;
+    }
+
+    private void restoreDiscussionScroll(View root) {
+        if (getView() != root || pendingDiscussionScroll < 0) {
+            return;
+        }
+        ScrollView scroll = root.findViewById(R.id.recipe_detail_scroll);
+        OneShotPreDrawListener.add(scroll, () -> {
+            if (getView() == root && pendingDiscussionScroll >= 0) {
+                scroll.scrollTo(0, pendingDiscussionScroll);
+                pendingDiscussionScroll = -1;
+            }
+        });
     }
 
     private void bindRecipeReport(View root, @Nullable String recipeId) {
