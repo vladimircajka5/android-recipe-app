@@ -33,6 +33,7 @@ import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public final class RecipeDiscussion implements CommentAdapter.Actions {
     private static final String TAG = "RecipeDiscussion";
@@ -49,15 +50,18 @@ public final class RecipeDiscussion implements CommentAdapter.Actions {
     private final RecyclerView list;
     private final TextView message;
     private final Spinner sort;
+    private final Set<String> expandedReplies;
     private List<RecipeComment> comments = Collections.emptyList();
     private ListenerRegistration listener;
     private AlertDialog deletionDialog;
     private boolean loaded;
 
-    public RecipeDiscussion(RecipeDetailFragment fragment, View root, String recipeId) {
+    public RecipeDiscussion(RecipeDetailFragment fragment, View root, String recipeId,
+                            Set<String> expandedReplies) {
         this.fragment = fragment;
         this.root = root;
         this.recipeId = recipeId;
+        this.expandedReplies = expandedReplies;
         activity = (MainActivity) fragment.requireActivity();
         ownerId = UserDataSession.currentOwnerId(activity);
         repository = ownerId == null ? null : new FirebaseCommentRepository(recipeId, ownerId);
@@ -87,6 +91,13 @@ public final class RecipeDiscussion implements CommentAdapter.Actions {
             return;
         }
         message.setText(R.string.recipe_discussion_loading);
+        fragment.getChildFragmentManager().setFragmentResultListener(
+                RecipeFeedbackDialogFragment.REPLY_POSTED, fragment.getViewLifecycleOwner(), (key, result) -> {
+                    String parentId = result.getString(RecipeFeedbackDialogFragment.PARENT_ID);
+                    if (parentId != null && expandedReplies.add(parentId) && loaded) {
+                        render();
+                    }
+                });
         listener = repository.observe(new FirebaseCommentRepository.Observer() {
             @Override
             public void onComments(List<RecipeComment> updated) {
@@ -126,26 +137,38 @@ public final class RecipeDiscussion implements CommentAdapter.Actions {
 
         List<CommentAdapter.Row> rows = new ArrayList<>();
         Deque<CommentAdapter.Row> pending = new ArrayDeque<>();
-        pushRows(pending, roots, 0);
+        pushRows(pending, roots, 0, children);
         while (!pending.isEmpty()) {
             CommentAdapter.Row row = pending.pop();
             rows.add(row);
-            List<RecipeComment> replies = children.getOrDefault(row.comment.id, Collections.emptyList());
-            pushRows(pending, replies, row.depth + 1);
+            if (row.repliesExpanded) {
+                pushRows(pending, children.get(row.comment.id), row.depth + 1, children);
+            }
         }
-        adapter.show(rows);
+        adapter.submitList(rows);
         list.setVisibility(rows.isEmpty() ? View.GONE : View.VISIBLE);
         message.setVisibility(rows.isEmpty() ? View.VISIBLE : View.GONE);
         message.setText(R.string.recipe_discussion_empty);
     }
 
-    private void pushRows(Deque<CommentAdapter.Row> pending, List<RecipeComment> siblings, int depth) {
+    private void pushRows(Deque<CommentAdapter.Row> pending, List<RecipeComment> siblings, int depth,
+                          Map<String, List<RecipeComment>> children) {
         for (int i = siblings.size() - 1; i >= 0; i--) {
             RecipeComment comment = siblings.get(i);
             List<Uri> attachments = SupabaseCommentPhotos.downloadUris(comment.authorId, recipeId,
                     comment.id, comment.photoIds);
-            pending.push(new CommentAdapter.Row(comment, depth, attachments));
+            int replyCount = children.getOrDefault(comment.id, Collections.emptyList()).size();
+            boolean repliesExpanded = replyCount > 0 && expandedReplies.contains(comment.id);
+            pending.push(new CommentAdapter.Row(comment, depth, attachments, replyCount, repliesExpanded));
         }
+    }
+
+    @Override
+    public void toggleReplies(String commentId) {
+        if (!expandedReplies.remove(commentId)) {
+            expandedReplies.add(commentId);
+        }
+        render();
     }
 
     private void openEditor(RecipeComment comment, boolean editing) {
@@ -237,6 +260,7 @@ public final class RecipeDiscussion implements CommentAdapter.Actions {
     }
 
     public void stop() {
+        fragment.getChildFragmentManager().clearFragmentResultListener(RecipeFeedbackDialogFragment.REPLY_POSTED);
         if (listener != null) {
             listener.remove();
         }

@@ -47,6 +47,7 @@ import com.siit.recipeapp.ui.shopping.RecipeIngredientsToListFragment;
 
 import java.text.NumberFormat;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -59,6 +60,7 @@ public class RecipeDetailFragment extends Fragment {
     private static final String ARG_SAVED_ID = "saved_recipe_id";
     private static final String ARG_PUBLIC_ID = "public_recipe_id";
     private static final String STATE_SERVINGS = "selected_servings";
+    private static final String STATE_EXPANDED_REPLIES = "expanded_comment_replies";
 
     // Svojstva
 
@@ -68,6 +70,7 @@ public class RecipeDetailFragment extends Fragment {
     private boolean stepPhotoReportingAvailable;
     private RecipeRatings ratings;
     private RecipeDiscussion discussion;
+    private final Set<String> expandedReplies = new HashSet<>();
 
     private String favoriteRecipeId;
     private boolean favorite;
@@ -121,6 +124,17 @@ public class RecipeDetailFragment extends Fragment {
 
 
     // ===== Zivotni ciklus =====
+
+    @Override
+    public void onCreate(@Nullable Bundle state) {
+        super.onCreate(state);
+        if (state != null) {
+            ArrayList<String> restored = state.getStringArrayList(STATE_EXPANDED_REPLIES);
+            if (restored != null) {
+                expandedReplies.addAll(restored);
+            }
+        }
+    }
 
     @Override
     public void onViewCreated(@NonNull View root, @Nullable Bundle state) {
@@ -180,6 +194,7 @@ public class RecipeDetailFragment extends Fragment {
     public void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putInt(STATE_SERVINGS, selectedServings);
+        outState.putStringArrayList(STATE_EXPANDED_REPLIES, new ArrayList<>(expandedReplies));
         if (getView() != null) {
             int[] sections = {
                     R.id.content_ingredients, R.id.content_allergens, R.id.content_info, R.id.content_steps,
@@ -914,7 +929,7 @@ public class RecipeDetailFragment extends Fragment {
         ratings = new RecipeRatings(this, root, recipeId);
         ratings.start();
         root.findViewById(R.id.recipe_add_comment).setEnabled(true);
-        discussion = new RecipeDiscussion(this, root, recipeId);
+        discussion = new RecipeDiscussion(this, root, recipeId, expandedReplies);
         discussion.start();
     }
 

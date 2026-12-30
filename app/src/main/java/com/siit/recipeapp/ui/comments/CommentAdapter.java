@@ -8,18 +8,20 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.DiffUtil;
+import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.recipe.RecipeComment;
 
 import java.text.DateFormat;
-import java.util.ArrayList;
 import java.util.List;
 
-final class CommentAdapter extends RecyclerView.Adapter<CommentAdapter.Holder> {
+final class CommentAdapter extends ListAdapter<CommentAdapter.Row, CommentAdapter.Holder> {
     interface Actions {
         void reply(RecipeComment comment);
+        void toggleReplies(String commentId);
         void edit(RecipeComment comment);
         void delete(RecipeComment comment);
         void reportComment(RecipeComment comment);
@@ -30,28 +32,48 @@ final class CommentAdapter extends RecyclerView.Adapter<CommentAdapter.Holder> {
         final RecipeComment comment;
         final int depth;
         final List<Uri> photos;
+        final int replyCount;
+        final boolean repliesExpanded;
 
-        Row(RecipeComment comment, int depth, List<Uri> photos) {
+        Row(RecipeComment comment, int depth, List<Uri> photos, int replyCount, boolean repliesExpanded) {
             this.comment = comment;
             this.depth = depth;
             this.photos = photos;
+            this.replyCount = replyCount;
+            this.repliesExpanded = repliesExpanded;
         }
     }
 
-    private final List<Row> rows = new ArrayList<>();
+    private static final DiffUtil.ItemCallback<Row> DIFF = new DiffUtil.ItemCallback<>() {
+        @Override
+        public boolean areItemsTheSame(@NonNull Row before, @NonNull Row after) {
+            return before.comment.id.equals(after.comment.id);
+        }
+
+        @Override
+        public boolean areContentsTheSame(@NonNull Row before, @NonNull Row after) {
+            RecipeComment oldComment = before.comment;
+            RecipeComment newComment = after.comment;
+            return before.depth == after.depth
+                    && before.replyCount == after.replyCount
+                    && before.repliesExpanded == after.repliesExpanded
+                    && oldComment.authorId.equals(newComment.authorId)
+                    && oldComment.authorName.equals(newComment.authorName)
+                    && oldComment.body.equals(newComment.body)
+                    && oldComment.createdAt.equals(newComment.createdAt)
+                    && oldComment.photoIds.equals(newComment.photoIds)
+                    && before.photos.equals(after.photos);
+        }
+    };
+
     private final DateFormat format = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT);
     private final String ownerId;
     private final Actions actions;
 
     CommentAdapter(String ownerId, Actions actions) {
+        super(DIFF);
         this.ownerId = ownerId;
         this.actions = actions;
-    }
-
-    void show(List<Row> visibleRows) {
-        rows.clear();
-        rows.addAll(visibleRows);
-        notifyDataSetChanged();
     }
 
     @NonNull
@@ -63,7 +85,7 @@ final class CommentAdapter extends RecyclerView.Adapter<CommentAdapter.Holder> {
 
     @Override
     public void onBindViewHolder(@NonNull Holder holder, int position) {
-        Row row = rows.get(position);
+        Row row = getItem(position);
         RecipeComment comment = row.comment;
         holder.author.setText(comment.authorName);
         holder.date.setText(format.format(comment.createdAt));
@@ -83,11 +105,24 @@ final class CommentAdapter extends RecyclerView.Adapter<CommentAdapter.Holder> {
         holder.edit.setOnClickListener(view -> actions.edit(comment));
         holder.delete.setOnClickListener(view -> actions.delete(comment));
         holder.report.setOnClickListener(view -> actions.reportComment(comment));
+        bindReplies(holder.toggleReplies, row);
     }
 
-    @Override
-    public int getItemCount() {
-        return rows.size();
+    private void bindReplies(TextView button, Row row) {
+        if (row.replyCount == 0) {
+            button.setVisibility(View.GONE);
+            button.setOnClickListener(null);
+            return;
+        }
+
+        if (row.repliesExpanded) {
+            button.setText(R.string.recipe_comment_hide_replies);
+        } else {
+            button.setText(button.getResources().getQuantityString(
+                    R.plurals.recipe_comment_show_replies, row.replyCount, row.replyCount));
+        }
+        button.setVisibility(View.VISIBLE);
+        button.setOnClickListener(view -> actions.toggleReplies(row.comment.id));
     }
 
     static final class Holder extends RecyclerView.ViewHolder {
@@ -100,6 +135,7 @@ final class CommentAdapter extends RecyclerView.Adapter<CommentAdapter.Holder> {
         final View edit;
         final View delete;
         final View report;
+        final TextView toggleReplies;
 
         Holder(View itemView) {
             super(itemView);
@@ -112,6 +148,7 @@ final class CommentAdapter extends RecyclerView.Adapter<CommentAdapter.Holder> {
             edit = itemView.findViewById(R.id.recipe_comment_edit);
             delete = itemView.findViewById(R.id.recipe_comment_delete);
             report = itemView.findViewById(R.id.recipe_comment_report);
+            toggleReplies = itemView.findViewById(R.id.recipe_comment_toggle_replies);
         }
     }
 }
