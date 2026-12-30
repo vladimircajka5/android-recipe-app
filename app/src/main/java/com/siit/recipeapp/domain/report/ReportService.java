@@ -1,4 +1,4 @@
-package com.siit.recipeapp.domain.service;
+package com.siit.recipeapp.domain.report;
 
 import android.util.Log;
 

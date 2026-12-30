@@ -16,7 +16,7 @@ import com.siit.recipeapp.data.model.location.Location;
 import com.siit.recipeapp.data.model.map.RecipeMapEntry;
 import com.siit.recipeapp.data.model.report.ReportTarget;
 import com.siit.recipeapp.domain.service.RecipeMapRatingService;
-import com.siit.recipeapp.domain.service.ReportService;
+import com.siit.recipeapp.domain.report.ReportService;
 
 import java.util.ArrayList;
 import java.util.List;
