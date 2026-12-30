@@ -38,7 +38,7 @@ public final class CommentPhotoPreviewFragment extends DialogFragment {
     @Override
     public Dialog onCreateDialog(@Nullable Bundle state) {
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(requireContext());
-        View content = LayoutInflater.from(builder.getContext()).inflate(R.layout.item_recipe_reportable_photo, null);
+        View content = LayoutInflater.from(builder.getContext()).inflate(R.layout.dialog_comment_photo_preview, null);
         ImageView image = content.findViewById(R.id.recipe_reportable_photo_image);
         image.getLayoutParams().height = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
         Uri uri = requireArguments().getParcelable(ARG_URI, Uri.class);
