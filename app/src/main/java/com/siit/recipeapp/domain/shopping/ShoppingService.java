@@ -1,4 +1,4 @@
-package com.siit.recipeapp.domain.service;
+package com.siit.recipeapp.domain.shopping;
 
 import com.siit.recipeapp.data.model.recipe.RecipeIngredient;
 import com.siit.recipeapp.data.model.shopping.ShoppingList;

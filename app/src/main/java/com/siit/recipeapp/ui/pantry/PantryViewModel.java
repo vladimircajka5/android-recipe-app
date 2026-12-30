@@ -6,7 +6,7 @@ import com.siit.recipeapp.data.model.ingredient.Ingredient;
 import com.siit.recipeapp.data.model.ingredient.Product;
 import com.siit.recipeapp.data.model.pantry.PantryItem;
 import com.siit.recipeapp.domain.service.IngredientService;
-import com.siit.recipeapp.domain.service.PantryService;
+import com.siit.recipeapp.domain.pantry.PantryService;
 import com.siit.recipeapp.domain.service.ProductService;
 import java.time.LocalDate;
 import java.util.List;

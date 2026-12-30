@@ -19,7 +19,7 @@ import com.siit.recipeapp.data.repository.firebase.FirebaseRecipeCatalogReposito
 import com.siit.recipeapp.data.repository.firebase.FirebaseRecipeHistoryRepository;
 import com.siit.recipeapp.data.repository.room.RoomPantryRepository;
 import com.siit.recipeapp.data.repository.room.RoomProductRepository;
-import com.siit.recipeapp.domain.service.PantryService;
+import com.siit.recipeapp.domain.pantry.PantryService;
 import com.siit.recipeapp.domain.service.RecipeIngredientAvailability;
 import com.siit.recipeapp.domain.service.RecipeIngredientAvailability.MissingIngredient;
 import com.siit.recipeapp.domain.service.ReportService;
