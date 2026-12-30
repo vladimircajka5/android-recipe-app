@@ -4,7 +4,7 @@
     android:layout_height="wrap_content"
     android:orientation="vertical"
     android:paddingHorizontal="24dp"
-    android:paddingTop="8dp">
+    android:paddingTop="@dimen/spacing_small">
 
     <EditText
         android:id="@+id/product_package_count"

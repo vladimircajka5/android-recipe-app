@@ -32,7 +32,7 @@
                 android:id="@+id/product_review_result"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="@dimen/spacing_small"
                 style="@style/AppTextSecondary" />
 
             <EditText
@@ -67,7 +67,7 @@
                 android:id="@+id/product_suggestion"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="@dimen/spacing_small"
                 style="@style/AppTextSecondary" />
 
             <LinearLayout
@@ -136,7 +136,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="@dimen/spacing_small"
                 android:labelFor="@id/product_package_count"
                 android:text="@string/product_package_count_hint"
                 style="@style/AppTextSecondary" />

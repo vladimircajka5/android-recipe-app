@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+// S2 Prikazuje stanje ostave i omogucava pretragu namirnica
 public final class PantryFragment extends Fragment {
     private final List<PantryItem> items = new ArrayList<>();
     private final Map<String, Ingredient> ingredients = new HashMap<>();
@@ -38,6 +39,8 @@ public final class PantryFragment extends Fragment {
     public PantryFragment() {
         super(R.layout.fragment_pantry);
     }
+
+    // ===== Zivotni ciklus =====
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
@@ -65,6 +68,25 @@ public final class PantryFragment extends Fragment {
         });
     }
 
+    @Override
+    public void onResume() {
+        super.onResume();
+
+        ingredients.clear();
+        for (Ingredient ingredient : viewModel.getIngredients()) {
+            ingredients.put(ingredient.getId(), ingredient);
+        }
+
+        products.clear();
+        for (Product product : viewModel.getProducts()) {
+            products.put(product.getId(), product);
+        }
+
+        updateVisible();
+    }
+
+    // ===== Kontrole pretrage =====
+
     private void setupListControls(View view) {
         ListView list = view.findViewById(R.id.pantry_list);
         list.setAdapter(adapter);
@@ -83,22 +105,7 @@ public final class PantryFragment extends Fragment {
         });
     }
 
-    @Override
-    public void onResume() {
-        super.onResume();
-
-        ingredients.clear();
-        for (Ingredient ingredient : viewModel.getIngredients()) {
-            ingredients.put(ingredient.getId(), ingredient);
-        }
-
-        products.clear();
-        for (Product product : viewModel.getProducts()) {
-            products.put(product.getId(), product);
-        }
-
-        updateVisible();
-    }
+    // ===== Prikaz namirnica =====
 
     private void updateVisible() {
         View root = getView();
@@ -130,30 +137,6 @@ public final class PantryFragment extends Fragment {
         text.setVisibility(View.VISIBLE);
     }
 
-    private void openScanner() {
-        getParentFragmentManager().beginTransaction().replace(R.id.fragment_container, new BarcodeScannerFragment())
-                .addToBackStack("pantry-scanner").commit();
-    }
-
-    private void confirmDeleteItem(String itemId) {
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.pantry_delete_title)
-                .setMessage(R.string.pantry_delete_message)
-                .setNegativeButton(R.string.pantry_cancel, null)
-                .setPositiveButton(R.string.pantry_delete, (dialog, which) -> viewModel.removeItem(itemId))
-                .show();
-    }
-
-    private void openEditor(String id) {
-        PantryEditorFragment editor = new PantryEditorFragment();
-        Bundle args = new Bundle();
-        args.putString(PantryEditorFragment.ARG_ITEM_ID, id);
-        editor.setArguments(args);
-        getParentFragmentManager().beginTransaction().replace(R.id.fragment_container, editor)
-                .addToBackStack("pantry-editor").commit();
-    }
-
-
     private String formatQuantity(PantryItem item) {
         Double quantity = item.getQuantity();
         Product product = item.getProductId() == null ? null : products.get(item.getProductId());
@@ -179,6 +162,34 @@ public final class PantryFragment extends Fragment {
         return getString(R.string.pantry_package_amount, count,
                 Double.toString(product.getPackageQuantity()), abbreviation);
     }
+
+    // ===== Akcije nad ostavom =====
+
+    private void openScanner() {
+        getParentFragmentManager().beginTransaction().replace(R.id.fragment_container, new BarcodeScannerFragment())
+                .addToBackStack("pantry-scanner").commit();
+    }
+
+    private void confirmDeleteItem(String itemId) {
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.pantry_delete_title)
+                .setMessage(R.string.pantry_delete_message)
+                .setNegativeButton(R.string.pantry_cancel, null)
+                .setPositiveButton(R.string.pantry_delete, (dialog, which) -> viewModel.removeItem(itemId))
+                .show();
+    }
+
+    private void openEditor(String id) {
+        PantryEditorFragment editor = new PantryEditorFragment();
+        Bundle args = new Bundle();
+        args.putString(PantryEditorFragment.ARG_ITEM_ID, id);
+        editor.setArguments(args);
+        getParentFragmentManager().beginTransaction().replace(R.id.fragment_container, editor)
+                .addToBackStack("pantry-editor").commit();
+    }
+
+
+    // ===== Adapter liste =====
 
     private final class PantryAdapter extends BaseAdapter {
         private final List<PantryItem> visible = new ArrayList<>();
