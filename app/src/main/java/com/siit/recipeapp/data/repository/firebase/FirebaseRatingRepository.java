@@ -50,7 +50,9 @@ public final class FirebaseRatingRepository {
                 }
                 count++;
                 total += stars;
-                if (document.getId().equals(ownerId)) ownStars = stars.intValue();
+                if (document.getId().equals(ownerId)) {
+                    ownStars = stars.intValue();
+                }
             }
             observer.onRatingsChanged(count == 0 ? 0 : (double) total / count, count, ownStars);
         });
