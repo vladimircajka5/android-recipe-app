@@ -7,6 +7,7 @@ import com.siit.recipeapp.data.model.ingredient.MeasurementUnit;
 import com.siit.recipeapp.data.model.shopping.ShoppingListItem;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Locale;
 
 final class ShoppingScreenHelper {
@@ -27,10 +28,22 @@ final class ShoppingScreenHelper {
                 .replace(R.id.fragment_container, destination).addToBackStack("shopping").commit();
     }
 
+    static int countPurchased(List<ShoppingListItem> items) {
+        int purchased = 0;
+        for (ShoppingListItem item : items) {
+            if (item.isPurchased()) {
+                purchased++;
+            }
+        }
+        return purchased;
+    }
+
     static String amount(ShoppingListItem item) {
         String label = item.getUnitId();
         for (MeasurementUnit unit : MeasurementUnit.STANDARD_UNITS) {
-            if (unit.getId().equals(item.getUnitId())) label = unit.getAbbreviation();
+            if (unit.getId().equals(item.getUnitId())) {
+                label = unit.getAbbreviation();
+            }
         }
         return Double.toString(item.getQuantity()) + " " + label;
     }

@@ -70,7 +70,9 @@ public final class ShoppingDetailFragment extends Fragment {
         PopupMenu popup = new PopupMenu(requireContext(), anchor);
         popup.inflate(R.menu.shopping_list_actions);
         popup.setOnMenuItemClickListener(item -> {
-            if (item.getItemId() != R.id.shopping_copy_list) return false;
+            if (item.getItemId() != R.id.shopping_copy_list) {
+                return false;
+            }
 
             ShoppingList copy = viewModel.copyList(listId);
             if (copy != null) {
@@ -115,8 +117,7 @@ public final class ShoppingDetailFragment extends Fragment {
             items.addAll(viewModel.itemsFor(listId));
         }
         adapter.notifyDataSetChanged();
-        int purchased = 0;
-        for (ShoppingListItem item : items) if (item.isPurchased()) purchased++;
+        int purchased = ShoppingScreenHelper.countPurchased(items);
         ((TextView) root.findViewById(R.id.shopping_detail_progress)).setText(getString(R.string.shopping_progress, purchased, items.size()));
         root.findViewById(R.id.shopping_mark_all).setEnabled(purchased < items.size());
         root.findViewById(R.id.shopping_items).setVisibility(items.isEmpty() ? View.GONE : View.VISIBLE);

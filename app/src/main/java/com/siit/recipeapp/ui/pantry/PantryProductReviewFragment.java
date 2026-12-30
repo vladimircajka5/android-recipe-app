@@ -158,7 +158,9 @@ public final class PantryProductReviewFragment extends Fragment {
         Spinner spinner = root.findViewById(R.id.product_ingredient);
         List<String> labels = new ArrayList<>();
         labels.add(getString(R.string.product_select_ingredient_hint));
-        for (Ingredient ingredient : ingredients) labels.add(ingredient.getName());
+        for (Ingredient ingredient : ingredients) {
+            labels.add(ingredient.getName());
+        }
         ArrayAdapter<String> adapter = new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_item, labels);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinner.setAdapter(adapter);

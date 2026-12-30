@@ -50,9 +50,13 @@ public final class PantryFragment extends Fragment {
                 PantryViewModel.class
         );
         ingredients.clear();
-        for (Ingredient ingredient : viewModel.getIngredients()) ingredients.put(ingredient.getId(), ingredient);
+        for (Ingredient ingredient : viewModel.getIngredients()) {
+            ingredients.put(ingredient.getId(), ingredient);
+        }
         units.clear();
-        for (MeasurementUnit unit : MeasurementUnit.STANDARD_UNITS) units.put(unit.getId(), unit);
+        for (MeasurementUnit unit : MeasurementUnit.STANDARD_UNITS) {
+            units.put(unit.getId(), unit);
+        }
 
         viewModel.observeItems().observe(getViewLifecycleOwner(), updatedItems -> {
             items.clear();
@@ -205,10 +209,13 @@ public final class PantryFragment extends Fragment {
             TextView quantity = row.findViewById(R.id.pantry_item_quantity);
             quantity.setText(formatQuantity(item));
             TextView expiry = row.findViewById(R.id.pantry_item_expiry);
-            expiry.setVisibility(item.getExpirationDate() == null ? View.GONE : View.VISIBLE);
-            if (item.getExpirationDate() != null) expiry.setText(getString(
-                    item.getExpirationDate().isBefore(LocalDate.now()) ? R.string.pantry_expired_value : R.string.pantry_expiry_value,
-                    item.getExpirationDate().toString()));
+            LocalDate expirationDate = item.getExpirationDate();
+            expiry.setVisibility(expirationDate == null ? View.GONE : View.VISIBLE);
+            if (expirationDate != null) {
+                int text = expirationDate.isBefore(LocalDate.now())
+                        ? R.string.pantry_expired_value : R.string.pantry_expiry_value;
+                expiry.setText(getString(text, expirationDate.toString()));
+            }
             return row;
         }
     }

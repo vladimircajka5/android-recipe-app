@@ -241,7 +241,9 @@ public final class RecipeIngredientsToListFragment extends Fragment {
         Map<Integer, View> fields = new LinkedHashMap<>();
         for (int index = 0; index < chosen.size(); index++) {
             RecipeIngredient row = chosen.get(index);
-            if (!needsAmount(row)) continue;
+            if (!needsAmount(row)) {
+                continue;
+            }
             View field = LayoutInflater.from(builder.getContext())
                     .inflate(R.layout.item_recipe_shopping_amount, form, false);
             ((TextView) field.findViewById(R.id.recipe_shopping_amount_name)).setText(row.getIngredient().getName());
