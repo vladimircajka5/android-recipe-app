@@ -9,6 +9,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -16,27 +17,11 @@ import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.tabs.TabLayout;
 import com.siit.recipeapp.R;
-import com.siit.recipeapp.data.model.report.ContentReport;
-import com.siit.recipeapp.data.model.report.ContentReport.Status;
-import com.siit.recipeapp.data.model.report.ReportTarget;
-import com.siit.recipeapp.data.repository.ReportRepository;
-
-import java.util.ArrayList;
-import java.util.List;
+import com.siit.recipeapp.ui.report.ReportsViewModel.LoadStatus;
 
 // S2 Prikazuje licne prijave i red za moderaciju
 public final class ReportsFragment extends Fragment {
-    private static final String ARG_ADMIN = "admin";
-    private static final String STATE_FILTER = "filter";
-    private static final String STATE_TAB = "type_tab";
-    private static final List<ReportTarget.Type> TAB_TYPES = List.of(
-            ReportTarget.Type.PHOTO, ReportTarget.Type.COMMENT, ReportTarget.Type.RECIPE);
-
-    private int selectedFilter;
-    private int selectedTab;
-    private boolean loaded;
-    private List<ContentReport> reports = List.of();
-    private Runnable stopReports;
+    private ReportsViewModel viewModel;
     private AlertDialog filterDialog;
 
     public ReportsFragment() {
@@ -46,7 +31,7 @@ public final class ReportsFragment extends Fragment {
     public static ReportsFragment newInstance(boolean admin) {
         ReportsFragment fragment = new ReportsFragment();
         Bundle arguments = new Bundle();
-        arguments.putBoolean(ARG_ADMIN, admin);
+        arguments.putBoolean(ReportsViewModel.ARG_ADMIN, admin);
         fragment.setArguments(arguments);
         return fragment;
     }
@@ -54,17 +39,9 @@ public final class ReportsFragment extends Fragment {
     // ===== Zivotni ciklus =====
 
     @Override
-    public void onCreate(@Nullable Bundle state) {
-        super.onCreate(state);
-        if (state != null) {
-            selectedFilter = state.getInt(STATE_FILTER);
-            selectedTab = state.getInt(STATE_TAB);
-        }
-    }
-
-    @Override
     public void onViewCreated(@NonNull View root, @Nullable Bundle state) {
-        boolean admin = requireArguments().getBoolean(ARG_ADMIN);
+        viewModel = new ViewModelProvider(this).get(ReportsViewModel.class);
+        boolean admin = viewModel.isAdmin();
         RecyclerView list = root.findViewById(R.id.reports_list);
         ReportListAdapter adapter = new ReportListAdapter(report -> {
             if (isResumed()) {
@@ -74,17 +51,10 @@ public final class ReportsFragment extends Fragment {
         list.setLayoutManager(new LinearLayoutManager(requireContext()));
         list.setAdapter(adapter);
 
-        setupToolbar(root, list, adapter, admin);
-        setupTabs(root, list, adapter, admin);
-
-        observeReports(root, adapter, admin);
-    }
-
-    @Override
-    public void onSaveInstanceState(@NonNull Bundle outState) {
-        super.onSaveInstanceState(outState);
-        outState.putInt(STATE_FILTER, selectedFilter);
-        outState.putInt(STATE_TAB, selectedTab);
+        setupToolbar(root, list, admin);
+        setupTabs(root, list, adapter);
+        viewModel.state().observe(getViewLifecycleOwner(), result -> render(root, adapter, result));
+        viewModel.start();
     }
 
     @Override
@@ -92,51 +62,17 @@ public final class ReportsFragment extends Fragment {
         if (filterDialog != null) {
             filterDialog.dismiss();
         }
-        if (stopReports != null) {
-            stopReports.run();
-            stopReports = null;
-        }
-        reports = List.of();
-        loaded = false;
+        viewModel.stop();
         super.onDestroyView();
-    }
-
-    // ===== Pracenje prijava =====
-
-    private void observeReports(View root, ReportListAdapter adapter, boolean admin) {
-        TextView notice = root.findViewById(R.id.reports_notice);
-        stopReports = ReportUi.service(requireContext()).observeReports(admin,
-                new ReportRepository.Observer<List<ContentReport>>() {
-                    @Override
-                    public void onData(List<ContentReport> result) {
-                        if (getView() == root) {
-                            reports = result;
-                            loaded = true;
-                            notice.setVisibility(View.GONE);
-                            showReports(root, adapter, admin);
-                        }
-                    }
-
-                    @Override
-                    public void onError(Exception error) {
-                        if (getView() == root) {
-                            reports = List.of();
-                            loaded = false;
-                            showReports(root, adapter, admin);
-                            notice.setText(R.string.report_load_failed);
-                            notice.setVisibility(View.VISIBLE);
-                        }
-                    }
-                });
     }
 
     // ===== Traka, kartice i filteri =====
 
-    private void setupToolbar(View root, RecyclerView list, ReportListAdapter adapter, boolean admin) {
+    private void setupToolbar(View root, RecyclerView list, boolean admin) {
         MaterialToolbar toolbar = root.findViewById(R.id.reports_toolbar);
         int filterOptions = admin ? R.array.report_admin_filters : R.array.report_user_filters;
         toolbar.setTitle(admin ? R.string.reports_admin_title : R.string.reports_my_title);
-        toolbar.setSubtitle(getResources().getStringArray(filterOptions)[selectedFilter]);
+        toolbar.setSubtitle(getResources().getStringArray(filterOptions)[viewModel.selectedFilter()]);
         toolbar.setNavigationOnClickListener(view -> getParentFragmentManager().popBackStack());
         MenuItem filter = toolbar.getMenu().add(R.string.reports_filter_description);
         filter.setIcon(R.drawable.ic_filter);
@@ -147,10 +83,9 @@ public final class ReportsFragment extends Fragment {
             }
             filterDialog = new MaterialAlertDialogBuilder(requireContext(), R.style.AppDialogTheme)
                     .setTitle(R.string.reports_filter_description)
-                    .setSingleChoiceItems(filterOptions, selectedFilter, (dialog, which) -> {
-                        selectedFilter = which;
+                    .setSingleChoiceItems(filterOptions, viewModel.selectedFilter(), (dialog, which) -> {
                         toolbar.setSubtitle(getResources().getStringArray(filterOptions)[which]);
-                        showReports(root, adapter, admin);
+                        viewModel.selectFilter(which);
                         list.scrollToPosition(0);
                         dialog.dismiss();
                     })
@@ -162,14 +97,13 @@ public final class ReportsFragment extends Fragment {
         });
     }
 
-    private void setupTabs(View root, RecyclerView list, ReportListAdapter adapter, boolean admin) {
+    private void setupTabs(View root, RecyclerView list, ReportListAdapter adapter) {
         TabLayout tabs = root.findViewById(R.id.reports_type_tabs);
-        tabs.selectTab(tabs.getTabAt(selectedTab));
+        tabs.selectTab(tabs.getTabAt(viewModel.selectedTab()));
         tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
             public void onTabSelected(TabLayout.Tab tab) {
-                selectedTab = tab.getPosition();
-                showReports(root, adapter, admin);
+                viewModel.selectTab(tab.getPosition());
                 list.scrollToPosition(0);
             }
 
@@ -186,22 +120,20 @@ public final class ReportsFragment extends Fragment {
         });
     }
 
-    private void showReports(View root, ReportListAdapter adapter, boolean admin) {
-        ReportTarget.Type type = TAB_TYPES.get(selectedTab);
-        List<ContentReport> visible = new ArrayList<>();
-        for (ContentReport report : reports) {
-            if (report.target.type == type && matchesStatus(report.status, admin)) {
-                visible.add(report);
-            }
-        }
-        adapter.submitList(visible);
-        root.findViewById(R.id.reports_empty).setVisibility(loaded && visible.isEmpty() ? View.VISIBLE : View.GONE);
-    }
+    // ===== Prikaz liste i statusa =====
 
-    private boolean matchesStatus(Status status, boolean admin) {
-        if (admin) {
-            return (selectedFilter == 0) == (status == Status.NEW);
+    private void render(View root, ReportListAdapter adapter, ReportsViewModel.State state) {
+        adapter.submitList(state.reports);
+        boolean loaded = state.status == LoadStatus.READY;
+        root.findViewById(R.id.reports_empty)
+                .setVisibility(loaded && state.reports.isEmpty() ? View.VISIBLE : View.GONE);
+
+        TextView notice = root.findViewById(R.id.reports_notice);
+        if (loaded) {
+            notice.setVisibility(View.GONE);
+        } else {
+            notice.setText(state.status == LoadStatus.ERROR ? R.string.report_load_failed : R.string.report_loading);
+            notice.setVisibility(View.VISIBLE);
         }
-        return selectedFilter == 0 || status.ordinal() == selectedFilter - 1;
     }
 }
