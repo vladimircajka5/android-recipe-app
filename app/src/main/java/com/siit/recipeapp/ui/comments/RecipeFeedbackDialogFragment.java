@@ -34,7 +34,8 @@ public final class RecipeFeedbackDialogFragment extends DialogFragment {
     private static final String TAG = "recipe_feedback";
     private static final String RECIPE_ID = "recipeId";
     private static final String COMMENT_ID = "commentId";
-    private static final String PARENT_ID = "parentId";
+    static final String PARENT_ID = "parentId";
+    static final String REPLY_POSTED = "recipe_comment_reply_posted";
     private static final String BODY = "body";
     private static final String EDITING = "editing";
     private static final String SELECTED_PHOTOS = "selectedPhotos";
@@ -190,6 +191,12 @@ public final class RecipeFeedbackDialogFragment extends DialogFragment {
 
     private void renderStatus(AlertDialog dialog, @Nullable CommentViewModel.Status status) {
         if (status == CommentViewModel.Status.SAVED) {
+            String parentId = requireArguments().getString(PARENT_ID, "");
+            if (!parentId.isEmpty()) {
+                Bundle result = new Bundle();
+                result.putString(PARENT_ID, parentId);
+                getParentFragmentManager().setFragmentResult(REPLY_POSTED, result);
+            }
             dismissAllowingStateLoss();
             return;
         }
