@@ -21,7 +21,10 @@ import com.siit.recipeapp.data.model.recipe.RecipeComment;
 import java.text.DateFormat;
 import java.util.List;
 
+// S2 Prikazuje redove diskusije i akcije za svaku dubinu niti
 final class CommentAdapter extends ListAdapter<CommentAdapter.Row, CommentAdapter.Holder> {
+    // ===== Akcije i podaci reda =====
+
     interface Actions {
         void reply(RecipeComment comment);
         void toggleReplies(String commentId);
@@ -50,6 +53,8 @@ final class CommentAdapter extends ListAdapter<CommentAdapter.Row, CommentAdapte
             this.canContinue = canContinue;
         }
     }
+
+    // ===== Poredjenje redova =====
 
     private static final DiffUtil.ItemCallback<Row> DIFF = new DiffUtil.ItemCallback<>() {
         @Override
@@ -85,6 +90,8 @@ final class CommentAdapter extends ListAdapter<CommentAdapter.Row, CommentAdapte
         this.actions = actions;
     }
 
+    // ===== Povezivanje reda =====
+
     @NonNull
     @Override
     public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
@@ -102,10 +109,7 @@ final class CommentAdapter extends ListAdapter<CommentAdapter.Row, CommentAdapte
         CommentPhotoStrip.show(holder.photoScroll, holder.photoStrip, row.photos, null,
                 photo -> actions.previewPhoto(comment, photo));
 
-        ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) holder.itemView.getLayoutParams();
-        int indentation = Math.round(row.depth * 12 * holder.itemView.getResources().getDisplayMetrics().density);
-        params.setMarginStart(indentation);
-        holder.itemView.setLayoutParams(params);
+        bindIndentation(holder, row.depth);
 
         boolean ownsComment = comment.authorId.equals(ownerId);
         holder.commentActions.setVisibility(ownsComment ? View.VISIBLE : View.GONE);
@@ -114,6 +118,15 @@ final class CommentAdapter extends ListAdapter<CommentAdapter.Row, CommentAdapte
         holder.report.setOnClickListener(view -> actions.reportComment(comment));
         bindReplies(holder.toggleReplies, row);
     }
+
+    private void bindIndentation(Holder holder, int depth) {
+        ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) holder.itemView.getLayoutParams();
+        int indentation = Math.round(depth * 12 * holder.itemView.getResources().getDisplayMetrics().density);
+        params.setMarginStart(indentation);
+        holder.itemView.setLayoutParams(params);
+    }
+
+    // ===== Meni i odgovori =====
 
     private void showCommentActions(View anchor, RecipeComment comment) {
         PopupMenu menu = new PopupMenu(anchor.getContext(), anchor, Gravity.END);

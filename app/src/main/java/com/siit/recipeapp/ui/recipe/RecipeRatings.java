@@ -20,6 +20,7 @@ import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.remote.UserDataSession;
 import com.siit.recipeapp.data.repository.firebase.FirebaseRatingRepository;
 
+// S2 Prikazuje ocene recepta i cuva korisnikovu ocenu posle potvrde
 final class RecipeRatings {
     private static final String TAG = "RecipeRatings";
 
@@ -45,24 +46,14 @@ final class RecipeRatings {
         repository = ownerId == null ? null : new FirebaseRatingRepository(recipeId, ownerId);
     }
 
+    // ===== Povezivanje kontrole i slusaoca =====
+
     void start() {
         active = true;
         renderValues(0, 0, false);
         stars.setSaveEnabled(false);
         stars.setEnabled(true);
-        stars.setOnRatingBarChangeListener((bar, rating, fromUser) -> {
-            if (!fromUser || !active) {
-                return;
-            }
-            if (!activity.requireVerifiedSession() || repository == null || rating < 1) {
-                stars.setRating(ownStars);
-                return;
-            }
-            if (rating != ownStars) {
-                stars.setRating(ownStars);
-                confirmRating((int) rating);
-            }
-        });
+        stars.setOnRatingBarChangeListener((bar, rating, fromUser) -> onRatingChanged(rating, fromUser));
 
         if (repository == null) {
             summary.setText(R.string.recipe_rating_sign_in);
@@ -85,6 +76,8 @@ final class RecipeRatings {
             listener = null;
         }
     }
+
+    // ===== Ucitavanje i prikaz ocena =====
 
     private void observeRatings() {
         listener = repository.observe(new FirebaseRatingRepository.Observer() {
@@ -118,7 +111,6 @@ final class RecipeRatings {
         });
     }
 
-    // Prikaz proseka i broja ocena
     private void renderValues(double average, int count, boolean loaded) {
         boolean rated = loaded && count > 0;
         averageValue.setText(rated ? activity.getString(R.string.detail_rating_value, average)
@@ -143,6 +135,22 @@ final class RecipeRatings {
         background.setColor(color);
         averageValue.setTextColor(Color.WHITE);
         TextViewCompat.setCompoundDrawableTintList(averageValue, ColorStateList.valueOf(Color.WHITE));
+    }
+
+    // ===== Potvrda i cuvanje ocene =====
+
+    private void onRatingChanged(float rating, boolean fromUser) {
+        if (!fromUser || !active) {
+            return;
+        }
+        if (!activity.requireVerifiedSession() || repository == null || rating < 1) {
+            stars.setRating(ownStars);
+            return;
+        }
+        if (rating != ownStars) {
+            stars.setRating(ownStars);
+            confirmRating((int) rating);
+        }
     }
 
     private void confirmRating(int rating) {

@@ -54,8 +54,8 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/recipe_comment_report"
                 style="@style/ReportFlagButton.Compact"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
+                android:layout_width="@dimen/min_touch_target"
+                android:layout_height="@dimen/min_touch_target"
                 android:contentDescription="@string/report_comment_action" />
         </LinearLayout>
 
@@ -64,7 +64,7 @@
             style="@style/AppText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp" />
+            android:layout_marginTop="@dimen/spacing_small" />
 
         <HorizontalScrollView
             android:id="@+id/recipe_comment_photo_scroll"

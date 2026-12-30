@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+// S2 Cuva komentar i uskladjuje njegove fotografije sa Supabase-om
 public final class CommentViewModel extends AndroidViewModel {
     private static final String TAG = "RecipeDiscussion";
     enum Status { SAVING, SAVED, COMMENT_FAILED, PHOTO_UPLOAD_FAILED, PHOTO_STORAGE_UNAVAILABLE }
@@ -31,6 +32,8 @@ public final class CommentViewModel extends AndroidViewModel {
     LiveData<Status> status() {
         return status;
     }
+
+    // ===== Izbor nacina cuvanja =====
 
     void saveComment(String recipeId, String ownerId, String commentId, String parentId,
                      String body, boolean editing, List<Uri> selectedPhotos, List<String> existingPhotoIds) {
@@ -53,6 +56,8 @@ public final class CommentViewModel extends AndroidViewModel {
                 saveWithPhotos(recipeId, ownerId, commentId, parentId, body, editing, photos, previousIds));
     }
 
+    // ===== Upis teksta =====
+
     private void saveText(String recipeId, String ownerId, String commentId, String parentId,
                           String body, boolean editing) {
         try {
@@ -69,8 +74,10 @@ public final class CommentViewModel extends AndroidViewModel {
         }
     }
 
+    // ===== Otpremanje i ciscenje fotografija =====
+
     private void saveWithPhotos(String recipeId, String ownerId, String commentId, String parentId,
-                                      String body, boolean editing, List<Uri> photos, List<String> previousIds) {
+                                String body, boolean editing, List<Uri> photos, List<String> previousIds) {
         List<String> uploaded = new ArrayList<>();
         List<String> selectedIds = new ArrayList<>();
         String token = null;
@@ -114,6 +121,8 @@ public final class CommentViewModel extends AndroidViewModel {
             commentFailed(error);
         }
     }
+
+    // ===== Upis u Firestore =====
 
     private Task<Void> writeComment(String recipeId, String ownerId, String commentId, String parentId,
                                     String body, boolean editing, @Nullable List<String> photoIds) {
