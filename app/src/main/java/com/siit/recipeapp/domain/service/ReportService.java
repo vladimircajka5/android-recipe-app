@@ -4,6 +4,7 @@ import android.util.Log;
 
 import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
+import com.siit.recipeapp.data.model.report.ContentRemovalNotice;
 import com.siit.recipeapp.data.model.report.ContentReport;
 import com.siit.recipeapp.data.model.report.ReportTarget;
 import com.siit.recipeapp.data.repository.ReportRepository;
@@ -50,6 +51,14 @@ public final class ReportService {
 
     public Task<Void> setNotificationRead(String id, boolean read) {
         return repository.setNotificationRead(id, read);
+    }
+
+    public Task<Void> setRemovalNoticeRead(String id, boolean read) {
+        return repository.setRemovalNoticeRead(id, read);
+    }
+
+    public Runnable observeRemovalNotices(ReportRepository.Observer<List<ContentRemovalNotice>> observer) {
+        return repository.observeRemovalNotices(observer);
     }
 
     public Runnable observeReports(boolean adminQueue, ReportRepository.Observer<List<ContentReport>> observer) {

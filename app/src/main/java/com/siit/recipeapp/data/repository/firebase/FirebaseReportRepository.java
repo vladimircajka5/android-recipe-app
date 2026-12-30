@@ -15,6 +15,8 @@ import com.google.firebase.firestore.FirebaseFirestoreException;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.MetadataChanges;
 import com.google.firebase.firestore.Query;
+import com.google.firebase.firestore.Transaction;
+import com.siit.recipeapp.data.model.report.ContentRemovalNotice;
 import com.siit.recipeapp.data.model.report.ContentReport;
 import com.siit.recipeapp.data.model.report.ReportTarget;
 import com.siit.recipeapp.data.repository.ReportRepository;
@@ -27,6 +29,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -43,6 +46,19 @@ public final class FirebaseReportRepository implements ReportRepository {
     @Override
     public Runnable observeReports(boolean adminQueue, Observer<List<ContentReport>> observer) {
         Query query = adminQueue ? reports : reports.whereEqualTo("reporterId", ownerId);
+        return observeServerQuery(query, observer, documents -> {
+            List<ContentReport> result = new ArrayList<>();
+            for (DocumentSnapshot document : documents) {
+                result.add(readReport(document));
+            }
+            result.sort(Comparator.comparing((ContentReport report) -> report.submittedAt,
+                    Comparator.nullsLast(Comparator.reverseOrder())).thenComparing(report -> report.id));
+            return result;
+        });
+    }
+
+    private <T> Runnable observeServerQuery(Query query, Observer<T> observer,
+                                            Function<List<DocumentSnapshot>, T> readDocuments) {
         ListenerRegistration registration = query.addSnapshotListener(MetadataChanges.INCLUDE, (snapshot, error) -> {
             if (error != null) {
                 observer.onError(error);
@@ -55,14 +71,7 @@ public final class FirebaseReportRepository implements ReportRepository {
                 observer.onFromCache();
                 return;
             }
-
-            List<ContentReport> result = new ArrayList<>();
-            for (DocumentSnapshot document : snapshot.getDocuments()) {
-                result.add(readReport(document));
-            }
-            result.sort(Comparator.comparing((ContentReport report) -> report.submittedAt,
-                    Comparator.nullsLast(Comparator.reverseOrder())).thenComparing(report -> report.id));
-            observer.onData(result);
+            observer.onData(readDocuments.apply(snapshot.getDocuments()));
         });
         return registration::remove;
     }
@@ -312,11 +321,12 @@ public final class FirebaseReportRepository implements ReportRepository {
             RecipePhotoSource photo = RecipePhotoSource.parse(targetId);
             if (photo != null) {
                 DocumentReference removal = recipePhotosRemoved(photo.recipeId).document(targetId);
-                if (transaction.get(removal).exists()
-                        || recipePhotoTarget(targetId, photo, transaction.get(recipeDocument(photo.recipeId))) == null) {
+                DocumentSnapshot recipe = transaction.get(recipeDocument(photo.recipeId));
+                if (transaction.get(removal).exists() || recipePhotoTarget(targetId, photo, recipe) == null) {
                     throw unavailable();
                 }
                 transaction.set(removal, Map.of("reportId", id));
+                writeRemovalNotice(transaction, report, recipe, report.getString("targetTitle"));
                 return null;
             }
             FeedbackSource feedback = FeedbackSource.parse(targetId);
@@ -329,11 +339,13 @@ public final class FirebaseReportRepository implements ReportRepository {
                     throw unavailable();
                 }
                 transaction.set(removal, Map.of("type", "RECIPE", "removedByReportId", id));
+                writeRemovalNotice(transaction, report, recipe, report.getString("targetTitle"));
                 return null;
             }
 
             DocumentReference target = feedbackDocument(feedback);
-            if (availableFeedbackTarget(targetId, feedback, transaction.get(target)) == null) {
+            DocumentSnapshot comment = transaction.get(target);
+            if (availableFeedbackTarget(targetId, feedback, comment) == null) {
                 throw unavailable();
             }
             if (feedback.photoId == null) {
@@ -345,8 +357,49 @@ public final class FirebaseReportRepository implements ReportRepository {
                         "moderatedPhotoIds", FieldValue.arrayUnion(feedback.photoId),
                         "updatedAt", FieldValue.serverTimestamp()));
             }
+            writeRemovalNotice(transaction, report, comment, "");
             return null;
         });
+    }
+
+    private void writeRemovalNotice(Transaction transaction, DocumentSnapshot report, DocumentSnapshot content,
+                                    @Nullable String recipeTitle) throws FirebaseFirestoreException {
+        String authorId = content.getString("authorId");
+        if (authorId == null || authorId.isBlank()) {
+            throw unavailable();
+        }
+        transaction.set(removalNotices(authorId).document(report.getId()), Map.of(
+                "targetType", report.getString("targetType"),
+                "recipeTitle", recipeTitle == null ? "" : recipeTitle,
+                "createdAt", FieldValue.serverTimestamp()));
+    }
+
+    private CollectionReference removalNotices(String authorId) {
+        return db.collection("users").document(authorId).collection("contentRemovalNotices");
+    }
+
+    @Override
+    public Runnable observeRemovalNotices(Observer<List<ContentRemovalNotice>> observer) {
+        return observeServerQuery(removalNotices(ownerId), observer, documents -> {
+            List<ContentRemovalNotice> notices = new ArrayList<>();
+            for (DocumentSnapshot document : documents) {
+                Date createdAt = document.getDate("createdAt");
+                if (createdAt != null) {
+                    Date readAt = document.getDate("readAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
+                    notices.add(new ContentRemovalNotice(document.getId(),
+                            ReportTarget.Type.valueOf(document.getString("targetType")),
+                            document.getString("recipeTitle"), createdAt.getTime(),
+                            readAt == null ? null : readAt.getTime()));
+                }
+            }
+            return notices;
+        });
+    }
+
+    @Override
+    public Task<Void> setRemovalNoticeRead(String id, boolean read) {
+        return removalNotices(ownerId).document(id).update("readAt",
+                read ? FieldValue.serverTimestamp() : FieldValue.delete());
     }
 
     private DocumentReference recipeDocument(String recipeId) {
