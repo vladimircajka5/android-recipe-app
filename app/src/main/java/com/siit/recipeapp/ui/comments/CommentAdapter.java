@@ -1,6 +1,7 @@
 package com.siit.recipeapp.ui.comments;
 
 import android.net.Uri;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -8,10 +9,12 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.widget.PopupMenu;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.button.MaterialButton;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.recipe.RecipeComment;
 
@@ -105,35 +108,54 @@ final class CommentAdapter extends ListAdapter<CommentAdapter.Row, CommentAdapte
         holder.itemView.setLayoutParams(params);
 
         boolean ownsComment = comment.authorId.equals(ownerId);
-        holder.edit.setVisibility(ownsComment ? View.VISIBLE : View.GONE);
-        holder.delete.setVisibility(ownsComment ? View.VISIBLE : View.GONE);
+        holder.commentActions.setVisibility(ownsComment ? View.VISIBLE : View.GONE);
+        holder.commentActions.setOnClickListener(ownsComment ? anchor -> showCommentActions(anchor, comment) : null);
         holder.reply.setOnClickListener(view -> actions.reply(comment));
-        holder.edit.setOnClickListener(view -> actions.edit(comment));
-        holder.delete.setOnClickListener(view -> actions.delete(comment));
         holder.report.setOnClickListener(view -> actions.reportComment(comment));
         bindReplies(holder.toggleReplies, row);
     }
 
-    private void bindReplies(TextView button, Row row) {
+    private void showCommentActions(View anchor, RecipeComment comment) {
+        PopupMenu menu = new PopupMenu(anchor.getContext(), anchor, Gravity.END);
+        menu.inflate(R.menu.recipe_comment_actions);
+        menu.setForceShowIcon(true);
+        menu.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == R.id.recipe_comment_edit) {
+                actions.edit(comment);
+                return true;
+            }
+            if (item.getItemId() == R.id.recipe_comment_delete) {
+                actions.delete(comment);
+                return true;
+            }
+            return false;
+        });
+        menu.show();
+    }
+
+    private void bindReplies(MaterialButton button, Row row) {
         if (row.replyCount == 0) {
             button.setVisibility(View.GONE);
             button.setOnClickListener(null);
             return;
         }
 
+        button.setVisibility(View.VISIBLE);
         if (row.canContinue) {
+            button.setIconResource(R.drawable.ic_comment_continue_thread);
             button.setText(R.string.recipe_comment_continue_thread);
-            button.setVisibility(View.VISIBLE);
             button.setOnClickListener(view -> actions.continueThread(row.comment.id));
             return;
         }
+
         if (row.repliesExpanded) {
+            button.setIconResource(R.drawable.ic_comment_hide_replies);
             button.setText(R.string.recipe_comment_hide_replies);
         } else {
+            button.setIconResource(R.drawable.ic_comment_show_replies);
             button.setText(button.getResources().getQuantityString(
                     R.plurals.recipe_comment_show_replies, row.replyCount, row.replyCount));
         }
-        button.setVisibility(View.VISIBLE);
         button.setOnClickListener(view -> actions.toggleReplies(row.comment.id));
     }
 
@@ -144,10 +166,9 @@ final class CommentAdapter extends ListAdapter<CommentAdapter.Row, CommentAdapte
         final View photoScroll;
         final LinearLayout photoStrip;
         final View reply;
-        final View edit;
-        final View delete;
+        final View commentActions;
         final View report;
-        final TextView toggleReplies;
+        final MaterialButton toggleReplies;
 
         Holder(View itemView) {
             super(itemView);
@@ -157,8 +178,7 @@ final class CommentAdapter extends ListAdapter<CommentAdapter.Row, CommentAdapte
             photoScroll = itemView.findViewById(R.id.recipe_comment_photo_scroll);
             photoStrip = itemView.findViewById(R.id.recipe_comment_photos);
             reply = itemView.findViewById(R.id.recipe_comment_reply);
-            edit = itemView.findViewById(R.id.recipe_comment_edit);
-            delete = itemView.findViewById(R.id.recipe_comment_delete);
+            commentActions = itemView.findViewById(R.id.recipe_comment_actions);
             report = itemView.findViewById(R.id.recipe_comment_report);
             toggleReplies = itemView.findViewById(R.id.recipe_comment_toggle_replies);
         }

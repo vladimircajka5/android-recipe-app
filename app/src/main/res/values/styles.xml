@@ -51,6 +51,16 @@
         <item name="iconSize">20dp</item>
     </style>
 
+    <style name="CommentTextButton" parent="Widget.Material3.Button.TextButton">
+        <item name="android:minHeight">@dimen/min_touch_target</item>
+        <item name="android:paddingHorizontal">8dp</item>
+        <item name="android:textColor">?attr/colorPrimary</item>
+        <item name="iconGravity">textStart</item>
+        <item name="iconPadding">6dp</item>
+        <item name="iconSize">18dp</item>
+        <item name="iconTint">?attr/colorPrimary</item>
+    </style>
+
     <style name="CardActionButton">
         <item name="android:layout_width">@dimen/min_touch_target</item>
         <item name="android:layout_height">@dimen/min_touch_target</item>
