@@ -17,7 +17,7 @@ import com.siit.recipeapp.data.remote.UserDataSession;
 import com.siit.recipeapp.data.repository.AppRepositories;
 import com.siit.recipeapp.data.repository.firebase.FirebaseReportRepository;
 import com.siit.recipeapp.domain.service.NotificationService;
-import com.siit.recipeapp.domain.service.ReportService;
+import com.siit.recipeapp.domain.report.ReportService;
 
 import java.util.List;
 import java.util.concurrent.ExecutorService;

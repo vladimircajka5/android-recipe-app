@@ -17,7 +17,7 @@ import com.siit.recipeapp.data.repository.AppRepositories;
 import com.siit.recipeapp.data.repository.ReportRepository;
 import com.siit.recipeapp.data.repository.firebase.FirebaseReportRepository;
 import com.siit.recipeapp.domain.service.NotificationService;
-import com.siit.recipeapp.domain.service.ReportService;
+import com.siit.recipeapp.domain.report.ReportService;
 import com.siit.recipeapp.notifications.SystemNotificationHelper;
 
 import java.util.ArrayList;

@@ -25,7 +25,7 @@ import com.siit.recipeapp.data.model.recipe.Recipe;
 import com.siit.recipeapp.data.model.recipe.RecipeIngredient;
 import com.siit.recipeapp.data.model.recipe.RecipeStep;
 import com.siit.recipeapp.data.model.report.ReportTarget;
-import com.siit.recipeapp.domain.service.ReportService;
+import com.siit.recipeapp.domain.report.ReportService;
 import com.siit.recipeapp.ui.recipe.RecipeDetailViewModel;
 import com.siit.recipeapp.ui.report.ReportUi;
 

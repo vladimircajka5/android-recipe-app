@@ -17,7 +17,7 @@ import com.siit.recipeapp.data.model.report.ReportTarget;
 import com.siit.recipeapp.data.remote.UserDataSession;
 import com.siit.recipeapp.data.repository.firebase.FirebaseReportRepository;
 import com.siit.recipeapp.data.repository.supabase.SupabaseCommentPhotos;
-import com.siit.recipeapp.domain.service.ReportService;
+import com.siit.recipeapp.domain.report.ReportService;
 import com.siit.recipeapp.ui.ReviewSummaryUi;
 import com.siit.recipeapp.ui.comments.CommentPhotoLoader;
 

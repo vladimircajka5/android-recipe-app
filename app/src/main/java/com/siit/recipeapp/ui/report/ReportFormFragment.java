@@ -14,7 +14,7 @@ import com.google.android.material.textfield.TextInputLayout;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.report.ReportTarget;
 import com.siit.recipeapp.data.repository.ReportRepository;
-import com.siit.recipeapp.domain.service.ReportService;
+import com.siit.recipeapp.domain.report.ReportService;
 
 public final class ReportFormFragment extends Fragment {
     private static final String ARG_TARGET_ID = "target_id";

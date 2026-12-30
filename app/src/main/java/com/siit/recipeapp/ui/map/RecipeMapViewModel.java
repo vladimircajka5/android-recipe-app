@@ -12,7 +12,7 @@ import com.google.firebase.firestore.ListenerRegistration;
 import com.siit.recipeapp.data.model.map.RecipeMapEntry;
 import com.siit.recipeapp.data.model.recipe.Recipe;
 import com.siit.recipeapp.data.repository.firebase.FirebaseRecipeCatalogRepository;
-import com.siit.recipeapp.domain.service.ReportService;
+import com.siit.recipeapp.domain.report.ReportService;
 import com.siit.recipeapp.ui.report.ReportUi;
 import com.siit.recipeapp.data.remote.UserDataSession;
 import com.siit.recipeapp.domain.service.RecipeMapRatingService;

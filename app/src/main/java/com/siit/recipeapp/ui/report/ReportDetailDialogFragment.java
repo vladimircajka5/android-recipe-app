@@ -18,7 +18,7 @@ import com.siit.recipeapp.data.model.report.ContentReport;
 import com.siit.recipeapp.data.model.report.ContentReport.Status;
 import com.siit.recipeapp.data.model.report.ReportTarget;
 import com.siit.recipeapp.data.repository.ReportRepository;
-import com.siit.recipeapp.domain.service.ReportService;
+import com.siit.recipeapp.domain.report.ReportService;
 import com.siit.recipeapp.ui.ReviewSummaryUi;
 
 import java.util.Objects;

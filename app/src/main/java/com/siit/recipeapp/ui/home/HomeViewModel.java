@@ -22,7 +22,7 @@ import com.siit.recipeapp.data.repository.room.RoomProductRepository;
 import com.siit.recipeapp.domain.pantry.PantryService;
 import com.siit.recipeapp.domain.service.RecipeIngredientAvailability;
 import com.siit.recipeapp.domain.service.RecipeIngredientAvailability.MissingIngredient;
-import com.siit.recipeapp.domain.service.ReportService;
+import com.siit.recipeapp.domain.report.ReportService;
 import com.siit.recipeapp.ui.report.ReportUi;
 
 import java.time.LocalDate;
