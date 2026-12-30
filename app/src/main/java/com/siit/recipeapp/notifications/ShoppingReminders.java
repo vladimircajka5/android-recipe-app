@@ -40,7 +40,7 @@ public final class ShoppingReminders {
                 ShoppingReminderReceiver.ACTION_REMINDER, "shopping-reminder");
         this.localReminders = context.getSharedPreferences("shopping_reminders", Context.MODE_PRIVATE);
 
-        // A local edit or sync can invalidate a reminder already scheduled on this phone.
+        // Lokalna izmena ili sinhronizacija moze ponistiti podsetnik zakazan na ovom uredjaju
         executor.execute(() -> database.getInvalidationTracker().addObserver(
                 new InvalidationTracker.Observer("shopping_lists") {
                     @Override

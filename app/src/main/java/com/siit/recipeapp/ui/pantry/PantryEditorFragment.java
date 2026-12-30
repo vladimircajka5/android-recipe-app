@@ -101,7 +101,7 @@ public final class PantryEditorFragment extends Fragment {
     @Override
     public void onViewStateRestored(@Nullable Bundle state) {
         super.onViewStateRestored(state);
-        // Restoring the text field can trigger its watcher; restore only a valid selection.
+        // Vracanje teksta moze pokrenuti TextWatcher pa se vraca samo vazeci izbor
         if (!loaded) {
             return;
         }

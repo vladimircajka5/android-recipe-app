@@ -24,10 +24,6 @@ public final class ShoppingService {
         return repository.getLists();
     }
 
-    public List<ShoppingListItem> getItems() {
-        return repository.getItems();
-    }
-
     public ShoppingList findList(String id) {
         return repository.findList(id);
     }

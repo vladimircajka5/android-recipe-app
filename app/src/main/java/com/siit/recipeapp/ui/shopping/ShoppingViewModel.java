@@ -58,10 +58,6 @@ public final class ShoppingViewModel extends ViewModel {
         return service.getLists();
     }
 
-    public List<ShoppingListItem> getItems() {
-        return service.getItems();
-    }
-
     public ShoppingList findList(String id) {
         return service.findList(id);
     }

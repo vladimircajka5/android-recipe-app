@@ -62,16 +62,6 @@ public final class RoomShoppingRepository implements ShoppingRepository {
     }
 
     @Override
-    public List<ShoppingListItem> getItems() {
-        if (!isActiveOwner()) {
-            return Collections.emptyList();
-        }
-
-        return mapItems(
-                database.shoppingDao().getItemsForOwner(ownerId));
-    }
-
-    @Override
     public ShoppingList findList(String id) {
         if (!isActiveOwner()) {
             return null;

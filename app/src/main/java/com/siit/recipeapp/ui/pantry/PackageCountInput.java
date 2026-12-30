@@ -19,7 +19,7 @@ final class PackageCountInput {
                 return count;
             }
         } catch (NumberFormatException ignored) {
-            // Empty, fractional and out-of-range values get the same error.
+            // Prazan unos, decimalan broj i vrednost van opsega imaju istu poruku o gresci
         }
 
         field.setError(field.getContext().getString(R.string.product_package_count_invalid));
