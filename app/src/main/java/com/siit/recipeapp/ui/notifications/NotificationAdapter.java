@@ -142,6 +142,7 @@ public final class NotificationAdapter extends
             case TIMER:
                 return R.drawable.ic_timer;
             case REPORT:
+            case CONTENT_REMOVAL:
                 return R.drawable.ic_home_report;
             case CATEGORY_PROPOSAL:
                 return R.drawable.ic_action_edit;

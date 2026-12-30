@@ -329,7 +329,8 @@ service cloud.firestore {
         allow create: if isAdmin()
           && request.resource.data.keys().hasOnly(['reportId'])
           && request.resource.data.reportId is string
-          && validRecipePhotoRemoval(recipeId, targetId, request.resource.data.reportId);
+          && validRecipePhotoRemoval(recipeId, targetId, request.resource.data.reportId)
+          && hasRemovalNotice(get(publishedRecipePath(recipeId)).data.authorId, request.resource.data.reportId);
       }
     }
 
@@ -371,6 +372,14 @@ service cloud.firestore {
 
     function reportPath(reportId) {
       return /databases/$(database)/documents/contentReports/$(reportId);
+    }
+
+    function removalNoticePath(authorId, reportId) {
+      return /databases/$(database)/documents/users/$(authorId)/contentRemovalNotices/$(reportId);
+    }
+
+    function hasRemovalNotice(authorId, reportId) {
+      return getAfter(removalNoticePath(authorId, reportId)).data.createdAt == request.time;
     }
 
     function pendingReportPath(ownerId, targetId) {
@@ -598,7 +607,8 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time
         && request.resource.data.get('moderationReportId', '') is string
         && request.resource.data.get('moderationReportId', '') != ''
-        && removesReportedFeedback(resource.data, request.resource.data);
+        && removesReportedFeedback(resource.data, request.resource.data)
+        && hasRemovalNotice(resource.data.authorId, request.resource.data.moderationReportId);
     }
 
     match /contentReports/{reportId} {
@@ -616,6 +626,55 @@ service cloud.firestore {
       // Korisnik moze da povuce samo svoju novu prijavu.
       allow delete: if verifiedReporter() && resource.data.reporterId == request.auth.uid
         && resource.data.status == "NEW" && pendingIsReleased(resource.data, reportId);
+    }
+
+    function matchesRecipeRemoval(authorId, reportId, recipeId) {
+      let marker = getAfter(recipeModerationPath(recipeId)).data;
+      return get(publishedRecipePath(recipeId)).data.authorId == authorId
+        && !recipeIsRemoved(recipeId)
+        && marker.type == 'RECIPE' && marker.removedByReportId == reportId;
+    }
+
+    function matchesRecipePhotoRemoval(authorId, reportId, targetId) {
+      let recipeId = targetId.split('~')[1];
+      let marker = recipePhotoRemovalPath(recipeId, targetId);
+      return get(publishedRecipePath(recipeId)).data.authorId == authorId
+        && !exists(marker) && getAfter(marker).data.reportId == reportId;
+    }
+
+    function matchesFeedbackRemoval(authorId, reportId, report) {
+      let parts = report.targetId.split('~');
+      let path = feedbackCommentPath(parts[1], parts[2]);
+      let before = get(path).data;
+      let after = getAfter(path).data;
+      return before.authorId == authorId && before.deleted == false
+        && after.moderationReportId == reportId && after.updatedAt == request.time
+        && ((report.targetType == 'COMMENT' && parts[0] == 'comment' && after.deleted == true)
+          || (report.targetType == 'PHOTO' && parts[0] == 'photo'
+            && parts[3] in before.get('photoIds', [])
+            && !(parts[3] in after.get('photoIds', []))));
+    }
+
+    function validRemovalNotice(authorId, reportId, data) {
+      let report = get(reportPath(reportId)).data;
+      let recipePhoto = isRecipePhotoTarget(report.targetId);
+      let recipe = report.targetType == 'RECIPE';
+      return data.keys().hasOnly(['targetType', 'recipeTitle', 'createdAt'])
+        && data.createdAt == request.time && report.status == 'ACCEPTED'
+        && data.targetType == report.targetType
+        && data.recipeTitle == ((recipe || recipePhoto) ? report.get('targetTitle', '') : '')
+        && ((recipe && matchesRecipeRemoval(authorId, reportId, report.targetId))
+          || (recipePhoto && report.targetType == 'PHOTO'
+            && matchesRecipePhotoRemoval(authorId, reportId, report.targetId))
+          || (!recipe && !recipePhoto && matchesFeedbackRemoval(authorId, reportId, report)));
+    }
+
+    match /users/{authorId}/contentRemovalNotices/{reportId} {
+      allow read: if verifiedReporter() && request.auth.uid == authorId;
+      allow create: if isAdmin() && validRemovalNotice(authorId, reportId, request.resource.data);
+      allow update: if verifiedReporter() && request.auth.uid == authorId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readAt'])
+        && (!('readAt' in request.resource.data) || request.resource.data.readAt == request.time);
     }
 
     // ===== Evidencija aktivnih prijava =====
@@ -653,7 +712,9 @@ service cloud.firestore {
         && recipeId.matches('[a-zA-Z0-9_-]+')
         && get(publishedRecipePath(recipeId)).data.deleted == false
         && !recipeIsRemoved(recipeId)
-        && acceptedRecipeRemovalReport(recipeId, request.resource.data.removedByReportId);
+        && acceptedRecipeRemovalReport(recipeId, request.resource.data.removedByReportId)
+        && hasRemovalNotice(get(publishedRecipePath(recipeId)).data.authorId,
+          request.resource.data.removedByReportId);
     }
 
     // Istorija pregledanih recepata

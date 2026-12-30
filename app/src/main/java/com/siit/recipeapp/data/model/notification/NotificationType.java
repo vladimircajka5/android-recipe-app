@@ -6,5 +6,6 @@ public enum NotificationType {
     TIMER,
     REPORT,
     CATEGORY_PROPOSAL,
-    SHOPPING_REMINDER
+    SHOPPING_REMINDER,
+    CONTENT_REMOVAL
 }

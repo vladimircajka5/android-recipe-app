@@ -4,6 +4,7 @@ import androidx.annotation.WorkerThread;
 import androidx.lifecycle.LiveData;
 
 import com.siit.recipeapp.data.model.notification.AppNotification;
+import com.siit.recipeapp.data.model.notification.NotificationType;
 import com.siit.recipeapp.data.repository.NotificationRepository;
 
 import java.util.List;
@@ -60,8 +61,8 @@ public final class NotificationService {
     }
 
     @WorkerThread
-    public List<AppNotification> syncReportNotifications(List<AppNotification> notifications) {
-        return repository.syncReportNotifications(Objects.requireNonNull(notifications));
+    public List<AppNotification> syncModerationNotifications(NotificationType type, List<AppNotification> notifications) {
+        return repository.syncModerationNotifications(type, Objects.requireNonNull(notifications));
     }
 
     private void validateId(String notificationId) {
