@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
+// S2 Prikazuje filtere i cuva njihove neprimenjene vrednosti
 public final class RecipeSearchFiltersFragment extends Fragment {
     static final String RESULT = "recipe_search_filters";
     static final String DRAFT_RESULT = "recipe_search_filters_draft";
@@ -47,6 +48,8 @@ public final class RecipeSearchFiltersFragment extends Fragment {
         fragment.setArguments(new Bundle(filters));
         return fragment;
     }
+
+    // ===== Zivotni ciklus =====
 
     @Override
     public void onViewCreated(@NonNull View root, @Nullable Bundle state) {
@@ -73,6 +76,17 @@ public final class RecipeSearchFiltersFragment extends Fragment {
         root.findViewById(R.id.recipe_filters_apply).setOnClickListener(view -> applyFilters(root));
     }
 
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle state) {
+        View root = getView();
+        if (root != null) {
+            state.putBundle(STATE_DRAFT, readDraft(root));
+        }
+        super.onSaveInstanceState(state);
+    }
+
+    // ===== Obnavljanje unosa =====
+
     private void restoreFields(View root, Bundle draft) {
         setChoices(root, R.id.recipe_filter_dish, List.of(), draft.getString(RecipeSearchFilters.DISH));
         setChoices(root, R.id.recipe_filter_diet, List.of(), draft.getString(RecipeSearchFilters.DIET));
@@ -96,18 +110,29 @@ public final class RecipeSearchFiltersFragment extends Fragment {
 
     private String preparationLabel(PreparationType method) {
         switch (method) {
-            case BOILING: return getString(R.string.search_method_boiling);
-            case BAKING: return getString(R.string.search_method_baking);
-            case FRYING: return getString(R.string.search_method_frying);
-            case STEWING: return getString(R.string.search_method_stewing);
-            case GRILLING: return getString(R.string.search_method_grilling);
-            case BREADING_AND_FRYING: return getString(R.string.search_method_breading);
-            case STEAMING: return getString(R.string.search_method_steaming);
-            case NO_HEAT: return getString(R.string.search_method_no_heat);
-            case OTHER: return getString(R.string.search_method_other);
+            case BOILING:
+                return getString(R.string.search_method_boiling);
+            case BAKING:
+                return getString(R.string.search_method_baking);
+            case FRYING:
+                return getString(R.string.search_method_frying);
+            case STEWING:
+                return getString(R.string.search_method_stewing);
+            case GRILLING:
+                return getString(R.string.search_method_grilling);
+            case BREADING_AND_FRYING:
+                return getString(R.string.search_method_breading);
+            case STEAMING:
+                return getString(R.string.search_method_steaming);
+            case NO_HEAT:
+                return getString(R.string.search_method_no_heat);
+            case OTHER:
+                return getString(R.string.search_method_other);
         }
         throw new IllegalArgumentException("Unknown preparation method");
     }
+
+    // ===== Ucitavanje i prikaz kataloga =====
 
     private void loadCatalogs(View root) {
         catalogFailed = FirebaseApp.getApps(requireContext()).isEmpty();
@@ -241,6 +266,8 @@ public final class RecipeSearchFiltersFragment extends Fragment {
         return selected;
     }
 
+    // ===== Validacija i vracanje filtera =====
+
     private void applyFilters(View root) {
         Bundle draft = readDraft(root);
         EditText minField = field(root, R.id.recipe_filter_min_time);
@@ -274,7 +301,7 @@ public final class RecipeSearchFiltersFragment extends Fragment {
                 return number;
             }
         } catch (NumberFormatException ignored) {
-            // Show the same validation message for an invalid or out-of-range value.
+            // Neispravan broj i broj van opsega prikazuju istu poruku
         }
         field.setError(getString(R.string.search_number_error));
         field.requestFocus();
@@ -319,15 +346,6 @@ public final class RecipeSearchFiltersFragment extends Fragment {
 
     private static EditText field(View root, int viewId) {
         return root.findViewById(viewId);
-    }
-
-    @Override
-    public void onSaveInstanceState(@NonNull Bundle state) {
-        View root = getView();
-        if (root != null) {
-            state.putBundle(STATE_DRAFT, readDraft(root));
-        }
-        super.onSaveInstanceState(state);
     }
 
     private static final class Choice {

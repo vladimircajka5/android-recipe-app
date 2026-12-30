@@ -42,6 +42,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+// S2 Prati katalog i racuna rezultate pretrage prema aktivnim filterima
 public final class RecipeSearchViewModel extends AndroidViewModel {
     private static final String TAG = "RecipeSearch";
     private static final String FILTERS = "filters";
@@ -114,6 +115,8 @@ public final class RecipeSearchViewModel extends AndroidViewModel {
         return state;
     }
 
+    // ===== Upit i filteri =====
+
     void setQuery(String input) {
         String normalized = input.trim().toLowerCase(Locale.ROOT);
         if (!query.equals(normalized)) {
@@ -177,6 +180,8 @@ public final class RecipeSearchViewModel extends AndroidViewModel {
         ingredientFilter = new RecipeSearchIngredientFilter(values);
         savedState.set(INGREDIENT_FILTER, new Bundle(values));
     }
+
+    // ===== Pracenje ostave =====
 
     void refreshPantry() {
         if (!ingredientFilter.usesPantry()) {
@@ -247,6 +252,8 @@ public final class RecipeSearchViewModel extends AndroidViewModel {
         products = null;
     }
 
+    // ===== Ucitavanje kataloga i moderacije =====
+
     void reload() {
         stopLoading();
         int load = loadVersion;
@@ -281,6 +288,8 @@ public final class RecipeSearchViewModel extends AndroidViewModel {
             }
         }, error -> showError(load, error));
     }
+
+    // ===== Matchovanje recepata =====
 
     private void matchRecipes() {
         if (catalog == null || removedIds == null) {
@@ -336,6 +345,8 @@ public final class RecipeSearchViewModel extends AndroidViewModel {
             });
         });
     }
+
+    // ===== Greske i prekid ucitavanja =====
 
     private void showError(int load, Exception error) {
         if (load == loadVersion) {

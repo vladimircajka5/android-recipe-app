@@ -39,6 +39,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 
+// S2 Prikazuje rezultate pretrage i dopunjuje kartice podacima
 public final class RecipeSearchAdapter extends ListAdapter<RecipeSearchResult, RecipeSearchAdapter.RecipeHolder> {
 
     private static final Object AVAILABILITY_CHANGED = new Object();
@@ -88,6 +89,8 @@ public final class RecipeSearchAdapter extends ListAdapter<RecipeSearchResult, R
         this.recipeService = recipeService;
         setStateRestorationPolicy(StateRestorationPolicy.PREVENT_WHEN_EMPTY);
     }
+
+    // ===== Prikaz i povezivanje kartica =====
 
     public void submitRecipes(@NonNull List<Recipe> recipes) {
         List<RecipeSearchResult> results = new ArrayList<>(recipes.size());
@@ -183,6 +186,8 @@ public final class RecipeSearchAdapter extends ListAdapter<RecipeSearchResult, R
             bindFavorite(holder, getItem(position).recipe);
         }
     }
+
+    // ===== Namirnice i podaci o receptu =====
 
     private static void bindAvailability(RecipeHolder holder, @Nullable List<MissingIngredient> missing) {
         holder.availability.setVisibility(missing == null ? View.GONE : View.VISIBLE);
@@ -301,6 +306,8 @@ public final class RecipeSearchAdapter extends ListAdapter<RecipeSearchResult, R
                 : context.getString(R.string.search_detail_allergens, String.join(", ", names)) + "\n" + unknown;
     }
 
+    // ===== Zivotni ciklus kartice i adaptera =====
+
     @Override
     public void onViewAttachedToWindow(@NonNull RecipeHolder holder) {
         super.onViewAttachedToWindow(holder);
@@ -335,20 +342,28 @@ public final class RecipeSearchAdapter extends ListAdapter<RecipeSearchResult, R
     // ===== Omiljeni recepti =====
 
     private void observeFavorites(Context context) {
-        if (ownerId == null) return;
+        if (ownerId == null) {
+            return;
+        }
 
         Object binding = new Object();
         favoriteBinding = binding;
         stopFavorites = recipeService.observeFavoriteIds(ids -> {
-            if (favoriteBinding != binding) return;
-            if (favoritesReady && favoriteIds.equals(ids)) return;
+            if (favoriteBinding != binding) {
+                return;
+            }
+            if (favoritesReady && favoriteIds.equals(ids)) {
+                return;
+            }
 
             favoriteIds.clear();
             favoriteIds.addAll(ids);
             favoritesReady = true;
             notifyItemRangeChanged(0, getItemCount(), FAVORITE_CHANGED);
         }, error -> {
-            if (favoriteBinding != binding) return;
+            if (favoriteBinding != binding) {
+                return;
+            }
 
             favoriteIds.clear();
             favoritesReady = false;
@@ -368,7 +383,9 @@ public final class RecipeSearchAdapter extends ListAdapter<RecipeSearchResult, R
     }
 
     private void toggleFavorite(Recipe recipe, View button) {
-        if (!favoritesReady) return;
+        if (!favoritesReady) {
+            return;
+        }
 
         Context context = button.getContext();
         boolean adding = !favoriteIds.contains(recipe.getId());
@@ -393,6 +410,8 @@ public final class RecipeSearchAdapter extends ListAdapter<RecipeSearchResult, R
         favoriteIds.clear();
         favoritesReady = false;
     }
+
+    // ===== Pracenje fotografija i ocena =====
 
     private void observeRow(RecipeHolder holder) {
         Recipe recipe = holder.recipe;

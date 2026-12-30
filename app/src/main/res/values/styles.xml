@@ -207,6 +207,12 @@
 
     </style>
 
+    <style name="RecipeSearchFilterLabel" parent="AppSubtitle">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">12dp</item>
+    </style>
+
     <style name="AppSearchBar" parent="AppContentCard">
         <item name="android:layout_height">52dp</item>
     </style>

@@ -47,10 +47,7 @@
                     android:accessibilityLiveRegion="polite"
                     android:visibility="gone" />
                 <TextView
-                    style="@style/AppSubtitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                    style="@style/RecipeSearchFilterLabel"
                     android:text="@string/search_dish"
                     android:labelFor="@id/recipe_filter_dish" />
                 <Spinner
@@ -60,10 +57,7 @@
                     android:minHeight="48dp"
                     android:contentDescription="@string/search_dish" />
                 <TextView
-                    style="@style/AppSubtitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                    style="@style/RecipeSearchFilterLabel"
                     android:text="@string/search_diet"
                     android:labelFor="@id/recipe_filter_diet" />
                 <Spinner
@@ -73,10 +67,7 @@
                     android:minHeight="48dp"
                     android:contentDescription="@string/search_diet" />
                 <TextView
-                    style="@style/AppSubtitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                    style="@style/RecipeSearchFilterLabel"
                     android:text="@string/search_meal"
                     android:labelFor="@id/recipe_filter_meal" />
                 <Spinner
@@ -86,10 +77,7 @@
                     android:minHeight="48dp"
                     android:contentDescription="@string/search_meal" />
                 <TextView
-                    style="@style/AppSubtitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                    style="@style/RecipeSearchFilterLabel"
                     android:text="@string/search_method"
                     android:labelFor="@id/recipe_filter_method" />
                 <Spinner
@@ -99,9 +87,7 @@
                     android:minHeight="48dp"
                     android:contentDescription="@string/search_method" />
                 <TextView
-                    style="@style/AppSubtitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    style="@style/RecipeSearchFilterLabel"
                     android:layout_marginTop="16dp"
                     android:text="@string/search_prep_time" />
                 <LinearLayout
@@ -169,9 +155,7 @@
                         android:contentDescription="@string/search_max_unit" />
                 </LinearLayout>
                 <TextView
-                    style="@style/AppSubtitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    style="@style/RecipeSearchFilterLabel"
                     android:layout_marginTop="20dp"
                     android:text="@string/search_exclude_allergens" />
                 <LinearLayout

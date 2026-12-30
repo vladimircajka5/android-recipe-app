@@ -24,6 +24,7 @@ import com.siit.recipeapp.data.repository.AppRepositories;
 import com.siit.recipeapp.ui.recipe.RecipeDetailFragment;
 import com.siit.recipeapp.ui.report.ReportUi;
 
+// S2 Povezuje pretragu, filtere i prikaz rezultata
 public final class RecipeSearchFragment extends Fragment {
     private static final String START_IN_PANTRY = "start_in_pantry";
     private static final String OPENED_PICKER = "opened_picker";
@@ -42,6 +43,8 @@ public final class RecipeSearchFragment extends Fragment {
         return fragment;
     }
 
+    // ===== Zivotni ciklus =====
+
     @Override
     public void onCreate(@Nullable Bundle state) {
         super.onCreate(state);
@@ -54,51 +57,12 @@ public final class RecipeSearchFragment extends Fragment {
         toolbar.setNavigationOnClickListener(view -> getParentFragmentManager().popBackStack());
 
         viewModel = new ViewModelProvider(this).get(RecipeSearchViewModel.class);
-        RecipeSearchAdapter adapter = new RecipeSearchAdapter(
-                recipe -> open(RecipeDetailFragment.newPublicRecipe(recipe.getId())),
-                Glide.with(this),
-                ReportUi.serviceIfConfigured(requireContext()),
-                UserDataSession.currentOwnerId(requireContext()),
-                true,
-                AppRepositories.createRecipeService(requireContext())
-        );
-        RecyclerView results = root.findViewById(R.id.recipe_search_results);
-        results.setLayoutManager(new LinearLayoutManager(requireContext()));
-        results.setAdapter(adapter);
-
-        TextInputEditText query = root.findViewById(R.id.recipe_search_query);
-        query.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence text, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence text, int start, int before, int count) {
-                viewModel.setQuery(text.toString());
-            }
-
-            @Override
-            public void afterTextChanged(Editable text) {
-            }
-        });
+        RecipeSearchAdapter adapter = setupResults(root);
+        setupQuery(root);
 
         MaterialButton filters = root.findViewById(R.id.recipe_search_filters);
         MaterialButton ingredients = root.findViewById(R.id.recipe_search_ingredients);
-        updateFilterLabels(filters, ingredients);
-        ingredients.setOnClickListener(view -> openIngredients(false));
-        getParentFragmentManager().setFragmentResultListener(RecipeSearchIngredientFilter.RESULT,
-                getViewLifecycleOwner(), (key, values) -> {
-                    viewModel.applyIngredientFilter(values);
-                    updateFilterLabels(filters, ingredients);
-                });
-        filters.setOnClickListener(view -> open(RecipeSearchFiltersFragment.newInstance(viewModel.filterDraftValues())));
-        getParentFragmentManager().setFragmentResultListener(RecipeSearchFiltersFragment.DRAFT_RESULT,
-                getViewLifecycleOwner(), (key, values) -> viewModel.saveFilterDraft(values));
-        getParentFragmentManager().setFragmentResultListener(RecipeSearchFiltersFragment.RESULT,
-                getViewLifecycleOwner(), (key, values) -> {
-                    viewModel.applyFilters(values);
-                    updateFilterLabels(filters, ingredients);
-                });
+        setupFilters(filters, ingredients);
         root.findViewById(R.id.recipe_search_retry).setOnClickListener(view -> viewModel.reload());
         viewModel.state().observe(getViewLifecycleOwner(), search -> {
             updateFilterLabels(filters, ingredients);
@@ -122,6 +86,68 @@ public final class RecipeSearchFragment extends Fragment {
         state.putBoolean(OPENED_PICKER, openedPicker);
     }
 
+    @Override
+    public void onDestroyView() {
+        RecyclerView results = requireView().findViewById(R.id.recipe_search_results);
+        results.setAdapter(null);
+        super.onDestroyView();
+    }
+
+    // ===== Rezultati i unos upita =====
+
+    private RecipeSearchAdapter setupResults(View root) {
+        RecipeSearchAdapter adapter = new RecipeSearchAdapter(
+                recipe -> open(RecipeDetailFragment.newPublicRecipe(recipe.getId())),
+                Glide.with(this),
+                ReportUi.serviceIfConfigured(requireContext()),
+                UserDataSession.currentOwnerId(requireContext()),
+                true,
+                AppRepositories.createRecipeService(requireContext())
+        );
+        RecyclerView results = root.findViewById(R.id.recipe_search_results);
+        results.setLayoutManager(new LinearLayoutManager(requireContext()));
+        results.setAdapter(adapter);
+        return adapter;
+    }
+
+    private void setupQuery(View root) {
+        TextInputEditText query = root.findViewById(R.id.recipe_search_query);
+        query.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence text, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence text, int start, int before, int count) {
+                viewModel.setQuery(text.toString());
+            }
+
+            @Override
+            public void afterTextChanged(Editable text) {
+            }
+        });
+    }
+
+    // ===== Povezivanje filtera =====
+
+    private void setupFilters(MaterialButton filters, MaterialButton ingredients) {
+        updateFilterLabels(filters, ingredients);
+        ingredients.setOnClickListener(view -> openIngredients(false));
+        getParentFragmentManager().setFragmentResultListener(RecipeSearchIngredientFilter.RESULT,
+                getViewLifecycleOwner(), (key, values) -> {
+                    viewModel.applyIngredientFilter(values);
+                    updateFilterLabels(filters, ingredients);
+                });
+        filters.setOnClickListener(view -> open(RecipeSearchFiltersFragment.newInstance(viewModel.filterDraftValues())));
+        getParentFragmentManager().setFragmentResultListener(RecipeSearchFiltersFragment.DRAFT_RESULT,
+                getViewLifecycleOwner(), (key, values) -> viewModel.saveFilterDraft(values));
+        getParentFragmentManager().setFragmentResultListener(RecipeSearchFiltersFragment.RESULT,
+                getViewLifecycleOwner(), (key, values) -> {
+                    viewModel.applyFilters(values);
+                    updateFilterLabels(filters, ingredients);
+                });
+    }
+
     private void openIngredients(boolean pantry) {
         open(RecipeSearchIngredientsFragment.newInstance(viewModel.ingredientFilterValues(), pantry));
     }
@@ -130,6 +156,8 @@ public final class RecipeSearchFragment extends Fragment {
         filters.setText(viewModel.hasFilters() ? R.string.search_filters_active : R.string.search_filters);
         ingredients.setText(viewModel.hasIngredientFilter() ? R.string.search_ingredients_active : R.string.search_ingredients);
     }
+
+    // ===== Prikaz rezultata i statusa =====
 
     private void render(View root, RecipeSearchAdapter adapter, RecipeSearchViewModel.State search) {
         adapter.submitList(search.results);
@@ -174,12 +202,5 @@ public final class RecipeSearchFragment extends Fragment {
                 .replace(R.id.fragment_container, fragment)
                 .addToBackStack(null)
                 .commit();
-    }
-
-    @Override
-    public void onDestroyView() {
-        RecyclerView results = requireView().findViewById(R.id.recipe_search_results);
-        results.setAdapter(null);
-        super.onDestroyView();
     }
 }
