@@ -40,6 +40,17 @@
                     android:layout_height="wrap_content" />
             </LinearLayout>
 
+            <androidx.appcompat.widget.AppCompatImageButton
+                android:id="@+id/recipe_comment_actions"
+                android:layout_width="@dimen/min_touch_target"
+                android:layout_height="@dimen/min_touch_target"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/recipe_comment_actions"
+                android:tooltipText="@string/recipe_comment_actions"
+                android:visibility="gone"
+                app:srcCompat="@drawable/ic_action_more"
+                app:tint="?attr/colorOnSurface" />
+
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/recipe_comment_report"
                 style="@style/ReportFlagButton.Compact"
@@ -69,46 +80,31 @@
                 android:orientation="horizontal" />
         </HorizontalScrollView>
 
-        <HorizontalScrollView
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp">
+            android:layout_marginTop="@dimen/spacing_small"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-            <LinearLayout
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/recipe_comment_reply"
+                style="@style/CommentTextButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal">
+                android:text="@string/recipe_comment_reply"
+                app:icon="@drawable/ic_detail_chat" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/recipe_comment_reply"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/recipe_comment_reply" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/recipe_comment_edit"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/recipe_comment_edit"
-                    android:visibility="gone" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/recipe_comment_delete"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/recipe_comment_delete"
-                    android:visibility="gone" />
-            </LinearLayout>
-        </HorizontalScrollView>
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/recipe_comment_toggle_replies"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:visibility="gone" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/recipe_comment_toggle_replies"
+                style="@style/CommentTextButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/spacing_small"
+                android:layout_weight="1"
+                android:minWidth="0dp"
+                android:singleLine="false"
+                android:visibility="gone" />
+        </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>
