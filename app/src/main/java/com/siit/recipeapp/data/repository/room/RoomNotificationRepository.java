@@ -116,9 +116,11 @@ public final class RoomNotificationRepository implements NotificationRepository 
 
     @WorkerThread
     @Override
-    public List<AppNotification> syncReportNotifications(List<AppNotification> notifications) {
-
+    public List<AppNotification> syncModerationNotifications(NotificationType type, List<AppNotification> notifications) {
         requireActiveOwner();
+        if (type != NotificationType.REPORT && type != NotificationType.CONTENT_REMOVAL) {
+            throw new IllegalArgumentException("Invalid moderation notification type.");
+        }
 
         List<NotificationEntity> entities = new ArrayList<>();
 
@@ -128,8 +130,8 @@ public final class RoomNotificationRepository implements NotificationRepository 
                 throw new IllegalArgumentException("Invalid notification owner.");
             }
 
-            if (notification.getType() != NotificationType.REPORT || notification.isAdminOnly()) {
-                throw new IllegalArgumentException("Invalid report notification.");
+            if (notification.getType() != type || notification.isAdminOnly()) {
+                throw new IllegalArgumentException("Invalid moderation notification.");
             }
 
             entities.add(toEntity(notification));
@@ -137,8 +139,8 @@ public final class RoomNotificationRepository implements NotificationRepository 
 
         return database.runInTransaction(() -> {
             requireActiveOwner();
-            Set<String> existingIds = new HashSet<>(notificationDao.getReportNotificationIds(ownerId));
-            notificationDao.deleteReportNotifications(ownerId);
+            Set<String> existingIds = new HashSet<>(notificationDao.getNotificationIds(ownerId, type.name()));
+            notificationDao.deleteNotificationsByType(ownerId, type.name());
             if (!entities.isEmpty()) {
                 notificationDao.insertAll(entities);
             }

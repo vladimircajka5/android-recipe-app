@@ -321,4 +321,13 @@ details without a manually seeded target.
   the same photo. An identical URL reused in several preparation steps shares
   the same report target. The external file stays at its URL.
 - A resolved report appears in the reporter's in-app notifications. Read state
-  is stored on the report. Other notification categories still use preview data.
+  is stored on the report.
+- An admin removal also creates a private notice under
+  `users/{authorId}/contentRemovalNotices/{reportId}` in the same transaction.
+  The recipe author receives notices about their recipe and its photos. The
+  comment author receives notices about their comment and its photos. Only
+  that author can read the notice or change its read status. After deploying
+  the updated rules, admins need the updated app for removals.
+- Removal notices appear in the author's notification inbox on sign-in or
+  reconnection. While the app is connected, new notices also use the Android
+  reports notification channel when notifications are enabled.

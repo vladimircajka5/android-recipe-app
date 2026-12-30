@@ -8,6 +8,7 @@ import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
+import com.google.android.gms.tasks.Task;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.account.UserRole;
 import com.siit.recipeapp.data.model.notification.AppNotification;
@@ -102,7 +103,8 @@ public final class NotificationsViewModel extends AndroidViewModel {
             return;
         }
 
-        if (notification.getType() == NotificationType.REPORT) {
+        NotificationType type = notification.getType();
+        if (type == NotificationType.REPORT || type == NotificationType.CONTENT_REMOVAL) {
 
             String reportId = notification.getReferenceId();
 
@@ -111,9 +113,11 @@ public final class NotificationsViewModel extends AndroidViewModel {
                 return;
             }
 
-            reportService.setNotificationRead(reportId, read)
-                    .addOnFailureListener(exception -> {
-                        Log.w(TAG, "Could not update report notification", exception);
+            Task<Void> update = type == NotificationType.CONTENT_REMOVAL
+                    ? reportService.setRemovalNoticeRead(reportId, read)
+                    : reportService.setNotificationRead(reportId, read);
+            update.addOnFailureListener(exception -> {
+                        Log.w(TAG, "Could not update moderation notification", exception);
                         if (activeUser()) {
                             error.setValue(R.string.notification_update_error);
                         }

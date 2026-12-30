@@ -48,6 +48,7 @@
         <item>Content reports</item>
         <item>Category proposals</item>
         <item>Shopping reminders</item>
+        <item>Content removals</item>
     </string-array>
 
     <!-- Category proposal notifications -->
@@ -66,8 +67,14 @@
     <string name="pantry_expiry_notification_title">Pantry item expiring soon</string>
     <string name="pantry_expiry_notification_message">%1$s expires on %2$s.</string>
     <string name="pantry_expiry_notification_item">A pantry item</string>
-    <string name="notification_channel_reports">Report decisions</string>
-    <string name="notification_channel_reports_description">Decisions on content you reported.</string>
+    <string name="notification_channel_reports">Reports and moderation</string>
+    <string name="notification_channel_reports_description">Decisions on your reports and notices when your content is removed.</string>
+    <string name="notification_content_removal_title">Your content was removed</string>
+    <string name="notification_recipe_removal_message">A moderator removed your recipe “%1$s”.</string>
+    <string name="notification_recipe_removal_generic">A moderator removed one of your recipes.</string>
+    <string name="notification_recipe_photo_removal_message">A moderator removed a photo from your recipe “%1$s”.</string>
+    <string name="notification_comment_removal_message">A moderator removed one of your comments.</string>
+    <string name="notification_photo_removal_message">A moderator removed one of your photos.</string>
     <string name="notification_channel_proposals">Category proposals</string>
     <string name="notification_channel_proposals_description">New category proposals and administrator decisions.</string>
 </resources>

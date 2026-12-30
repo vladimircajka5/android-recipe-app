@@ -39,12 +39,11 @@ public interface NotificationDao {
             @Nullable Long readAt,
             boolean isAdmin);
 
-    @Query("SELECT id FROM notifications WHERE ownerId = :ownerId AND type = 'REPORT'")
-    List<String> getReportNotificationIds(String ownerId);
+    @Query("SELECT id FROM notifications WHERE ownerId = :ownerId AND type = :type")
+    List<String> getNotificationIds(String ownerId, String type);
 
-    @Query("DELETE FROM notifications " +
-            "WHERE ownerId = :ownerId AND type = 'REPORT'")
-    void deleteReportNotifications(String ownerId);
+    @Query("DELETE FROM notifications WHERE ownerId = :ownerId AND type = :type")
+    void deleteNotificationsByType(String ownerId, String type);
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     void insertAll(List<NotificationEntity> notifications);

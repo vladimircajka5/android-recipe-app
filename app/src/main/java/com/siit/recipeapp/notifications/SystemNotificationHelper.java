@@ -70,7 +70,7 @@ public final class SystemNotificationHelper {
         showDecision(context, notification, PROPOSAL_CHANNEL, PROPOSAL_TAG + notification.getId());
     }
 
-    public static void showReportDecision(Context context, AppNotification notification) {
+    public static void showReportNotification(Context context, AppNotification notification) {
         String tag = REPORT_TAG + notification.getOwnerId() + "/" + notification.getId();
         showDecision(context, notification, REPORT_CHANNEL, tag);
     }
@@ -177,7 +177,7 @@ public final class SystemNotificationHelper {
         manager.notify(prefix + ownerId + "/" + notification.getId(), 1, builder.build());
     }
 
-    public static void clearOtherOwnersReportDecisions(Context context, String ownerId) {
+    public static void clearOtherOwnersReportNotifications(Context context, String ownerId) {
         clearOtherOwnersNotifications(context, ownerId, REPORT_TAG);
     }
 
