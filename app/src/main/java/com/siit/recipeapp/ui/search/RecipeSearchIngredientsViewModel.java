@@ -36,6 +36,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.Executor;
 
+// S2 Cuva draft izbora i ucitava namirnice i proizvode za picker
 public final class RecipeSearchIngredientsViewModel extends AndroidViewModel {
     static final String START_IN_PANTRY = "start_in_pantry";
     static final String FILTER = "ingredient_filter";
@@ -124,6 +125,8 @@ public final class RecipeSearchIngredientsViewModel extends AndroidViewModel {
         return state.getValue();
     }
 
+    // ===== Draft izbora =====
+
     String maximumMissingText() {
         return savedState.get(MAX_MISSING);
     }
@@ -183,6 +186,8 @@ public final class RecipeSearchIngredientsViewModel extends AndroidViewModel {
     private void saveIds(String key, Set<String> ids) {
         savedState.set(key, new ArrayList<>(ids));
     }
+
+    // ===== Sesija korisnika i stanje ostave =====
 
     void start() {
         refreshPantry();
@@ -245,6 +250,8 @@ public final class RecipeSearchIngredientsViewModel extends AndroidViewModel {
         }
         return ids;
     }
+
+    // ===== Ucitavanje kataloga =====
 
     void retryCatalog() {
         if (catalogFailed) {

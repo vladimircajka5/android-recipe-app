@@ -34,6 +34,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
 
+// S2 Prikazuje izbor namirnica iz kataloga ili ostave
 public final class RecipeSearchIngredientsFragment extends Fragment {
     private RecipeSearchIngredientsViewModel viewModel;
 
@@ -50,6 +51,8 @@ public final class RecipeSearchIngredientsFragment extends Fragment {
         return fragment;
     }
 
+    // ===== Zivotni ciklus =====
+
     @Override
     public void onViewCreated(@NonNull View root, @Nullable Bundle state) {
         viewModel = new ViewModelProvider(this).get(RecipeSearchIngredientsViewModel.class);
@@ -64,6 +67,20 @@ public final class RecipeSearchIngredientsFragment extends Fragment {
         root.findViewById(R.id.search_ingredients_retry).setOnClickListener(view -> viewModel.retryCatalog());
         viewModel.state().observe(getViewLifecycleOwner(), picker -> render(root, picker));
     }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        viewModel.start();
+    }
+
+    @Override
+    public void onStop() {
+        viewModel.stop();
+        super.onStop();
+    }
+
+    // ===== Povezivanje kontrola =====
 
     private void setupToolbar(View root) {
         MaterialToolbar toolbar = root.findViewById(R.id.search_ingredients_toolbar);
@@ -113,6 +130,8 @@ public final class RecipeSearchIngredientsFragment extends Fragment {
         });
     }
 
+    // ===== Prikaz namirnica =====
+
     private void render(View root, State picker) {
         boolean signedInPantry = picker.pantryMode && picker.hasPantryOwner;
         boolean signInNeeded = picker.pantryMode && !picker.hasPantryOwner;
@@ -142,14 +161,18 @@ public final class RecipeSearchIngredientsFragment extends Fragment {
             if (picker.pantryMode) {
                 showPantryRows(root, rows, needle, picker);
             } else {
-                for (Ingredient ingredient : picker.ingredients) {
-                    if (matches(ingredient.getName(), needle)) {
-                        addRow(root, rows, ingredient.getId(), ingredient.getName(), true);
-                    }
-                }
+                showCatalogRows(root, rows, needle, picker.ingredients);
             }
             status.setText(picker.pantryMode && picker.pantry.isEmpty() ? R.string.pantry_empty : R.string.search_no_ingredients);
             status.setVisibility(rows.getChildCount() == 0 ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    private void showCatalogRows(View root, LinearLayout rows, String needle, List<Ingredient> ingredients) {
+        for (Ingredient ingredient : ingredients) {
+            if (matches(ingredient.getName(), needle)) {
+                addRow(root, rows, ingredient.getId(), ingredient.getName(), true);
+            }
         }
     }
 
@@ -214,6 +237,8 @@ public final class RecipeSearchIngredientsFragment extends Fragment {
         return name.toLowerCase(Locale.ROOT).contains(needle);
     }
 
+    // ===== Validacija i primena izbora =====
+
     private void apply(View root) {
         viewModel.refreshPantry();
         if (!viewModel.currentState().canApply) {
@@ -238,17 +263,5 @@ public final class RecipeSearchIngredientsFragment extends Fragment {
     private void publish(Bundle filter) {
         getParentFragmentManager().setFragmentResult(RecipeSearchIngredientFilter.RESULT, filter);
         getParentFragmentManager().popBackStack();
-    }
-
-    @Override
-    public void onStart() {
-        super.onStart();
-        viewModel.start();
-    }
-
-    @Override
-    public void onStop() {
-        viewModel.stop();
-        super.onStop();
     }
 }
