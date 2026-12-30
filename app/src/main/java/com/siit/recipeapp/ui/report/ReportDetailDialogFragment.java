@@ -23,6 +23,7 @@ import com.siit.recipeapp.ui.ReviewSummaryUi;
 
 import java.util.Objects;
 
+// S2 Prikazuje detalje prijave i dostupne moderatorske akcije
 public final class ReportDetailDialogFragment extends DialogFragment {
     private static final String TAG = "report_details";
     private static final String ARG_REPORT_ID = "report_id";
@@ -48,6 +49,8 @@ public final class ReportDetailDialogFragment extends DialogFragment {
         fragment.setArguments(arguments);
         fragment.show(manager, TAG);
     }
+
+    // ===== Zivotni ciklus =====
 
     @Override
     public void onCreate(@Nullable Bundle state) {
@@ -84,7 +87,8 @@ public final class ReportDetailDialogFragment extends DialogFragment {
         renderActions(root);
         stopReport = service.observeReport(requireArguments().getString(ARG_REPORT_ID),
                 new ReportRepository.Observer<ContentReport>() {
-                    @Override public void onData(ContentReport result) {
+                    @Override
+                    public void onData(ContentReport result) {
                         if (content != root) {
                             return;
                         }
@@ -99,7 +103,8 @@ public final class ReportDetailDialogFragment extends DialogFragment {
                         renderActions(root);
                     }
 
-                    @Override public void onError(Exception error) {
+                    @Override
+                    public void onError(Exception error) {
                         if (content != root || busy) {
                             return;
                         }
@@ -111,6 +116,27 @@ public final class ReportDetailDialogFragment extends DialogFragment {
                 });
     }
 
+    @Override
+    public void onStop() {
+        if (stopReport != null) {
+            stopReport.run();
+            stopReport = null;
+        }
+        stopObservingTarget();
+        super.onStop();
+    }
+
+    @Override
+    public void onDestroyView() {
+        if (content != null) {
+            ReportUi.showImage(content.findViewById(R.id.report_detail_photo), null);
+            content = null;
+        }
+        super.onDestroyView();
+    }
+
+    // ===== Dostupnost prijavljenog sadrzaja =====
+
     private void observeAdminTarget(View root, @Nullable String targetId) {
         if (!admin() || Objects.equals(observedTargetId, targetId)) {
             return;
@@ -121,11 +147,13 @@ public final class ReportDetailDialogFragment extends DialogFragment {
         }
         observedTargetId = targetId;
         stopTarget = service.observeTarget(targetId, new ReportRepository.Observer<ReportTarget>() {
-            @Override public void onData(ReportTarget target) {
+            @Override
+            public void onData(ReportTarget target) {
                 updateAvailability(target != null);
             }
 
-            @Override public void onError(Exception error) {
+            @Override
+            public void onError(Exception error) {
                 updateAvailability(false);
             }
 
@@ -147,6 +175,8 @@ public final class ReportDetailDialogFragment extends DialogFragment {
         targetAvailable = false;
     }
 
+    // ===== Prikaz prijave =====
+
     private void bindReport(View root, ContentReport report) {
         root.findViewById(R.id.report_detail_notice).setVisibility(View.GONE);
         ReportUi.bindSummary(root, report, getString(ReportUi.typeLabel(report.target.type)));
@@ -167,6 +197,8 @@ public final class ReportDetailDialogFragment extends DialogFragment {
                     getString(R.string.report_decision_date, ReportUi.date(report.resolvedAt)));
         }
     }
+
+    // ===== Akcije nad prijavom =====
 
     private void setupActions(View root) {
         bindAction(root, R.id.report_withdraw, ReportActionDialogFragment.WITHDRAW);
@@ -204,11 +236,20 @@ public final class ReportDetailDialogFragment extends DialogFragment {
         String id = report.id;
         Task<Void> operation;
         switch (action) {
-            case ReportActionDialogFragment.WITHDRAW: operation = service.withdraw(id); break;
-            case ReportActionDialogFragment.ACCEPT: operation = service.decide(id, Status.ACCEPTED, ""); break;
-            case ReportActionDialogFragment.REJECT: operation = service.decide(id, Status.REJECTED, reason); break;
-            case ReportActionDialogFragment.REMOVE: operation = service.removeContent(id); break;
-            default: return;
+            case ReportActionDialogFragment.WITHDRAW:
+                operation = service.withdraw(id);
+                break;
+            case ReportActionDialogFragment.ACCEPT:
+                operation = service.decide(id, Status.ACCEPTED, "");
+                break;
+            case ReportActionDialogFragment.REJECT:
+                operation = service.decide(id, Status.REJECTED, reason);
+                break;
+            case ReportActionDialogFragment.REMOVE:
+                operation = service.removeContent(id);
+                break;
+            default:
+                return;
         }
         busy = true;
         renderActions(root);
@@ -238,24 +279,5 @@ public final class ReportDetailDialogFragment extends DialogFragment {
 
     private static TextView text(View root, int id) {
         return root.findViewById(id);
-    }
-
-    @Override
-    public void onStop() {
-        if (stopReport != null) {
-            stopReport.run();
-            stopReport = null;
-        }
-        stopObservingTarget();
-        super.onStop();
-    }
-
-    @Override
-    public void onDestroyView() {
-        if (content != null) {
-            ReportUi.showImage(content.findViewById(R.id.report_detail_photo), null);
-            content = null;
-        }
-        super.onDestroyView();
     }
 }

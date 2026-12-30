@@ -2,14 +2,13 @@ package com.siit.recipeapp.ui.report;
 
 import android.content.Context;
 import android.net.Uri;
+import android.view.View;
 import android.widget.ImageView;
 import android.widget.TextView;
-import android.view.View;
 
 import androidx.annotation.Nullable;
 
 import com.google.firebase.FirebaseApp;
-
 import com.siit.recipeapp.MainActivity;
 import com.siit.recipeapp.R;
 import com.siit.recipeapp.data.model.report.ContentReport;
@@ -24,8 +23,11 @@ import com.siit.recipeapp.ui.comments.CommentPhotoLoader;
 import java.text.DateFormat;
 import java.util.Date;
 
+// S2 Povezuje prikaz prijava i oznake za prijavljivanje fotografija
 public final class ReportUi {
     private ReportUi() {}
+
+    // ===== Pristup servisu =====
 
     @Nullable
     public static ReportService serviceIfConfigured(Context context) {
@@ -35,6 +37,8 @@ public final class ReportUi {
     static ReportService service(Context context) {
         return new ReportService(new FirebaseReportRepository(UserDataSession.currentOwnerId(context)));
     }
+
+    // ===== Prikaz kartice i detalja =====
 
     static void bindSummary(View root, ContentReport report, CharSequence subtitle) {
         TextView title = root.findViewById(R.id.review_summary_title);
@@ -64,15 +68,20 @@ public final class ReportUi {
 
     static int typeLabel(ReportTarget.Type type) {
         switch (type) {
-            case RECIPE: return R.string.report_type_recipe;
-            case COMMENT: return R.string.report_type_comment;
-            default: return R.string.report_type_photo;
+            case RECIPE:
+                return R.string.report_type_recipe;
+            case COMMENT:
+                return R.string.report_type_comment;
+            default:
+                return R.string.report_type_photo;
         }
     }
 
     static String date(Date date) {
         return date == null ? "" : DateFormat.getDateTimeInstance().format(date);
     }
+
+    // ===== Fotografije =====
 
     public static void bindPhotoReportFlag(MainActivity activity, View flag, @Nullable String targetId) {
         flag.setVisibility(targetId == null ? View.GONE : View.VISIBLE);

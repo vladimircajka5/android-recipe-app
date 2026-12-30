@@ -50,10 +50,9 @@
         </com.google.android.material.tabs.TabLayout>
 
         <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
+            style="@style/AppSectionDivider"
             android:layout_marginHorizontal="20dp"
-            android:background="@color/app_outline" />
+            android:layout_marginTop="0dp" />
 
         <TextView
             android:id="@+id/reports_notice"

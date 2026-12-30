@@ -44,7 +44,6 @@
                     android:layout_marginTop="0dp"
                     android:text="@string/report_loading" />
                 <TextView
-                    android:id="@+id/report_target_label"
                     style="@style/AppSubtitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

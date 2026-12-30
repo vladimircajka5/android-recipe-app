@@ -15,6 +15,7 @@ import com.siit.recipeapp.data.model.report.ContentReport;
 import java.util.Objects;
 import java.util.function.Consumer;
 
+// S2 Prikazuje prijave u zajednickom prikazu kartica
 final class ReportListAdapter extends ListAdapter<ContentReport, ReportListAdapter.ReportHolder> {
     private final Consumer<ContentReport> openReport;
 

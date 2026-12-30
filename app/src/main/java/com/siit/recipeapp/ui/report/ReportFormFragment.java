@@ -16,6 +16,7 @@ import com.siit.recipeapp.data.model.report.ReportTarget;
 import com.siit.recipeapp.data.repository.ReportRepository;
 import com.siit.recipeapp.domain.report.ReportService;
 
+// S2 Prikazuje sadrzaj i salje novu prijavu
 public final class ReportFormFragment extends Fragment {
     private static final String ARG_TARGET_ID = "target_id";
 
@@ -36,6 +37,8 @@ public final class ReportFormFragment extends Fragment {
         return fragment;
     }
 
+    // ===== Zivotni ciklus =====
+
     @Override
     public void onViewCreated(@NonNull View root, @Nullable Bundle state) {
         service = ReportUi.service(requireContext());
@@ -49,8 +52,24 @@ public final class ReportFormFragment extends Fragment {
         setNotice(root, R.string.report_loading);
         getChildFragmentManager().setFragmentResultListener(ReportActionDialogFragment.RESULT,
                 getViewLifecycleOwner(), (key, result) -> submit(root));
+        observeTarget(root, targetId);
+    }
+
+    @Override
+    public void onDestroyView() {
+        if (stopTarget != null) {
+            stopTarget.run();
+        }
+        stopTarget = null;
+        super.onDestroyView();
+    }
+
+    // ===== Ucitavanje i prikaz sadrzaja =====
+
+    private void observeTarget(View root, String targetId) {
         stopTarget = service.observeTarget(targetId, new ReportRepository.Observer<ReportTarget>() {
-            @Override public void onData(ReportTarget target) {
+            @Override
+            public void onData(ReportTarget target) {
                 if (getView() == root) {
                     bindTarget(root, target);
                     if (target == null) {
@@ -59,7 +78,8 @@ public final class ReportFormFragment extends Fragment {
                 }
             }
 
-            @Override public void onError(Exception error) {
+            @Override
+            public void onError(Exception error) {
                 if (getView() != root) {
                     return;
                 }
@@ -86,6 +106,14 @@ public final class ReportFormFragment extends Fragment {
             ReportUi.showImage(root.findViewById(R.id.report_target_photo), null);
         }
     }
+
+    private void setNotice(View root, int label) {
+        TextView notice = root.findViewById(R.id.report_form_notice);
+        notice.setText(label);
+        notice.setVisibility(View.VISIBLE);
+    }
+
+    // ===== Slanje prijave =====
 
     private void confirmSubmission(View root) {
         if (selectedTargetId == null || submitting) {
@@ -127,20 +155,5 @@ public final class ReportFormFragment extends Fragment {
     private String reason(View root) {
         TextInputEditText input = root.findViewById(R.id.report_reason);
         return input.getText() == null ? "" : input.getText().toString().trim();
-    }
-
-    private void setNotice(View root, int label) {
-        TextView notice = root.findViewById(R.id.report_form_notice);
-        notice.setText(label);
-        notice.setVisibility(View.VISIBLE);
-    }
-
-    @Override
-    public void onDestroyView() {
-        if (stopTarget != null) {
-            stopTarget.run();
-        }
-        stopTarget = null;
-        super.onDestroyView();
     }
 }

@@ -14,14 +14,17 @@ import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
+// S2 Proverava i prosledjuje akcije nad prijavama
 public final class ReportService {
 
-    private final String TAG = "ReportService";
+    private static final String TAG = "ReportService";
     private final ReportRepository repository;
 
     public ReportService(ReportRepository repository) {
         this.repository = repository;
     }
+
+    // ===== Akcije nad prijavom =====
 
     public Task<String> submit(String targetId, String reason) {
         reason = reason.trim();
@@ -49,17 +52,7 @@ public final class ReportService {
         return repository.removeContent(id);
     }
 
-    public Task<Void> setNotificationRead(String id, boolean read) {
-        return repository.setNotificationRead(id, read);
-    }
-
-    public Task<Void> setRemovalNoticeRead(String id, boolean read) {
-        return repository.setRemovalNoticeRead(id, read);
-    }
-
-    public Runnable observeRemovalNotices(ReportRepository.Observer<List<ContentRemovalNotice>> observer) {
-        return repository.observeRemovalNotices(observer);
-    }
+    // ===== Pracenje prijava i sadrzaja =====
 
     public Runnable observeReports(boolean adminQueue, ReportRepository.Observer<List<ContentReport>> observer) {
         return repository.observeReports(adminQueue, observer);
@@ -72,6 +65,22 @@ public final class ReportService {
     public Runnable observeTarget(String targetId, ReportRepository.Observer<ReportTarget> observer) {
         return repository.observeTarget(targetId, observer);
     }
+
+    // ===== Obavestenja =====
+
+    public Task<Void> setNotificationRead(String id, boolean read) {
+        return repository.setNotificationRead(id, read);
+    }
+
+    public Task<Void> setRemovalNoticeRead(String id, boolean read) {
+        return repository.setRemovalNoticeRead(id, read);
+    }
+
+    public Runnable observeRemovalNotices(ReportRepository.Observer<List<ContentRemovalNotice>> observer) {
+        return repository.observeRemovalNotices(observer);
+    }
+
+    // ===== Moderirani recepti i fotografije =====
 
     public Runnable observeRemovedRecipePhotos(String recipeId, BiConsumer<Set<String>, Boolean> onChanged) {
         return repository.observeRemovedRecipePhotos(recipeId, new ReportRepository.Observer<Set<String>>() {
