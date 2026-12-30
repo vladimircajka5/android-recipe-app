@@ -32,7 +32,7 @@
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="@dimen/spacing_medium"
             android:text="@string/recipe_comment_attach_photo" />
 
         <TextView
@@ -40,7 +40,7 @@
             style="@style/AppTextSecondary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="@dimen/spacing_medium"
             android:text="@string/recipe_comment_photo_storage_unavailable"
             android:visibility="gone" />
 
@@ -48,7 +48,7 @@
             android:id="@+id/recipe_comment_draft_scroll"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="@dimen/spacing_medium"
             android:visibility="gone">
 
             <LinearLayout

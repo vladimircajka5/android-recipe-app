@@ -20,6 +20,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+// S2 Ucitava komentare i upisuje promene u Firestore
 public final class FirebaseCommentRepository {
     public static final int MAX_BODY_LENGTH = 2000;
 
@@ -38,22 +39,30 @@ public final class FirebaseCommentRepository {
         this.ownerId = ownerId;
     }
 
+    // ===== Ucitavanje komentara i priloga =====
+
     public ListenerRegistration observe(Observer observer) {
         return comments.addSnapshotListener((snapshot, error) -> {
             if (error != null) {
                 observer.onError(error);
                 return;
             }
-            if (snapshot == null) return;
+            if (snapshot == null) {
+                return;
+            }
             List<RecipeComment> result = new ArrayList<>();
             for (DocumentSnapshot document : snapshot.getDocuments()) {
-                if (Boolean.TRUE.equals(document.getBoolean("deleted"))) continue;
+                if (Boolean.TRUE.equals(document.getBoolean("deleted"))) {
+                    continue;
+                }
                 String parentId = document.getString("parentId");
                 String authorId = document.getString("authorId");
                 String authorName = document.getString("authorName");
                 String body = document.getString("body");
                 Date createdAt = document.getDate("createdAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
-                if (parentId == null || authorId == null || authorName == null || body == null || createdAt == null) continue;
+                if (parentId == null || authorId == null || authorName == null || body == null || createdAt == null) {
+                    continue;
+                }
                 result.add(new RecipeComment(document.getId(), parentId, authorId, authorName, body, createdAt, readPhotoIds(document)));
             }
             observer.onComments(result);
@@ -76,6 +85,8 @@ public final class FirebaseCommentRepository {
         return ids;
     }
 
+    // ===== Objavljivanje, izmene i brisanje =====
+
     public Task<Void> post(String id, String parentId, String body, List<String> photoIds) {
         DocumentReference author = database.collection("users").document(ownerId);
         DocumentReference comment = comments.document(id);
@@ -94,7 +105,7 @@ public final class FirebaseCommentRepository {
             if (authorName == null || authorName.isEmpty()) {
                 throw new FirebaseFirestoreException("Missing comment author", FirebaseFirestoreException.Code.FAILED_PRECONDITION);
             }
-            // Read the ancestors in this transaction so a concurrent deletion invalidates the reply
+            // Proverava pretke u istoj transakciji da bi odbio odgovor na obrisanu nit
             String ancestorId = parentId;
             while (!ancestorId.isEmpty()) {
                 DocumentSnapshot ancestor = transaction.get(comments.document(ancestorId));

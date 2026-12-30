@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Set;
 
+// S2 Otvara dublju nit i pamti koji su odgovori skupljeni
 public final class CommentThreadFragment extends Fragment {
     private static final String RECIPE_ID = "recipe_id";
     private static final String COMMENT_ID = "comment_id";

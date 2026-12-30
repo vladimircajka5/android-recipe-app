@@ -37,6 +37,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+// S2 Povezuje listu komentara, prikaz niti i akcije nad komentarima
 public final class RecipeDiscussion implements CommentAdapter.Actions {
     private static final String TAG = "RecipeDiscussion";
     private static final int MAX_VISIBLE_LEVELS = 3;
@@ -89,6 +90,8 @@ public final class RecipeDiscussion implements CommentAdapter.Actions {
         sort = root.findViewById(R.id.recipe_comment_sort);
     }
 
+    // ===== Pokretanje i zaustavljanje diskusije =====
+
     public void start() {
         list.setLayoutManager(new LinearLayoutManager(activity));
         list.setAdapter(adapter);
@@ -100,6 +103,24 @@ public final class RecipeDiscussion implements CommentAdapter.Actions {
             return;
         }
         message.setText(R.string.recipe_discussion_loading);
+        observePostedReplies();
+        observeComments();
+    }
+
+    public void stop() {
+        fragment.getChildFragmentManager().clearFragmentResultListener(CommentEditorDialogFragment.REPLY_POSTED);
+        if (listener != null) {
+            listener.remove();
+        }
+        if (deletionDialog != null) {
+            deletionDialog.dismiss();
+        }
+        list.setAdapter(null);
+    }
+
+    // ===== Pracenje objavljenih odgovora i promena komentara =====
+
+    private void observePostedReplies() {
         fragment.getChildFragmentManager().setFragmentResultListener(
                 CommentEditorDialogFragment.REPLY_POSTED, fragment.getViewLifecycleOwner(), (key, result) -> {
                     String parentId = result.getString(CommentEditorDialogFragment.PARENT_ID);
@@ -107,6 +128,9 @@ public final class RecipeDiscussion implements CommentAdapter.Actions {
                         toggleReplies(parentId);
                     }
                 });
+    }
+
+    private void observeComments() {
         listener = repository.observe(new FirebaseCommentRepository.Observer() {
             @Override
             public void onComments(List<RecipeComment> updated) {
@@ -146,7 +170,18 @@ public final class RecipeDiscussion implements CommentAdapter.Actions {
         });
     }
 
+    // ===== Prikaz diskusije i niti odgovora =====
+
     private void render() {
+        List<CommentAdapter.Row> rows = buildRows();
+        list.setVisibility(rows.isEmpty() ? View.GONE : View.VISIBLE);
+        message.setVisibility(rows.isEmpty() ? View.VISIBLE : View.GONE);
+        message.setText(focusedCommentId == null
+                ? R.string.recipe_discussion_empty : R.string.recipe_comment_thread_unavailable);
+        adapter.submitList(rows, rows.isEmpty() ? null : onRowsShown);
+    }
+
+    private List<CommentAdapter.Row> buildRows() {
         Map<String, List<RecipeComment>> children = new HashMap<>();
         for (RecipeComment comment : comments) {
             children.computeIfAbsent(comment.parentId, key -> new ArrayList<>()).add(comment);
@@ -165,11 +200,7 @@ public final class RecipeDiscussion implements CommentAdapter.Actions {
                 pushRows(pending, children.get(row.comment.id), row.depth + 1, children);
             }
         }
-        list.setVisibility(rows.isEmpty() ? View.GONE : View.VISIBLE);
-        message.setVisibility(rows.isEmpty() ? View.VISIBLE : View.GONE);
-        message.setText(focusedCommentId == null
-                ? R.string.recipe_discussion_empty : R.string.recipe_comment_thread_unavailable);
-        adapter.submitList(rows, rows.isEmpty() ? null : onRowsShown);
+        return rows;
     }
 
     private List<RecipeComment> visibleRoots(Map<String, List<RecipeComment>> children) {
@@ -245,6 +276,8 @@ public final class RecipeDiscussion implements CommentAdapter.Actions {
                 .commit();
     }
 
+    // ===== Pisanje i prijavljivanje komentara =====
+
     private void openEditor(RecipeComment comment, boolean editing) {
         if (!activity.requireVerifiedSession() || repository == null) {
             return;
@@ -276,6 +309,8 @@ public final class RecipeDiscussion implements CommentAdapter.Actions {
         openEditor(comment, true);
     }
 
+    // ===== Brisanje niti i fotografija =====
+
     @Override
     public void delete(RecipeComment comment) {
         if (repository == null || deletionDialog != null) {
@@ -285,20 +320,24 @@ public final class RecipeDiscussion implements CommentAdapter.Actions {
                 .setTitle(R.string.recipe_comment_delete_title)
                 .setMessage(R.string.recipe_comment_delete_message)
                 .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.recipe_comment_delete, (dialog, which) -> {
-                        List<String> removed = subtreeIds(comment.id);
-                        List<RecipeComment> snapshot = comments;
-                        repository.delete(comment.id).addOnSuccessListener(result ->
-                                SupabaseCommentPhotos.runOnIo(() -> removePhotos(removed, snapshot))).addOnFailureListener(error -> {
-                            Log.w(TAG, "Could not delete recipe comment", error);
-                            if (fragment.getView() == root) {
-                                Toast.makeText(activity, R.string.recipe_comment_delete_failed, Toast.LENGTH_SHORT).show();
-                            }
-                        });
-                })
+                .setPositiveButton(R.string.recipe_comment_delete, (dialog, which) -> deleteThread(comment))
                 .create();
         deletionDialog.setOnDismissListener(dialog -> deletionDialog = null);
         deletionDialog.show();
+    }
+
+    private void deleteThread(RecipeComment comment) {
+        List<String> removed = subtreeIds(comment.id);
+        List<RecipeComment> snapshot = comments;
+        repository.delete(comment.id)
+                .addOnSuccessListener(result ->
+                        SupabaseCommentPhotos.runOnIo(() -> removePhotos(removed, snapshot)))
+                .addOnFailureListener(error -> {
+                    Log.w(TAG, "Could not delete recipe comment", error);
+                    if (fragment.getView() == root) {
+                        Toast.makeText(activity, R.string.recipe_comment_delete_failed, Toast.LENGTH_SHORT).show();
+                    }
+                });
     }
 
     private void removePhotos(List<String> removed, List<RecipeComment> snapshot) {
@@ -333,14 +372,4 @@ public final class RecipeDiscussion implements CommentAdapter.Actions {
         return ids;
     }
 
-    public void stop() {
-        fragment.getChildFragmentManager().clearFragmentResultListener(CommentEditorDialogFragment.REPLY_POSTED);
-        if (listener != null) {
-            listener.remove();
-        }
-        if (deletionDialog != null) {
-            deletionDialog.dismiss();
-        }
-        list.setAdapter(null);
-    }
 }

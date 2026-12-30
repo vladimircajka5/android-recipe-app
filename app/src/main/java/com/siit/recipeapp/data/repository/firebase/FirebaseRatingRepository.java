@@ -14,6 +14,7 @@ import com.google.firebase.firestore.MetadataChanges;
 import java.util.HashMap;
 import java.util.Map;
 
+// S2 Cita prosek i broj ocena i upisuje jednu ocenu po korisniku
 public final class FirebaseRatingRepository {
     public interface Observer {
         void onRatingsChanged(double average, int count, int ownStars);
@@ -36,13 +37,17 @@ public final class FirebaseRatingRepository {
                 observer.onError();
                 return;
             }
-            if (snapshot.getMetadata().hasPendingWrites()) return;
+            if (snapshot.getMetadata().hasPendingWrites()) {
+                return;
+            }
             int count = 0;
             int ownStars = 0;
             long total = 0;
             for (DocumentSnapshot document : snapshot.getDocuments()) {
                 Long stars = document.getLong("stars");
-                if (stars == null || stars < 1 || stars > 5) continue;
+                if (stars == null || stars < 1 || stars > 5) {
+                    continue;
+                }
                 count++;
                 total += stars;
                 if (document.getId().equals(ownerId)) ownStars = stars.intValue();

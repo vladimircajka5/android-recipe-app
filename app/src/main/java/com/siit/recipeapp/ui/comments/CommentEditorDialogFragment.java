@@ -30,6 +30,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+// S2 Uredjuje tekst i priloge komentara ili odgovora
 public final class CommentEditorDialogFragment extends DialogFragment {
     private static final String TAG = "recipe_feedback";
     private static final String RECIPE_ID = "recipeId";
@@ -46,20 +47,27 @@ public final class CommentEditorDialogFragment extends DialogFragment {
     private String ownerId;
 
     private final ActivityResultLauncher<PickVisualMediaRequest> pickPhotos = registerForActivityResult(
-            new ActivityResultContracts.PickMultipleVisualMedia(SupabaseCommentPhotos.MAX_PHOTOS), selected -> {
-                for (Uri uri : selected) {
-                    if (selectedPhotos.size() == SupabaseCommentPhotos.MAX_PHOTOS) {
-                        break;
-                    }
-                    if (!selectedPhotos.contains(uri)) {
-                        selectedPhotos.add(uri);
-                    }
-                }
-                Dialog dialog = getDialog();
-                if (dialog != null && dialog.isShowing()) {
-                    renderPhotos((AlertDialog) dialog);
-                }
-            });
+            new ActivityResultContracts.PickMultipleVisualMedia(SupabaseCommentPhotos.MAX_PHOTOS),
+            this::onPhotosPicked);
+
+    static void showComment(FragmentManager manager, String recipeId, RecipeComment comment, boolean editing) {
+        if (manager.isStateSaved() || manager.findFragmentByTag(TAG) != null) {
+            return;
+        }
+
+        Bundle args = new Bundle();
+        args.putString(RECIPE_ID, recipeId);
+        args.putString(COMMENT_ID, editing ? comment.id : UUID.randomUUID().toString());
+        args.putString(PARENT_ID, editing || comment == null ? "" : comment.id);
+        args.putString(BODY, editing ? comment.body : "");
+        args.putBoolean(EDITING, editing);
+        args.putStringArrayList(PHOTO_IDS, editing ? new ArrayList<>(comment.photoIds) : new ArrayList<>());
+        CommentEditorDialogFragment editor = new CommentEditorDialogFragment();
+        editor.setArguments(args);
+        editor.showNow(manager, TAG);
+    }
+
+    // ===== Zivotni ciklus =====
 
     @Override
     public void onCreate(@Nullable Bundle state) {
@@ -91,23 +99,6 @@ public final class CommentEditorDialogFragment extends DialogFragment {
     public void onSaveInstanceState(@NonNull Bundle state) {
         state.putParcelableArrayList(SELECTED_PHOTOS, selectedPhotos);
         super.onSaveInstanceState(state);
-    }
-
-    static void showComment(FragmentManager manager, String recipeId, RecipeComment comment, boolean editing) {
-        if (manager.isStateSaved() || manager.findFragmentByTag(TAG) != null) {
-            return;
-        }
-
-        Bundle args = new Bundle();
-        args.putString(RECIPE_ID, recipeId);
-        args.putString(COMMENT_ID, editing ? comment.id : UUID.randomUUID().toString());
-        args.putString(PARENT_ID, editing || comment == null ? "" : comment.id);
-        args.putString(BODY, editing ? comment.body : "");
-        args.putBoolean(EDITING, editing);
-        args.putStringArrayList(PHOTO_IDS, editing ? new ArrayList<>(comment.photoIds) : new ArrayList<>());
-        CommentEditorDialogFragment editor = new CommentEditorDialogFragment();
-        editor.setArguments(args);
-        editor.showNow(manager, TAG);
     }
 
     @NonNull
@@ -148,6 +139,8 @@ public final class CommentEditorDialogFragment extends DialogFragment {
         renderStatus(dialog, saveModel.status().getValue());
     }
 
+    // ===== Validacija i cuvanje teksta =====
+
     private void submit(AlertDialog dialog) {
         TextInputLayout field = dialog.findViewById(R.id.recipe_comment_input);
         TextInputEditText input = dialog.findViewById(R.id.recipe_comment_text);
@@ -173,6 +166,23 @@ public final class CommentEditorDialogFragment extends DialogFragment {
                 photoIds == null ? List.of() : photoIds);
     }
 
+    // ===== Izbor i prikaz fotografija =====
+
+    private void onPhotosPicked(List<Uri> selected) {
+        for (Uri uri : selected) {
+            if (selectedPhotos.size() == SupabaseCommentPhotos.MAX_PHOTOS) {
+                break;
+            }
+            if (!selectedPhotos.contains(uri)) {
+                selectedPhotos.add(uri);
+            }
+        }
+        Dialog dialog = getDialog();
+        if (dialog != null && dialog.isShowing()) {
+            renderPhotos((AlertDialog) dialog);
+        }
+    }
+
     private void renderPhotos(AlertDialog dialog) {
         View scroll = dialog.findViewById(R.id.recipe_comment_draft_scroll);
         LinearLayout strip = dialog.findViewById(R.id.recipe_comment_draft_photos);
@@ -188,6 +198,8 @@ public final class CommentEditorDialogFragment extends DialogFragment {
         dialog.findViewById(R.id.recipe_comment_attach_photo)
                 .setEnabled(!saving && ownerId != null && selectedPhotos.size() < SupabaseCommentPhotos.MAX_PHOTOS);
     }
+
+    // ===== Status cuvanja =====
 
     private void renderStatus(AlertDialog dialog, @Nullable CommentViewModel.Status status) {
         if (status == CommentViewModel.Status.SAVED) {
