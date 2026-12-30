@@ -24,6 +24,7 @@ import com.siit.recipeapp.data.repository.ReportRepository;
 import java.util.ArrayList;
 import java.util.List;
 
+// S2 Prikazuje licne prijave i red za moderaciju
 public final class ReportsFragment extends Fragment {
     private static final String ARG_ADMIN = "admin";
     private static final String STATE_FILTER = "filter";
@@ -50,6 +51,8 @@ public final class ReportsFragment extends Fragment {
         return fragment;
     }
 
+    // ===== Zivotni ciklus =====
+
     @Override
     public void onCreate(@Nullable Bundle state) {
         super.onCreate(state);
@@ -74,6 +77,33 @@ public final class ReportsFragment extends Fragment {
         setupToolbar(root, list, adapter, admin);
         setupTabs(root, list, adapter, admin);
 
+        observeReports(root, adapter, admin);
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(STATE_FILTER, selectedFilter);
+        outState.putInt(STATE_TAB, selectedTab);
+    }
+
+    @Override
+    public void onDestroyView() {
+        if (filterDialog != null) {
+            filterDialog.dismiss();
+        }
+        if (stopReports != null) {
+            stopReports.run();
+            stopReports = null;
+        }
+        reports = List.of();
+        loaded = false;
+        super.onDestroyView();
+    }
+
+    // ===== Pracenje prijava =====
+
+    private void observeReports(View root, ReportListAdapter adapter, boolean admin) {
         TextView notice = root.findViewById(R.id.reports_notice);
         stopReports = ReportUi.service(requireContext()).observeReports(admin,
                 new ReportRepository.Observer<List<ContentReport>>() {
@@ -99,6 +129,8 @@ public final class ReportsFragment extends Fragment {
                     }
                 });
     }
+
+    // ===== Traka, kartice i filteri =====
 
     private void setupToolbar(View root, RecyclerView list, ReportListAdapter adapter, boolean admin) {
         MaterialToolbar toolbar = root.findViewById(R.id.reports_toolbar);
@@ -171,26 +203,5 @@ public final class ReportsFragment extends Fragment {
             return (selectedFilter == 0) == (status == Status.NEW);
         }
         return selectedFilter == 0 || status.ordinal() == selectedFilter - 1;
-    }
-
-    @Override
-    public void onSaveInstanceState(@NonNull Bundle outState) {
-        super.onSaveInstanceState(outState);
-        outState.putInt(STATE_FILTER, selectedFilter);
-        outState.putInt(STATE_TAB, selectedTab);
-    }
-
-    @Override
-    public void onDestroyView() {
-        if (filterDialog != null) {
-            filterDialog.dismiss();
-        }
-        if (stopReports != null) {
-            stopReports.run();
-            stopReports = null;
-        }
-        reports = List.of();
-        loaded = false;
-        super.onDestroyView();
     }
 }

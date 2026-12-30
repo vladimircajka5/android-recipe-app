@@ -33,6 +33,7 @@ import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+// S2 Cuva prijave u Firestore-u i primenjuje moderatorske odluke
 public final class FirebaseReportRepository implements ReportRepository {
     private final FirebaseFirestore db = FirebaseFirestore.getInstance();
     private final CollectionReference reports = db.collection("contentReports");
@@ -42,6 +43,8 @@ public final class FirebaseReportRepository implements ReportRepository {
     public FirebaseReportRepository(String ownerId) {
         this.ownerId = ownerId;
     }
+
+    // ===== Pracenje prijava =====
 
     @Override
     public Runnable observeReports(boolean adminQueue, Observer<List<ContentReport>> observer) {
@@ -87,6 +90,8 @@ public final class FirebaseReportRepository implements ReportRepository {
         });
         return registration::remove;
     }
+
+    // ===== Pracenje sadrzaja i moderacije =====
 
     @Override
     public Runnable observeRemovedRecipeIds(Observer<Set<String>> observer) {
@@ -217,6 +222,8 @@ public final class FirebaseReportRepository implements ReportRepository {
             removal.remove();
         };
     }
+
+    // ===== Transakcije prijava =====
 
     @Override
     public Task<String> submit(String targetId, String reason) {
@@ -362,6 +369,8 @@ public final class FirebaseReportRepository implements ReportRepository {
         });
     }
 
+    // ===== Obavestenja o moderaciji =====
+
     private void writeRemovalNotice(Transaction transaction, DocumentSnapshot report, DocumentSnapshot content,
                                     @Nullable String recipeTitle) throws FirebaseFirestoreException {
         String authorId = content.getString("authorId");
@@ -397,10 +406,18 @@ public final class FirebaseReportRepository implements ReportRepository {
     }
 
     @Override
+    public Task<Void> setNotificationRead(String id, boolean read) {
+        return reports.document(id).update("notificationReadAt",
+                read ? FieldValue.serverTimestamp() : FieldValue.delete());
+    }
+
+    @Override
     public Task<Void> setRemovalNoticeRead(String id, boolean read) {
         return removalNotices(ownerId).document(id).update("readAt",
                 read ? FieldValue.serverTimestamp() : FieldValue.delete());
     }
+
+    // ===== Ucitan sadrzaj prijave =====
 
     private DocumentReference recipeDocument(String recipeId) {
         return db.collection("recipes").document(recipeId);
@@ -467,11 +484,7 @@ public final class FirebaseReportRepository implements ReportRepository {
         return "RECIPE".equals(moderation.getString("type")) && reportId != null && !reportId.isEmpty();
     }
 
-    @Override
-    public Task<Void> setNotificationRead(String id, boolean read) {
-        return reports.document(id).update("notificationReadAt",
-                read ? FieldValue.serverTimestamp() : FieldValue.delete());
-    }
+    // ===== Provera sesije i mapiranje prijave =====
 
     private boolean isCurrentOwner() {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
@@ -503,6 +516,8 @@ public final class FirebaseReportRepository implements ReportRepository {
                 document.getDate("resolvedAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE),
                 document.getString("decisionReason"), document.getDate("notificationReadAt"));
     }
+
+    // ===== Izvori prijavljenog sadrzaja =====
 
     private static final class RecipePhotoLocation {
         @Nullable final Integer stepIndex;

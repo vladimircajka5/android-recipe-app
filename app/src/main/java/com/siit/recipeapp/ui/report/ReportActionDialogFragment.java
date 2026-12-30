@@ -15,6 +15,7 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.siit.recipeapp.R;
 
+// S2 Potvrdjuje akciju i cuva razlog odbijanja pri rotaciji
 public final class ReportActionDialogFragment extends DialogFragment {
     static final String SUBMIT = "submit";
     static final String WITHDRAW = "withdraw";
@@ -41,6 +42,8 @@ public final class ReportActionDialogFragment extends DialogFragment {
         dialog.setArguments(arguments);
         dialog.showNow(manager, TAG);
     }
+
+    // ===== Zivotni ciklus =====
 
     @NonNull
     @Override
@@ -91,29 +94,6 @@ public final class ReportActionDialogFragment extends DialogFragment {
         });
     }
 
-    private int confirmationTitle(String action) {
-        if (WITHDRAW.equals(action)) return R.string.report_withdraw_title;
-        if (ACCEPT.equals(action)) return R.string.report_accept_title;
-        if (REJECT.equals(action)) return R.string.report_reject_title;
-        if (REMOVE.equals(action)) return R.string.report_remove_title;
-        return R.string.report_submit_title;
-    }
-
-    private int confirmationMessage(String action) {
-        if (WITHDRAW.equals(action)) return R.string.report_withdraw_message;
-        if (ACCEPT.equals(action)) return R.string.report_accept_message;
-        if (REMOVE.equals(action)) return R.string.report_remove_message;
-        return R.string.report_submit_message;
-    }
-
-    private int actionLabel(String action) {
-        if (WITHDRAW.equals(action)) return R.string.report_withdraw;
-        if (ACCEPT.equals(action)) return R.string.report_accept;
-        if (REJECT.equals(action)) return R.string.report_reject;
-        if (REMOVE.equals(action)) return R.string.report_remove;
-        return R.string.report_submit;
-    }
-
     @Override
     public void onSaveInstanceState(@NonNull Bundle outState) {
         if (rejectionReason != null && rejectionReason.getText() != null) {
@@ -128,5 +108,52 @@ public final class ReportActionDialogFragment extends DialogFragment {
         rejectionReason = null;
         reasonLayout = null;
         super.onDestroyView();
+    }
+
+    // ===== Naslovi i poruke =====
+
+    private int confirmationTitle(String action) {
+        if (WITHDRAW.equals(action)) {
+            return R.string.report_withdraw_title;
+        }
+        if (ACCEPT.equals(action)) {
+            return R.string.report_accept_title;
+        }
+        if (REJECT.equals(action)) {
+            return R.string.report_reject_title;
+        }
+        if (REMOVE.equals(action)) {
+            return R.string.report_remove_title;
+        }
+        return R.string.report_submit_title;
+    }
+
+    private int confirmationMessage(String action) {
+        if (WITHDRAW.equals(action)) {
+            return R.string.report_withdraw_message;
+        }
+        if (ACCEPT.equals(action)) {
+            return R.string.report_accept_message;
+        }
+        if (REMOVE.equals(action)) {
+            return R.string.report_remove_message;
+        }
+        return R.string.report_submit_message;
+    }
+
+    private int actionLabel(String action) {
+        if (WITHDRAW.equals(action)) {
+            return R.string.report_withdraw;
+        }
+        if (ACCEPT.equals(action)) {
+            return R.string.report_accept;
+        }
+        if (REJECT.equals(action)) {
+            return R.string.report_reject;
+        }
+        if (REMOVE.equals(action)) {
+            return R.string.report_remove;
+        }
+        return R.string.report_submit;
     }
 }

@@ -16,8 +16,8 @@ import com.siit.recipeapp.data.model.report.ContentReport;
 import com.siit.recipeapp.data.repository.AppRepositories;
 import com.siit.recipeapp.data.repository.ReportRepository;
 import com.siit.recipeapp.data.repository.firebase.FirebaseReportRepository;
-import com.siit.recipeapp.domain.service.NotificationService;
 import com.siit.recipeapp.domain.report.ReportService;
+import com.siit.recipeapp.domain.service.NotificationService;
 import com.siit.recipeapp.notifications.SystemNotificationHelper;
 
 import java.util.ArrayList;
@@ -26,6 +26,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Function;
 
+// S2 Sinhronizuje odluke i uklanjanja sadrzaja sa korisnikovim inboxom
 public final class ReportNotificationSync {
     private static final String TAG = "ReportNotificationSync";
     private final Context context;
@@ -39,6 +40,8 @@ public final class ReportNotificationSync {
     public ReportNotificationSync(Context context) {
         this.context = context.getApplicationContext();
     }
+
+    // ===== Korisnicka sesija =====
 
     public void refreshSession() {
         String owner = UserDataSession.currentOwnerId(context);
@@ -64,6 +67,21 @@ public final class ReportNotificationSync {
         }
     }
 
+    public void disconnect() {
+        session++;
+        ownerId = null;
+        if (stopDecisions != null) {
+            stopDecisions.run();
+            stopDecisions = null;
+        }
+        if (stopRemovals != null) {
+            stopRemovals.run();
+            stopRemovals = null;
+        }
+    }
+
+    // ===== Prijem i cuvanje obavestenja =====
+
     private <T> ReportRepository.Observer<List<T>> observeInbox(NotificationService inbox, String owner,
                                                                  NotificationType type,
                                                                  Function<T, AppNotification> mapNotification) {
@@ -76,7 +94,7 @@ public final class ReportNotificationSync {
                 if (!isActive(owner, request)) {
                     return;
                 }
-                // The first server snapshot after startup or reconnection is inbox history.
+                // Prvi odgovor servera posle povezivanja popunjava istoriju sanduceta
                 boolean alert = hasServerSnapshot;
                 hasServerSnapshot = true;
                 List<AppNotification> notifications = new ArrayList<>();
@@ -109,19 +127,6 @@ public final class ReportNotificationSync {
         };
     }
 
-    public void disconnect() {
-        session++;
-        ownerId = null;
-        if (stopDecisions != null) {
-            stopDecisions.run();
-            stopDecisions = null;
-        }
-        if (stopRemovals != null) {
-            stopRemovals.run();
-            stopRemovals = null;
-        }
-    }
-
     private void saveNotifications(NotificationService inbox, String owner, int request, NotificationType type,
                                    List<AppNotification> notifications, boolean alert) {
         executor.execute(() -> {
@@ -150,6 +155,8 @@ public final class ReportNotificationSync {
     private boolean isActive(String owner, int request) {
         return request == session && owner.equals(UserDataSession.currentOwnerId(context));
     }
+
+    // ===== Mapiranje obavestenja =====
 
     @Nullable
     private AppNotification toDecisionNotification(String owner, ContentReport report) {
