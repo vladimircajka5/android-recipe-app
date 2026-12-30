@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
+// S2 Proverava podatke o proizvodu pre dodavanja u ostavu
 public final class PantryProductReviewFragment extends Fragment {
     public static final String ARG_BARCODE = "barcode";
     public static final String ARG_NAME = "product_name";
@@ -49,6 +50,8 @@ public final class PantryProductReviewFragment extends Fragment {
     public PantryProductReviewFragment() {
         super(R.layout.fragment_pantry_product_review);
     }
+
+    // ===== Zivotni ciklus =====
 
     @Override
     public void onViewCreated(@NonNull View root, @Nullable Bundle state) {
@@ -89,6 +92,14 @@ public final class PantryProductReviewFragment extends Fragment {
             updateIngredientMode(root);
         }
     }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putString("expiry", expiry == null ? null : expiry.toString());
+    }
+
+    // ===== Prikaz proizvoda =====
 
     private void showSavedProduct(View root, Product product) {
         Bundle details = new Bundle();
@@ -135,6 +146,8 @@ public final class PantryProductReviewFragment extends Fragment {
         root.findViewById(R.id.product_cancel).setOnClickListener(v -> getParentFragmentManager().popBackStack("pantry-scanner", FragmentManager.POP_BACK_STACK_INCLUSIVE));
         root.findViewById(R.id.product_save).setOnClickListener(v -> save(root));
     }
+
+    // ===== Izbor jedinice, namirnice i kategorije =====
 
     private void setupUnits(View root, String selectedUnit) {
         List<String> labels = new ArrayList<>();
@@ -211,6 +224,13 @@ public final class PantryProductReviewFragment extends Fragment {
         }
     }
 
+    private String selectedUnit(View root) {
+        int position = ((Spinner) root.findViewById(R.id.product_unit)).getSelectedItemPosition();
+        return position <= 0 || position > units.size() ? null : units.get(position - 1).getId();
+    }
+
+    // ===== Rok trajanja =====
+
     private void chooseDate(View root) {
         LocalDate initial = expiry == null ? LocalDate.now() : expiry;
         new DatePickerDialog(requireContext(), (picker, year, month, day) -> {
@@ -225,11 +245,7 @@ public final class PantryProductReviewFragment extends Fragment {
         root.findViewById(R.id.product_clear_date).setVisibility(expiry == null ? View.GONE : View.VISIBLE);
     }
 
-    @Override
-    public void onSaveInstanceState(@NonNull Bundle outState) {
-        super.onSaveInstanceState(outState);
-        outState.putString("expiry", expiry == null ? null : expiry.toString());
-    }
+    // ===== Validacija i upis u ostavu =====
 
     private void save(View root) {
         Integer count = PackageCountInput.read(root.findViewById(R.id.product_package_count));
@@ -271,8 +287,9 @@ public final class PantryProductReviewFragment extends Fragment {
         Double packageQuantity = null;
         String raw = quantityField.getText().toString().trim();
         if (!raw.isEmpty()) {
-            try { packageQuantity = Double.parseDouble(raw.replace(',', '.')); }
-            catch (NumberFormatException invalid) {
+            try {
+                packageQuantity = Double.parseDouble(raw.replace(',', '.'));
+            } catch (NumberFormatException invalid) {
                 quantityField.setError(getString(R.string.pantry_quantity_invalid));
                 return;
             }
@@ -321,10 +338,5 @@ public final class PantryProductReviewFragment extends Fragment {
     private void addToPantry(Product product, int count) {
         viewModel.addPackages(product, count, expiry);
         getParentFragmentManager().popBackStack("pantry-scanner", FragmentManager.POP_BACK_STACK_INCLUSIVE);
-    }
-
-    private String selectedUnit(View root) {
-        int position = ((Spinner) root.findViewById(R.id.product_unit)).getSelectedItemPosition();
-        return position <= 0 || position > units.size() ? null : units.get(position - 1).getId();
     }
 }

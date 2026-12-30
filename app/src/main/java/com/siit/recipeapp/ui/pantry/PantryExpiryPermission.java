@@ -10,6 +10,7 @@ import androidx.core.content.ContextCompat;
 
 import java.time.LocalDate;
 
+// S2 Trazi dozvolu za obavestenja o roku trajanja
 final class PantryExpiryPermission {
     private PantryExpiryPermission() {}
 

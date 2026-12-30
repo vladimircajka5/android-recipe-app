@@ -38,6 +38,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+// S2 Cita bar-kod i otvara pregled proizvoda za ostavu
 public final class BarcodeScannerFragment extends Fragment {
     private final ExecutorService cameraExecutor = Executors.newSingleThreadExecutor();
     private final ExecutorService lookupExecutor = Executors.newSingleThreadExecutor();
@@ -63,6 +64,8 @@ public final class BarcodeScannerFragment extends Fragment {
         super(R.layout.fragment_barcode_scanner);
     }
 
+    // ===== Zivotni ciklus =====
+
     @Override
     public void onViewCreated(@NonNull View root, @Nullable Bundle state) {
         viewModel = new ViewModelProvider(
@@ -87,6 +90,27 @@ public final class BarcodeScannerFragment extends Fragment {
         }
     }
 
+    @Override
+    public void onDestroyView() {
+        handled = null;
+        if (cameraProvider != null) {
+            cameraProvider.unbindAll();
+        }
+        previewView = null;
+        status = null;
+        super.onDestroyView();
+    }
+
+    @Override
+    public void onDestroy() {
+        scanner.close();
+        cameraExecutor.shutdown();
+        lookupExecutor.shutdown();
+        super.onDestroy();
+    }
+
+    // ===== Rucni unos =====
+
     private void submitManualBarcode(View root) {
         EditText input = root.findViewById(R.id.barcode_manual_input);
         String barcode = input.getText().toString().trim();
@@ -98,6 +122,14 @@ public final class BarcodeScannerFragment extends Fragment {
             handleBarcode(barcode);
         }
     }
+
+    private void showManualOnly() {
+        if (status != null) {
+            status.setText(R.string.barcode_camera_unavailable);
+        }
+    }
+
+    // ===== Kamera i analiza slike =====
 
     private void startCamera() {
         AtomicBoolean currentScan = handled;
@@ -143,6 +175,8 @@ public final class BarcodeScannerFragment extends Fragment {
                     }
                 }).addOnCompleteListener(task -> proxy.close());
     }
+
+    // ===== Pretraga i dodavanje proizvoda =====
 
     private void handleBarcode(String barcode) {
         if (cameraProvider != null) {
@@ -224,6 +258,8 @@ public final class BarcodeScannerFragment extends Fragment {
         });
     }
 
+    // ===== Otvaranje pregleda proizvoda =====
+
     private void openProductReview(String barcode, OpenFoodFactsLookupService.Result result) {
         if (!isAdded()) {
             return;
@@ -246,28 +282,5 @@ public final class BarcodeScannerFragment extends Fragment {
         review.setArguments(args);
         getParentFragmentManager().beginTransaction().replace(R.id.fragment_container, review)
                 .addToBackStack("pantry-product-review").commit();
-    }
-
-    private void showManualOnly() {
-        if (status != null) {
-            status.setText(R.string.barcode_camera_unavailable);
-        }
-    }
-    @Override
-    public void onDestroyView() {
-        handled = null;
-        if (cameraProvider != null) {
-            cameraProvider.unbindAll();
-        }
-        previewView = null;
-        status = null;
-        super.onDestroyView();
-    }
-    @Override
-    public void onDestroy() {
-        scanner.close();
-        cameraExecutor.shutdown();
-        lookupExecutor.shutdown();
-        super.onDestroy();
     }
 }

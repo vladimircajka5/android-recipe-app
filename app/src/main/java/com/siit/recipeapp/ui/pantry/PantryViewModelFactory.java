@@ -17,6 +17,7 @@ import com.siit.recipeapp.domain.service.IngredientService;
 import com.siit.recipeapp.domain.pantry.PantryService;
 import com.siit.recipeapp.domain.service.ProductService;
 
+// S2 Povezuje model ostave sa skladistem aktivnog korisnika
 public final class PantryViewModelFactory implements ViewModelProvider.Factory {
     private final Context context;
 

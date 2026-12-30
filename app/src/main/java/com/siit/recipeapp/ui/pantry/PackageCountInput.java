@@ -6,6 +6,7 @@ import androidx.annotation.Nullable;
 
 import com.siit.recipeapp.R;
 
+// S2 Proverava uneti broj pakovanja
 final class PackageCountInput {
     private PackageCountInput() {}
 

@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+// S2 Uredjuje stavku ostave i cuva nedovrsen unos
 public final class PantryEditorFragment extends Fragment {
     public static final String ARG_ITEM_ID = "pantry_item_id";
     private final List<Ingredient> ingredients = new ArrayList<>();
@@ -42,21 +43,11 @@ public final class PantryEditorFragment extends Fragment {
     private String saveDraftId;
     private boolean editing;
     private boolean loaded;
-    private String currentProductId() {
-        if (viewModel == null) {
-            return null;
-        }
-        for (PantryItem item : viewModel.getItems()) {
-            if (itemId.equals(item.getId())) {
-                return item.getProductId();
-            }
-        }
-        return null;
-    }
-
     public PantryEditorFragment() {
         super(R.layout.fragment_pantry_editor);
     }
+
+    // ===== Zivotni ciklus =====
 
     @Override
     public void onViewCreated(@NonNull View root, @Nullable Bundle state) {
@@ -107,6 +98,58 @@ public final class PantryEditorFragment extends Fragment {
         );
     }
 
+    @Override
+    public void onViewStateRestored(@Nullable Bundle state) {
+        super.onViewStateRestored(state);
+        // Restoring the text field can trigger its watcher; restore only a valid selection.
+        if (!loaded) {
+            return;
+        }
+        EditText field = requireView().findViewById(R.id.pantry_ingredient);
+        for (Ingredient ingredient : ingredients) {
+            if (ingredient.getId().equals(boundIngredientId)
+                    && ingredient.getName().contentEquals(field.getText())) {
+                selectedIngredientId = boundIngredientId;
+            }
+        }
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+
+        View root = getView();
+        if (root != null && loaded) {
+            renderSaveResult(root, viewModel.observeSaveResult().getValue());
+        }
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle out) {
+        super.onSaveInstanceState(out);
+        View root = getView();
+        out.putString("draft_id", itemId);
+        out.putString("save_draft_id", saveDraftId);
+        if (root == null || !loaded) {
+            return;
+        }
+        out.putBoolean("draft_ready", true);
+        out.putString("ingredient_id", selectedIngredientId);
+        out.putString("ingredient_text", ((EditText) root.findViewById(R.id.pantry_ingredient)).getText().toString());
+        out.putString("unit_id", selectedUnit(root));
+        out.putString("brand", ((EditText) root.findViewById(R.id.pantry_brand)).getText().toString());
+        out.putString("quantity", ((EditText) root.findViewById(R.id.pantry_quantity)).getText().toString());
+        out.putString("expiry", expirationDate == null ? null : expirationDate.toString());
+    }
+
+    @Override
+    public void onDestroyView() {
+        loaded = false;
+        super.onDestroyView();
+    }
+
+    // ===== Obnavljanje nacrta i akcije forme =====
+
     private void restoreSaveDraftId(Bundle state) {
         saveDraftId = state == null ? null : state.getString("save_draft_id");
         if (saveDraftId == null) {
@@ -135,54 +178,7 @@ public final class PantryEditorFragment extends Fragment {
         root.findViewById(R.id.pantry_clear_date).setOnClickListener(v -> { expirationDate = null; updateDate(root); });
     }
 
-    @Override
-    public void onResume() {
-        super.onResume();
-
-        View root = getView();
-        if (root != null && loaded) {
-            renderSaveResult(root, viewModel.observeSaveResult().getValue());
-        }
-    }
-
-    private void renderSaveResult(View root, PantryViewModel.SaveResult result) {
-        boolean saving = result != null
-                && result.status == PantryViewModel.SaveStatus.SAVING;
-
-        root.findViewById(R.id.pantry_save).setEnabled(!saving);
-        root.findViewById(R.id.pantry_cancel).setEnabled(!saving);
-
-        if (result == null || saving || !saveDraftId.equals(result.draftId)) {
-            return;
-        }
-
-        if (result.status == PantryViewModel.SaveStatus.FAILED) {
-            viewModel.clearSaveResult(saveDraftId);
-            error(root, R.string.pantry_save_failed);
-            return;
-        }
-
-        if (isResumed() && !getParentFragmentManager().isStateSaved()) {
-            viewModel.clearSaveResult(saveDraftId);
-            getParentFragmentManager().popBackStack();
-        }
-    }
-
-    @Override
-    public void onViewStateRestored(@Nullable Bundle state) {
-        super.onViewStateRestored(state);
-        // Restoring the text field can trigger its watcher; restore only a valid selection.
-        if (!loaded) {
-            return;
-        }
-        EditText field = requireView().findViewById(R.id.pantry_ingredient);
-        for (Ingredient ingredient : ingredients) {
-            if (ingredient.getId().equals(boundIngredientId)
-                    && ingredient.getName().contentEquals(field.getText())) {
-                selectedIngredientId = boundIngredientId;
-            }
-        }
-    }
+    // ===== Povezivanje namirnice i merne jedinice =====
 
     private void bind(View root, PantryItem item, Bundle state) {
         MaterialAutoCompleteTextView ingredientField = root.findViewById(R.id.pantry_ingredient);
@@ -283,6 +279,42 @@ public final class PantryEditorFragment extends Fragment {
         });
     }
 
+    private String selectedUnit(View root) {
+        int position = ((Spinner) root.findViewById(R.id.pantry_unit)).getSelectedItemPosition();
+        return position <= 0 || position > units.size() ? null : units.get(position - 1).getId();
+    }
+
+    private void setUnit(Spinner spinner, String unitId) {
+        spinner.setSelection(0);
+        for (int i = 0; i < units.size(); i++) {
+            if (units.get(i).getId().equals(unitId)) {
+                spinner.setSelection(i + 1);
+            }
+        }
+    }
+
+    // ===== Rok trajanja =====
+
+    private void updateDate(View root) {
+        ((MaterialButton) root.findViewById(R.id.pantry_date)).setText(expirationDate == null
+                ? getString(R.string.pantry_choose_date) : expirationDate.toString());
+        root.findViewById(R.id.pantry_clear_date).setVisibility(expirationDate == null ? View.GONE : View.VISIBLE);
+    }
+
+    // ===== Validacija i cuvanje stavke =====
+
+    private String currentProductId() {
+        if (viewModel == null) {
+            return null;
+        }
+        for (PantryItem item : viewModel.getItems()) {
+            if (itemId.equals(item.getId())) {
+                return item.getProductId();
+            }
+        }
+        return null;
+    }
+
     private void save() {
         View root = getView();
         if (root == null || !loaded) {
@@ -299,8 +331,12 @@ public final class PantryEditorFragment extends Fragment {
         Double quantity = null;
         String raw = ((EditText) root.findViewById(R.id.pantry_quantity)).getText().toString().trim();
         if (!raw.isEmpty()) {
-            try { quantity = Double.parseDouble(raw.replace(',', '.')); }
-            catch (NumberFormatException invalid) { quantityInput.setError(getString(R.string.pantry_quantity_invalid)); return; }
+            try {
+                quantity = Double.parseDouble(raw.replace(',', '.'));
+            } catch (NumberFormatException invalid) {
+                quantityInput.setError(getString(R.string.pantry_quantity_invalid));
+                return;
+            }
             if (!Double.isFinite(quantity) || quantity <= 0) {
                 quantityInput.setError(getString(R.string.pantry_quantity_invalid));
                 return;
@@ -320,23 +356,26 @@ public final class PantryEditorFragment extends Fragment {
         viewModel.saveManualItem(saveDraftId, item);
     }
 
-    private void updateDate(View root) {
-        ((MaterialButton) root.findViewById(R.id.pantry_date)).setText(expirationDate == null
-                ? getString(R.string.pantry_choose_date) : expirationDate.toString());
-        root.findViewById(R.id.pantry_clear_date).setVisibility(expirationDate == null ? View.GONE : View.VISIBLE);
-    }
+    private void renderSaveResult(View root, PantryViewModel.SaveResult result) {
+        boolean saving = result != null
+                && result.status == PantryViewModel.SaveStatus.SAVING;
 
-    private String selectedUnit(View root) {
-        int position = ((Spinner) root.findViewById(R.id.pantry_unit)).getSelectedItemPosition();
-        return position <= 0 || position > units.size() ? null : units.get(position - 1).getId();
-    }
+        root.findViewById(R.id.pantry_save).setEnabled(!saving);
+        root.findViewById(R.id.pantry_cancel).setEnabled(!saving);
 
-    private void setUnit(Spinner spinner, String unitId) {
-        spinner.setSelection(0);
-        for (int i = 0; i < units.size(); i++) {
-            if (units.get(i).getId().equals(unitId)) {
-                spinner.setSelection(i + 1);
-            }
+        if (result == null || saving || !saveDraftId.equals(result.draftId)) {
+            return;
+        }
+
+        if (result.status == PantryViewModel.SaveStatus.FAILED) {
+            viewModel.clearSaveResult(saveDraftId);
+            error(root, R.string.pantry_save_failed);
+            return;
+        }
+
+        if (isResumed() && !getParentFragmentManager().isStateSaved()) {
+            viewModel.clearSaveResult(saveDraftId);
+            getParentFragmentManager().popBackStack();
         }
     }
 
@@ -344,29 +383,5 @@ public final class PantryEditorFragment extends Fragment {
         TextView error = root.findViewById(R.id.pantry_editor_error);
         error.setText(text);
         error.setVisibility(View.VISIBLE);
-    }
-
-    @Override
-    public void onSaveInstanceState(@NonNull Bundle out) {
-        super.onSaveInstanceState(out);
-        View root = getView();
-        out.putString("draft_id", itemId);
-        out.putString("save_draft_id", saveDraftId);
-        if (root == null || !loaded) {
-            return;
-        }
-        out.putBoolean("draft_ready", true);
-        out.putString("ingredient_id", selectedIngredientId);
-        out.putString("ingredient_text", ((EditText) root.findViewById(R.id.pantry_ingredient)).getText().toString());
-        out.putString("unit_id", selectedUnit(root));
-        out.putString("brand", ((EditText) root.findViewById(R.id.pantry_brand)).getText().toString());
-        out.putString("quantity", ((EditText) root.findViewById(R.id.pantry_quantity)).getText().toString());
-        out.putString("expiry", expirationDate == null ? null : expirationDate.toString());
-    }
-
-    @Override
-    public void onDestroyView() {
-        loaded = false;
-        super.onDestroyView();
     }
 }
